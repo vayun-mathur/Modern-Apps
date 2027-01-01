@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -35,7 +34,6 @@ class MainActivity : MaActivity() {
     private val bookingTrip = mutableStateOf<BookingTrip?>(null)
 
     override fun onCreateBeforeContent() {
-        NetworkClient.init(this, TrustBundle.STANDARD)
         // Driver photos load over HTTP(S) through the shared image pipeline;
         // the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).

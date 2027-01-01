@@ -6,7 +6,7 @@ _Install: ./install <device> networklocation (release by default)._
 - Gradle: :networklocation / dir: networklocation/
 - Package roots present: data, domain, intents, platform, provider, service, telephony, ui
 - Entry files: MainActivity.kt (database-setup + live-status UI), Route.kt, Navigation.kt + provider/LocationProviderImpl.kt (system provider entry)
-- Deps: :library:locationprovider, :library:downloadservice, :library:network
+- Deps: :library:locationprovider, :library:downloadservice
 - Metadata: metadata_data/networklocation.md (present)
 - Rust: yes / screenshotTest: yes
 
@@ -45,7 +45,6 @@ _Install: ./install <device> networklocation (release by default)._
 - com/vayunmathur/networklocation/domain/PositioningData.kt
 - com/vayunmathur/networklocation/platform/LocationFeeds.kt
 - com/vayunmathur/networklocation/platform/NearbyWifi.kt
-- com/vayunmathur/networklocation/platform/NetworkLocationApplication.kt — pins `NetworkClient` + `DownloadTls` to `TrustBundle.FIRST_PARTY` for `data.maproj.org` downloads
 - com/vayunmathur/networklocation/platform/NetworkLocationViewModel.kt — off-main initial database presence check (`hasLoaded`, `allDatabasesPresent`, `refresh`)
 - com/vayunmathur/networklocation/platform/OfflineDatabases.kt
 - com/vayunmathur/networklocation/telephony/NearbyCells.kt

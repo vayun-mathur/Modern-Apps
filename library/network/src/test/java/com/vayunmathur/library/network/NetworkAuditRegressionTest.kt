@@ -128,7 +128,7 @@ class NetworkAuditRegressionTest {
     @Test
     fun useSystemTrustOverridesDefaultFactoryInHttpUrlEngine() {
         val customFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
-        NetworkClient.initWithFactory(customFactory, TrustBundle.FIRST_PARTY)
+        NetworkClient.initWithFactory(customFactory)
         assertFalse(
             PooledHttpEngine.canServe(explicitFactory = null, useSystemTrust = false),
             "bare defaultSslSocketFactory without manager must fall back to HttpUrlEngine",

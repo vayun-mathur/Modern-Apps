@@ -9,8 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.util.AppMessages
@@ -40,9 +38,6 @@ class MainActivity : MaActivity() {
     private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
-        // FIRST_PARTY: narrowest bundle; VPN tunnels use raw UDP WireGuard, not HTTP.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
-
         lifecycleScope.launch(Dispatchers.IO) {
             if (VpnNative.isLoaded) {
                 try {

@@ -6,14 +6,12 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.WatchCatalogFilter
 import com.vayunmathur.appstore.data.WatchCatalogFilter.declaresWatchFeature
-import com.vayunmathur.appstore.data.resolveTrustSocketFactory
 import com.vayunmathur.appstore.data.installer.urlInstallRequirement
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.InstallVerifier
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.wearlink.FileStreamSource
 import com.vayunmathur.library.wearlink.WearLinkListener
 import com.vayunmathur.library.wearlink.WearLinkState
@@ -35,7 +33,6 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
-import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +69,7 @@ class WearSyncManager internal constructor(
         ApkCertificates.selfSigners(context.applicationContext)
     },
     private val downloader: (String, File) -> Unit = { url, dest ->
-        downloadUrl(context.applicationContext, url, dest)
+        downloadUrl(url, dest)
     },
     private val verifyApk: (File, InstallRequirement) -> VerificationResult = { file, req ->
         InstallVerifier.verify(context.applicationContext, listOf(file), req)
@@ -108,14 +105,8 @@ class WearSyncManager internal constructor(
             ).also { instance = it }
         }
 
-        private fun downloadUrl(context: Context, url: String, target: File) {
-            val connection = URL(url).openConnection()
-            if (connection is HttpsURLConnection) {
-                resolveTrustSocketFactory(context, TrustBundle.FIRST_PARTY)?.let {
-                    connection.sslSocketFactory = it
-                }
-            }
-            val conn = (connection as HttpURLConnection).apply {
+        private fun downloadUrl(url: String, target: File) {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 instanceFollowRedirects = true

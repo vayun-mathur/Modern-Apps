@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.OfflineAware
@@ -37,8 +35,6 @@ class MainActivity : MaFragmentActivity() {
     override fun onCreateBeforeContent() {
         // Prevent Recents thumbnails and unauthorized screen capture of vault secrets.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        // Reduced CA hardening: FIRST_PARTY covers api.maproj.org / data.maproj.org (ISRG+GTS)
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
 
         unlockDatabaseWithBiometrics(
             activity = this,

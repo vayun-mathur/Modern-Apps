@@ -23,7 +23,7 @@ _Install: ./install <device> musichoarder (release by default)._
 - **Direct MediaStore library writer & inline Tag Editor (`platform/MusicLibraryWriter`, `ui/dialogs/TagEditorDialog`):** writes atomically (`IS_PENDING`) into `Music/<Artist>/<Album>/<NN> - <Title>.<ext>` (configurable folder layout) and supports in-place lossless re-tagging from the Library tab.
 
 ## Architecture / data-flow
-`ui/` tabs (`Discover`, `Queue`, `Library`, `Settings`) + `CollectionDetailScreen` + `DialogPage()` dialogs → `platform/HoarderViewModel` (`dispatch(HoarderAction)`) → `data/HoarderRepository` (Room 3 via `:library:room` + `MusicHoarderPrefs`) + `service/HoardService` / `platform/BulkDownloader` → `network/Networking` (`NetworkClient`, `TrustBundle.FIRST_PARTY`) and `platform/MusicLibraryWriter` (MediaStore). Startup holds `Route.Loading` via `rememberLoadingNavBackStack` until initial Room state emits (`hasLoaded`), then resolves in place to `Route.Discover`.
+`ui/` tabs (`Discover`, `Queue`, `Library`, `Settings`) + `CollectionDetailScreen` + `DialogPage()` dialogs → `platform/HoarderViewModel` (`dispatch(HoarderAction)`) → `data/HoarderRepository` (Room 3 via `:library:room` + `MusicHoarderPrefs`) + `service/HoardService` / `platform/BulkDownloader` → `network/Networking` (`NetworkClient`, OS-enforced `TrustTier.FIRST_PARTY`) and `platform/MusicLibraryWriter` (MediaStore). Startup holds `Route.Loading` via `rememberLoadingNavBackStack` until initial Room state emits (`hasLoaded`), then resolves in place to `Route.Discover`.
 
 ## Android XR (same APK on headsets)
 `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside `OfflineAware`.

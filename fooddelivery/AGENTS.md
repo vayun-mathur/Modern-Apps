@@ -15,7 +15,7 @@ _Install: ./install fooddelivery (dev by default)._
 **Key features:**
 - Home/deals → restaurant → cart → checkout → success flow with modifier dialogs and totals; account addresses/auth/profile
 - Adaptive phone/tablet/desktop layouts: multi-column restaurant, deals, menu, and orders grids (`adaptiveGridCells` + `paneContentMargin`), two-column cart/checkout/account layouts on `Expanded` widths, side-by-side map + tracking panel on `Expanded` or compact-height windows, and `DesktopMaxWidthContainer` on single-column screens
-- `data/CartStore`, `data/AddressStore`, and `data/CheckoutDraftStore` client state over `network/Bites*` clients (`TrustBundle.STANDARD`, Keystore-sealed auth token via `platform/TokenSealer`); order tracking in `notifications/` (live update + foreground tracking service)
+- `data/CartStore`, `data/AddressStore`, and `data/CheckoutDraftStore` client state over `network/Bites*` clients (OS-enforced `network_security_config.xml`, Keystore-sealed auth token via `platform/TokenSealer`); order tracking in `notifications/` (live update + foreground tracking service)
 - Signature-guarded assistant intents in `intents/` (`OrderLookupIntent`, `FindRestaurantsIntent`, `GetMenuIntent`, `GetCartIntent`, `SetCartIntent`, `PrepareOrderIntent`, `GetOrdersIntent`) over `intents/FoodAssistantBackend` and `intents/OrderLookupContract`
 **Architecture / data-flow:** `ui/` flow screens → `platform/AppInit`-wired state (`data/CartStore`, `data/AddressStore`, `data/CheckoutDraftStore`) → `network/Bites*` backend; tracking runs in `notifications/OrderTrackingService` independent of the UI process.
 **Entry points + reading order:** `platform/AppInit.kt` → `MainActivity.kt` → `Navigation.kt` → `ui/HomeScreen.kt` → `ui/RestaurantScreen.kt` → `ui/CartScreen.kt` → `ui/CheckoutScreen.kt` → `network/BitesCore.kt`.
@@ -29,7 +29,7 @@ _Install: ./install fooddelivery (dev by default)._
 - com/vayunmathur/fooddelivery/MainActivity.kt
 - com/vayunmathur/fooddelivery/Route.kt — `Route.Loading` startup route, five tab routes, pushed detail routes, and dialog routes
 - com/vayunmathur/fooddelivery/Navigation.kt — `MainNavigation` host delegating to `ui/NavigationEntries.kt`
-- com/vayunmathur/fooddelivery/platform/AppInit.kt — off-main-thread trust bundle (`TrustBundle.STANDARD`), image fetcher, and Keystore-sealed token warm-up/clearing
+- com/vayunmathur/fooddelivery/platform/AppInit.kt — image fetcher and off-main-thread Keystore-sealed token warm-up/clearing
 - com/vayunmathur/fooddelivery/platform/DeepLinks.kt — validated parsers for notification tracking extras, `fooddelivery://restaurant/<id>`, `fooddelivery://checkout`, and email-verification links
 - com/vayunmathur/fooddelivery/platform/FoodDeliveryViewModel.kt — owns startup local-state hydration (`hasLoaded: StateFlow<Boolean>` across `AppInit`, `CartStore`, `AddressStore`) and session cart state
 - com/vayunmathur/fooddelivery/platform/NavigationHelpers.kt

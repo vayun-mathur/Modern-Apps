@@ -2,8 +2,6 @@ package com.vayunmathur.weather.intents
 
 import android.content.Context
 import com.vayunmathur.library.intents.weather.WeatherData
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.weather.network.ForecastResponse
 import com.vayunmathur.weather.network.WeatherApi
@@ -42,7 +40,6 @@ class GetWeatherIntent : AssistantIntent<LatLonInput, WeatherData>(
         }
         return try {
             if (baseContext != null) {
-                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
                 WxStatic.init(this)
             }
             val forecast = WeatherApi.forecast(input.latitude, input.longitude)

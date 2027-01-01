@@ -23,8 +23,6 @@ import com.vayunmathur.communicate.data.googlevoice.GvMessage
 import com.vayunmathur.communicate.data.googlevoice.call.GoogleVoiceCallManager
 import com.vayunmathur.communicate.notifications.ConversationSpace
 import com.vayunmathur.communicate.notifications.ConversationTarget
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.ensureNotificationChannel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +46,6 @@ class GoogleVoiceSyncService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        NetworkClient.init(applicationContext, TrustBundle.STANDARD)
         session = GoogleVoiceSession.get(this)
     }
 

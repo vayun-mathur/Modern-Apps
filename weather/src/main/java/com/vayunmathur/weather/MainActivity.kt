@@ -7,8 +7,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.widgets.updateWidgetPreviews
@@ -56,11 +54,6 @@ class MainActivity : MaActivity() {
         // and its permission. Wear sync runs over WearLinkClientNode via
         // WeatherViewModel; with the Watch app absent it reports
         // NotInstalled/Unavailable and the weather keeps working locally.
-        // FIRST_PARTY covers static.maproj.org (static weather packs on
-        // R2, the app's only weather origin) and, for the flagged
-        // no-land-tile fallback only, api.maproj.org; place search is a
-        // committed on-device asset.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Static weather tiles (static.maproj.org), cached under cacheDir.
         WxStatic.init(this)
         GeoDatabase.init(this)

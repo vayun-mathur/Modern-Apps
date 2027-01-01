@@ -1,9 +1,5 @@
 package com.vayunmathur.library.network
 
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.res.AssetManager
-import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -13,7 +9,6 @@ import org.robolectric.RobolectricTestRunner
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetSocketAddress
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import java.util.zip.GZIPOutputStream
 import javax.net.ssl.SSLSocketFactory
@@ -25,12 +20,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Covers unified [PooledHttpEngine] routing across [NetworkClient] entry points,
- * non-blocking lazy [BundledTrust] initialization with fail-closed semantics, and
+ * Covers unified [PooledHttpEngine] routing across [NetworkClient] entry points and
  * conditional GET (`304 Not Modified`) in [NetworkClient] and [StaticMirror].
  */
 @RunWith(RobolectricTestRunner::class)
@@ -41,14 +34,12 @@ class NetworkClientPooledAndLazyInitTest {
         val label: String,
     )
 
-    private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var server: HttpServer
     private var baseUrl = ""
 
     @BeforeTest
     fun setUp() {
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        BundledTrust.clearCache()
+        NetworkClient.initWithFactory(null)
         StaticMirror.transport = null
         StaticMirror.headerTransport = null
         PooledHttpEngine.USE_POOLED_ENGINE = true
@@ -63,8 +54,7 @@ class NetworkClientPooledAndLazyInitTest {
         server.stop(0)
         StaticMirror.transport = null
         StaticMirror.headerTransport = null
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        BundledTrust.clearCache()
+        NetworkClient.initWithFactory(null)
         PooledHttpEngine.USE_POOLED_ENGINE = true
         PooledHttpEngine.resetForTests()
     }
@@ -73,24 +63,6 @@ class NetworkClientPooledAndLazyInitTest {
         val out = ByteArrayOutputStream()
         GZIPOutputStream(out).use { it.write(data) }
         return out.toByteArray()
-    }
-
-    /** Context wrapper that counts `getAssets()` accesses and optionally throws to simulate missing DERs. */
-    private class CountingAssetsContext(
-        base: Context,
-        private val failAssets: Boolean = false,
-    ) : ContextWrapper(base) {
-        val assetLookups = AtomicInteger(0)
-
-        override fun getApplicationContext(): Context = this
-
-        override fun getAssets(): AssetManager {
-            assetLookups.incrementAndGet()
-            if (failAssets) {
-                throw IOException("simulated missing assets")
-            }
-            return super.getAssets()
-        }
     }
 
     // ------------------------------------------------------------------
@@ -264,75 +236,6 @@ class NetworkClientPooledAndLazyInitTest {
             val explicit = SSLSocketFactory.getDefault() as SSLSocketFactory
             assertEquals(Item(1, "fallback"), NetworkClient.getJson<Item>("$baseUrl/ok", sslSocketFactory = explicit))
             assertFalse(PooledHttpEngine.lastUsedPooled)
-        }
-
-    // ------------------------------------------------------------------
-    // Non-blocking lazy BundledTrust init + fail-closed semantics
-    // ------------------------------------------------------------------
-
-    @Test
-    fun init_does_no_asset_or_keystore_work_until_first_access() =
-        runBlocking {
-            val counting = CountingAssetsContext(context)
-            NetworkClient.init(counting, TrustBundle.ESIM)
-            assertEquals(TrustBundle.ESIM, NetworkClient.currentBundle)
-            assertFalse(NetworkClient.isTrustResolved, "init must stay lazy and non-blocking")
-            assertEquals(0, counting.assetLookups.get(), "init must not touch AssetManager on caller thread")
-
-            // Routing check also must not resolve trust on the caller thread.
-            assertTrue(PooledHttpEngine.canServe(null, useSystemTrust = false))
-            assertFalse(NetworkClient.isTrustResolved)
-            assertEquals(0, counting.assetLookups.get())
-
-            // First network call resolves trust lazily on Dispatchers.IO.
-            server.createContext("/ping") { ex ->
-                val out = "pong".toByteArray()
-                ex.sendResponseHeaders(200, out.size.toLong())
-                ex.responseBody.use { it.write(out) }
-            }
-            val resp = NetworkClient.performRequest("$baseUrl/ping")
-            assertEquals(200, resp.status)
-            assertTrue(NetworkClient.isTrustResolved)
-            assertTrue(counting.assetLookups.get() > 0, "first network call must resolve the bundle")
-            val lookupsAfterFirst = counting.assetLookups.get()
-
-            // Subsequent calls reuse the cached factory without touching assets again.
-            assertNotNull(NetworkClient.defaultSslSocketFactory)
-            assertNotNull(NetworkClient.defaultTrustManager)
-            assertEquals(lookupsAfterFirst, counting.assetLookups.get())
-        }
-
-    @Test
-    fun lazy_init_fails_closed_when_bundle_cannot_be_built() =
-        runBlocking {
-            val broken = CountingAssetsContext(context, failAssets = true)
-            // init() itself records the pending bundle without blocking.
-            NetworkClient.init(broken, TrustBundle.FIRST_PARTY)
-            assertEquals(TrustBundle.FIRST_PARTY, NetworkClient.currentBundle)
-            assertFalse(NetworkClient.isTrustResolved)
-            assertEquals(0, broken.assetLookups.get())
-
-            // First trust access throws IllegalStateException and never falls back to SYSTEM.
-            assertFailsWith<IllegalStateException> { NetworkClient.defaultSslSocketFactory }
-            assertFalse(NetworkClient.isTrustResolved, "failed resolution must stay fail-closed")
-
-            // Network calls also fail closed on repeated attempts.
-            server.createContext("/never") { ex ->
-                ex.sendResponseHeaders(200, 0)
-                ex.close()
-            }
-            assertFailsWith<IllegalStateException> { NetworkClient.execute("$baseUrl/never") }
-            assertFailsWith<IllegalStateException> { NetworkClient.performRequest("$baseUrl/never") }
-
-            // Explicit useSystemTrust = true still works without touching the broken bundle.
-            val sysResp = NetworkClient.execute("$baseUrl/never", useSystemTrust = true)
-            assertEquals(200, sysResp.status)
-
-            // Re-initializing with a valid context recovers cleanly.
-            NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-            assertNotNull(NetworkClient.defaultSslSocketFactory)
-            assertNotNull(NetworkClient.defaultTrustManager)
-            assertTrue(NetworkClient.isTrustResolved)
         }
 
     // ------------------------------------------------------------------

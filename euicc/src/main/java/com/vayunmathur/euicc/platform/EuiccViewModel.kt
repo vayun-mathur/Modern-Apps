@@ -17,8 +17,6 @@ import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.euicc.service.DownloadService
 import com.vayunmathur.euicc.telephony.EuiccChannelManager
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -152,10 +150,6 @@ class EuiccViewModel internal constructor(
     private var reloadJob: Job? = null
 
     init {
-        // SM-DP+ servers authenticate TLS under the GSMA CI PKI as well as public
-        // CAs, so downloads need the ESIM bundle (system roots + GSMA CI root).
-        // Both entry activities create this ViewModel before any download runs.
-        NetworkClient.init(app, TrustBundle.ESIM)
         startInitialLoad()
     }
 

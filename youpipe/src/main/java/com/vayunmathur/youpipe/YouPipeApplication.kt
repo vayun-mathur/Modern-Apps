@@ -5,7 +5,6 @@ import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.youpipe.network.MyDownloader
 import com.vayunmathur.youpipe.network.NativeYoutubeDecoder
@@ -28,8 +27,6 @@ class YouPipeApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Log.init(BuildConfig.DEV_BUILD)
-        // Reduced CA set: FIRST_PARTY = ISRG X1/X2 + GTS R1-R4 covers api.maproj.org + YouTube (GTS)
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Video thumbnails and channel avatars load over HTTP(S) through the
         // shared image pipeline; the fetch function is built here from
         // NetworkClient so no library-to-library edge is needed (#884).

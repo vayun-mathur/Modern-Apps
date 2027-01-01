@@ -29,7 +29,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | :--- | :--- | :--- |
 | base | `library/` | nav keys, `AssistantIntent`, IPC DTOs (`library.intents.<app>`), `RoomRepository` base |
 | ui | `library/ui/` | `Icons.kt` + generated wrappers from `library/ui/icons.tsv` (ONLY `Icon()`/`painterResource()` allowed there and in the generated source), `AppScaffold` family, `DynamicTheme`, messenger/`AppMessages`, motion helpers |
-| network | `library/network/` | `NetworkClient`, pinned CAs in `assets/ca/`, `TrustBundle` (FIRST_PARTY/STANDARD/SYSTEM/ESIM), `OfflineAware` banner |
+| network | `library/network/` | `NetworkClient` (HTTP/2 pooled + `HttpURLConnection` fallback, WebSocket, `StaticMirror`; TLS enforced by OS `network_security_config.xml`), `OfflineAware` banner |
 | room | `library/room/` | Room 3 + OS `sqlite-framework` (`AndroidSQLiteDriver`) + SQLCipher v4 migrator (`implementRoom(libs)`) |
 | map / ml / ocr | `library/map/`, `library/ml/`, `library/ocr/` | vector maps (INTERNET itself) / inference / OCR |
 | image/media | `library/image/`, `library/media/` | image loading (offline-local; network apps opt into HTTP via `Builder.remote()` with a `NetworkClient` fetch fn) / AV playback |
@@ -77,10 +77,10 @@ The backend (relay server for findfamily/everysync/office/voxels) lives outside 
 - Screen-level search goes through the scaffold's `search` parameter (`search = ScaffoldSearch(query, onQueryChange, placeholder)` on `AppScaffold`/`DetailScaffold`/`DetailLazyColumn`/`LazyListScaffold`; the field renders AS the top app bar in its title slot, title replaced, above the refresh box), never a standalone `CommonSearchBar`/`SearchBar`/`SearchBarInputField` or search-identified `TextField`/`OutlinedTextField` in app UI (fatal `ScaffoldSearch` lint). The `AppScaffold(topBar=...)` overload, `SetupScaffold`, and `TabbedPagerScaffold` (pages own their scaffolds) have no search slot by design; TV uses its own text field. Dialog/sheet/drawer-local filters and expandable overlay search with no scaffold host use the exception marker only.
 - Search hints say "Search" unless they convey valuable info such as the active search engine in web.
 - Room 3 only. Literal `androidx.room.` flagged even in comments. Never `buildDatabase()` at call site — subclass `library.room.RoomRepository`.
-- Network only via `library.network.NetworkClient` + `TrustBundle` narrowest (`FIRST_PARTY/STANDARD/SYSTEM/ESIM`) and per-app `networkSecurity { ... }` OS-level `network_security_config.xml` allowlists.
+- Network only via `library.network.NetworkClient` with per-app `networkSecurity { ... }` OS-level `network_security_config.xml` CA pinning and domain allowlists (built from `build-logic/ca/`).
 - Package roots closed set: `ui data domain platform network intents service provider widget notifications sync telephony`. No `util/`. One public `@Composable` per file, named as file. `domain/` pure (no Android/Compose).
 - Package grammar is normative in `docs/architecture/package-structure.md`: package segments name responsibilities/features, never generic buckets (`util`, `common`, `helper`, `manager`, `api`, `viewmodel`, …) or UI toolkits. Widget code is flat in `widget/` — never `widgets/`, `widget/glance/`, `glance/`, or any `widget.<child>/`.
-- Every app with networking has exactly one public `network.Networking` entry point. It owns `NetworkClient`, the narrowest `TrustBundle`, URLs, endpoint paths, auth headers, retries, and status mapping. No package outside `network/` (and `library.network`) may construct raw API requests.
+- Every app with networking has exactly one public `network.Networking` entry point. It owns `NetworkClient`, URLs, endpoint paths, auth headers, retries, and status mapping. No package outside `network/` (and `library.network`) may construct raw API requests.
 - Every native library has exactly one guarded wrapper in `platform/` named `<Feature>Native`; it is the only `System.loadLibrary` caller for that library and exposes availability instead of letting initialization fail. JNI-frozen FQNs are the only package exceptions and must carry the verbatim JNI marker.
 - Every app has exactly one preferences owner in `data/` named `<App>Prefs`; only it opens the app’s DataStore/SharedPreferences, and it recovers from corruption with documented defaults. Persisted/external decoding goes through non-throwing helpers in `data/` or `domain/`; Room converters never throw.
 - Every exported entry point has one validated contract in `intents/`; entry points consume validated values only. Regexes must be Android-ICU-valid (escape literal braces outside quantifiers/character classes). Widgets render from one immutable snapshot and use fallbacks for missing keys/items. One widget, one file: every file in `widget/` declares a `MaWidget` subclass at top level together with its receiver; no helper-only files in `widget/` (helpers nest inside the widget; non-Glance app helpers belong to their own root).
@@ -133,7 +133,7 @@ Rules: `release` default (dev is almost never the right install), `dev` only whe
 ```
 ./search DB_NAME -m notes -p data      # both: data/ package of notes/ only
 ./search RoomRepository -m notes       # module only
-./search TrustBundle -m web -p network # module + package combined
+./search NetworkClient -m web -p network # module + package combined
 ./search "foo" -m voxels               # shorthand → games:voxels; slash == colon; -m all = everything
 ./search "bar" -m notes --files-only --max 20
 ```
@@ -159,7 +159,7 @@ Formatting (current state): Kotlin uses ktlint's standard rule set via the `org.
 - Room (`RoomRepository`, `DB_NAME` in `data/`): `/data/data/<pkg>/databases/<DB_NAME>` (+ `-wal`/`-shm` sidecars). Plaintext SQLite via OS `sqlite-framework` (`AndroidSQLiteDriver`); legacy SQLCipher v4 files migrate atomically on first open. `getDatabasePath`/`deleteDatabase`/`LEGACY_*` names are the same dir.
 - DataStore: `preferencesDataStore(name=X)` → `/data/data/<pkg>/files/datastore/X.preferences_pb`; shared `DataStoreUtils` → `/data/data/<pkg>/files/datastore_default.preferences_pb`.
 - Downloads (`InitialDownloadChecker`/`InitialModelDownloadChecker`, file lists in `platform/` or `data/`): each `fileName` → `/storage/emulated/0/Android/data/<pkg>/files/<fileName>` (`+.part` while downloading).
-- Assets (`src/main/assets/`): APK-bundled, read via `AssetManager` — no on-device path. Library assets (e.g. `library/network` CAs) ship inside each dependent APK.
+- Assets (`src/main/assets/`): APK-bundled, read via `AssetManager` — no on-device path. Library assets ship inside each dependent APK.
 - Library modules have no `applicationId`: paths resolve under the hosting app's `<pkg>`.
 
 ## 5. Git / safety

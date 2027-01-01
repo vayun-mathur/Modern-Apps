@@ -31,8 +31,6 @@ import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.appstore.ui.tv.TvMainActivity
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.LiveUpdateSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -62,8 +60,6 @@ class UpdateCheckWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = try {
-        // WorkManager can cold-start the process without MainActivity initializing TLS.
-        NetworkClient.init(context, TrustBundle.STANDARD)
         val scope = CoroutineScope(SupervisorJob())
         try {
             runCheck(scope)

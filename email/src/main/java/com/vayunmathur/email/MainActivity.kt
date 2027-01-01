@@ -27,8 +27,6 @@ import com.vayunmathur.email.ui.MainContent
 import com.vayunmathur.email.ui.WearMainActivity
 import com.vayunmathur.email.widget.EmailWidgetReceiver
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.widgets.updateWidgetPreviews
@@ -60,7 +58,6 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        NetworkClient.init(this, TrustBundle.SYSTEM)
         handleIntent(intent)
     }
 

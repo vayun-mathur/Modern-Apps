@@ -179,10 +179,10 @@ grouping/filtering/ranking and search on `Dispatchers.Default`) →
 `data/NewsRepository` (Room via `library/room`; static feed fetch +
 on-device article body fetch/extraction) + `data/NewsPrefs` (DataStore
 owner with `ReplaceFileCorruptionHandler` recovery to documented defaults) →
-`network/Networking` (the single networking entry point, `NetworkClient`
-with `TrustBundle.SYSTEM` — publisher hosts are arbitrary, so no reduced
-bundle can cover them; SYSTEM also covers static.maproj.org, whereas
-FIRST_PARTY would break publisher fetches; `fetchText` rejects non-HTTP(S)
+`network/Networking` (the single networking entry point over `NetworkClient`;
+`:news`'s `network_security_config.xml` pins `static.maproj.org` to
+`TrustTier.FIRST_PARTY` and permits arbitrary publisher hosts via
+`TrustTier.SYSTEM`; `fetchText` rejects non-HTTP(S)
 URLs and control characters, sends standard non-identifying browser headers
 with `gzip, deflate, br`, follows redirects with a per-request host-scoped
 session cookie jar, retries transient 5xx/429/I/O failures once, and decodes

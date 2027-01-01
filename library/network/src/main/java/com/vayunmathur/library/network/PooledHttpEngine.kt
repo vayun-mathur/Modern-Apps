@@ -81,7 +81,7 @@ internal object PooledHttpEngine {
 
     /**
      * Cached pooled-engine handle for a `(trustState, followRedirects)` configuration. Rebuilt
-     * automatically whenever [NetworkClient.init] changes the active trust bundle.
+     * automatically whenever [NetworkClient.initWithFactory] changes the test trust factory.
      */
     internal class PooledClient(
         val sslSocketFactory: SSLSocketFactory,
@@ -588,8 +588,8 @@ internal object PooledHttpEngine {
 
     /**
      * The shared [PooledClient] for [useSystemTrust] and [followRedirects], rebuilding and
-     * evicting stale pooled connections when [NetworkClient.init] changed the trust state
-     * underneath it. Resolves any pending lazy trust bundle on the calling thread (`Dispatchers.IO`).
+     * evicting stale pooled connections when [NetworkClient.initWithFactory] changed the test
+     * trust factory underneath it.
      */
     internal fun clientFor(
         useSystemTrust: Boolean,

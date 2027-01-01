@@ -13,14 +13,12 @@ import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
 import com.vayunmathur.appstore.data.play.CertUtil
 import com.vayunmathur.appstore.data.play.PlayException
 import com.vayunmathur.appstore.data.play.PlayRepository
-import com.vayunmathur.appstore.data.resolveTrustSocketFactory
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.appstore.platform.reason
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -400,12 +398,12 @@ class InstallCoordinator internal constructor(
         file: File,
     ): List<File> {
         if (app.splitFiles.isEmpty()) {
-            downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, null, null, TrustBundle.FIRST_PARTY)
+            downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, null, null)
             return listOf(file)
         }
         val totalSize = (app.sizeBytes + app.splitFiles.sumOf { it.size }).takeIf { it > 0 } ?: -1L
         var downloadedBytes = 0L
-        downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, totalSize, 0L, TrustBundle.FIRST_PARTY)
+        downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, totalSize, 0L)
         downloadedBytes += file.length()
         val siblings =
             app.splitFiles.mapIndexed { index, split ->
@@ -418,7 +416,6 @@ class InstallCoordinator internal constructor(
                     app.packageName,
                     totalSize,
                     start,
-                    TrustBundle.FIRST_PARTY,
                 )
                 downloadedBytes += splitFile.length()
                 splitFile
@@ -439,16 +436,15 @@ class InstallCoordinator internal constructor(
         packageName: String,
         totalSize: Long?,
         start: Long?,
-        trustBundle: TrustBundle? = null,
     ) {
         suspend fun once() {
             if (totalSize != null && start != null && totalSize > 0) {
-                download(url, target, expectedSize, trustBundle) { fileFraction ->
+                download(url, target, expectedSize) { fileFraction ->
                     val overall = (start + fileFraction * expectedSize) / totalSize
                     stage(packageName, InstallStage.Downloading(overall.coerceIn(0f, 1f)))
                 }
             } else {
-                download(url, target, expectedSize, trustBundle) { fraction ->
+                download(url, target, expectedSize) { fraction ->
                     stage(packageName, InstallStage.Downloading(fraction))
                 }
             }
@@ -471,15 +467,11 @@ class InstallCoordinator internal constructor(
         url: String,
         target: File,
         expectedSize: Long,
-        trustBundle: TrustBundle? = null,
         onProgress: (Float) -> Unit,
     ) {
         val rawConnection = URL(url).openConnection()
         if (rawConnection is HttpsURLConnection) {
-            val sslSocketFactory =
-                sslSocketFactoryOverride
-                    ?: trustBundle?.let { resolveTrustSocketFactory(context, it) }
-                    ?: NetworkClient.defaultSslSocketFactory
+            val sslSocketFactory = sslSocketFactoryOverride ?: NetworkClient.defaultSslSocketFactory
             if (sslSocketFactory != null) rawConnection.sslSocketFactory = sslSocketFactory
         }
         val conn =

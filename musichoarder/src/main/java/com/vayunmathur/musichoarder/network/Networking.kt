@@ -21,8 +21,8 @@ import java.io.IOException
  *
  * All YouTube Music discovery (`WEB_REMIX`), direct audio stream resolution (`ANDROID_VR` ->
  * `IOS` -> `TVHTML5` -> cached `WEB`), DASH `&range=` chunked transfers, lyrics, and deduplicated
- * hi-res artwork fetches flow through [NetworkClient] under `TrustBundle.FIRST_PARTY`
- * (GTS R1-R4 + ISRG X1/X2, covering all YouTube / Google CDN hosts).
+ * hi-res artwork fetches flow through [NetworkClient] under OS-enforced first-party CA pinning
+ * (`network_security_config.xml`: GTS R1-R4 + ISRG X1/X2, covering all YouTube / Google CDN hosts).
  */
 object Networking {
     private const val CONNECT_TIMEOUT_MS = 10_000L

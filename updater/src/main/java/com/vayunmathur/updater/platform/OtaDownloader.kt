@@ -4,8 +4,6 @@ import android.content.Context
 import android.os.storage.StorageManager
 import androidx.core.content.getSystemService
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.updater.domain.OtaArtifacts
 import com.vayunmathur.updater.domain.OtaDownloadPlan
@@ -100,7 +98,6 @@ object OtaDownloader {
         onProgress: (bytes: Long, total: Long) -> Unit,
     ): Result =
         withContext(Dispatchers.IO) {
-            NetworkClient.init(context, TrustBundle.FIRST_PARTY)
             val store = DataStoreUtils.getInstance(context)
             val artifacts = OtaDownloadPlan.artifacts(device, currentBuild, targetBuild)
             val failedIncremental = store.getStringAwait(UpdaterPreferences.FAILED_INCREMENTAL)
@@ -304,7 +301,6 @@ object OtaDownloader {
         val connection =
             parsed.openConnection() as? HttpsURLConnection
                 ?: throw IllegalArgumentException("refusing a non-HTTPS OTA URL")
-        NetworkClient.defaultSslSocketFactory?.let { connection.sslSocketFactory = it }
         connection.connectTimeout = CONNECT_TIMEOUT_MS
         connection.readTimeout = READ_TIMEOUT_MS
         connection.instanceFollowRedirects = false

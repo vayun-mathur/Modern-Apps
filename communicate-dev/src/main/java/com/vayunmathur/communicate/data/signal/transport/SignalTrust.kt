@@ -21,7 +21,7 @@ import javax.net.ssl.X509TrustManager
  * are the authoritative libsignal `SIGNAL_ROOT_CERTIFICATES` set (rust/net/src/certs.rs:
  * signal.cer RSA + signal-ed25519.cer), bundled here under assets/ca/.
  *
- * Follows [com.vayunmathur.library.network.BundledTrust]'s pattern
+ * Follows the standard X.509 trust-store pattern
  * (CertificateFactory -> KeyStore -> TrustManagerFactory -> SSLContext) but produces a
  * UNION trust manager: a chain validates if it anchors in EITHER the bundled Signal
  * roots OR the platform system roots. The union is deliberate — the Signal transport

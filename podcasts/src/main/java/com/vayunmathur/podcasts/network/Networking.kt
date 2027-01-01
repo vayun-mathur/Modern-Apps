@@ -19,9 +19,8 @@ import java.util.Locale
  * The podcasts app's single networking entry point.
  *
  * All Discover, Browse, Category, and combined Catalog/Feed sync traffic talks
- * exclusively to `https://static.maproj.org/podcasts/v1/` over `TrustBundle.FIRST_PARTY`
- * (initialized in `MainActivity.onCreateBeforeContent`). No third-party podcast
- * directory API is ever contacted.
+ * exclusively to `https://static.maproj.org/podcasts/v1/` (OS-pinned to first-party CAs via
+ * `network_security_config.xml`). No third-party podcast directory API is ever contacted.
  *
  * Optional user-entered private RSS URLs, external chapter JSON URLs, artwork, and
  * episode audio downloads route through [NetworkClient] with no identifying headers.
@@ -39,7 +38,7 @@ object Networking {
     /** Combined latest episodes index across catalog shows. */
     const val LATEST_URL = "$STATIC_BASE/latest.json"
 
-    /** Offline 853k-feed SQLite + FTS5 search index manifest (`TrustBundle.FIRST_PARTY`). */
+    /** Offline 853k-feed SQLite + FTS5 search index manifest (OS-pinned first-party CA). */
     const val SEARCH_MANIFEST_URL = "$STATIC_BASE/search-manifest.json"
 
     private val manifestJson =
@@ -73,7 +72,7 @@ object Networking {
         data object Unavailable : CatalogFetchResult
     }
 
-    /** Conditional GET for `https://static.maproj.org/podcasts/v1/catalog.json` (`TrustBundle.FIRST_PARTY`). */
+    /** Conditional GET for `https://static.maproj.org/podcasts/v1/catalog.json` (OS-pinned first-party CA). */
     suspend fun fetchCatalogConditional(
         ifNoneMatch: String? = null,
         ifModifiedSince: String? = null,
@@ -97,15 +96,15 @@ object Networking {
             StaticMirror.ConditionalResult.Unavailable -> CatalogFetchResult.Unavailable
         }
 
-    /** Fetches `https://static.maproj.org/podcasts/v1/feeds/{catalogId}.json` (`TrustBundle.FIRST_PARTY`). */
+    /** Fetches `https://static.maproj.org/podcasts/v1/feeds/{catalogId}.json` (OS-pinned first-party CA). */
     suspend fun fetchServerFeedJson(catalogId: String): String? = StaticMirror.getStatic(feedJsonUrl(catalogId))?.text
 
-    /** Fetches `https://static.maproj.org/podcasts/v1/latest.json` (`TrustBundle.FIRST_PARTY`). */
+    /** Fetches `https://static.maproj.org/podcasts/v1/latest.json` (OS-pinned first-party CA). */
     suspend fun fetchServerLatestJson(): String? = StaticMirror.getStatic(LATEST_URL)?.text
 
     /**
      * Fetches and validates the first-party offline search directory [SearchArchiveManifest]
-     * from `https://static.maproj.org/podcasts/v1/search-manifest.json` (`TrustBundle.FIRST_PARTY`).
+     * from `https://static.maproj.org/podcasts/v1/search-manifest.json` (OS-pinned first-party CA).
      */
     suspend fun fetchSearchManifest(): SearchArchiveManifest {
         val resp =
@@ -128,8 +127,8 @@ object Networking {
     }
 
     /**
-     * Streams the offline SQLite + FTS5 search index from [url] (strictly pinned to
-     * `static.maproj.org` over `TrustBundle.FIRST_PARTY`) to a `.part` sibling, verifies
+     * Streams the offline SQLite + FTS5 search index from [url] (strictly OS-pinned to
+     * `static.maproj.org` via `network_security_config.xml`) to a `.part` sibling, verifies
      * [expectedSha256], auto-gunzips via stdlib `GZIPInputStream`, and atomically swaps
      * the completed SQLite file into [destFile].
      */

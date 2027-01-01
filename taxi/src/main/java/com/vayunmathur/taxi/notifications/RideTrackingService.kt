@@ -9,8 +9,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.taxi.data.ActiveRide
 import com.vayunmathur.taxi.data.RideStatus
 import com.vayunmathur.taxi.data.RideStatusResult
@@ -82,15 +80,6 @@ class RideTrackingService : Service() {
     }
 
     private suspend fun pollLoop(rideId: String) {
-        // Ensure the network stack is initialized if START_REDELIVER_INTENT restarts
-        // this service in a cold process before MainActivity runs.
-        try {
-            NetworkClient.init(applicationContext, TrustBundle.STANDARD)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (expected: Exception) {
-            Log.status(TAG, "NetworkClient init failed in RideTrackingService", expected)
-        }
         val provider = LyftProvider(applicationContext)
         while (true) {
             var ended = false

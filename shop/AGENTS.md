@@ -24,7 +24,7 @@ Entry types: MainActivity, Route, Navigation. Navigation remains a root-only gra
 - Product HTML is converted to inert styled text without a WebView; only validated public HTTPS description links may open externally.
 - Product responses remain session-scoped; persisted cart snapshots omit remote image URLs.
 - Merchant image hosts and cdn.shopify.com are allowed by the server proxy; other image hosts are dropped.
-- Await AppInit readiness before network operations (including image fetches) so the `TrustBundle.FIRST_PARTY` trust bundle for `api.maproj.org` is initialized.
+- `AppInit.start` wires the default `ImageLoader` with `NetworkClient::getBytes`; `api.maproj.org` CA pinning is OS-enforced via `network_security_config.xml`.
 - Wide-screen / tablet layouts: `SearchScreen` uses an adaptive multi-column product grid; `ProductScreen` renders gallery/details and the buy box side-by-side on `Expanded` widths; `CartScreen` renders cart lines and the checkout summary card side-by-side on `Expanded` widths; `OrdersContent` switches to a multi-column grid on `Expanded` widths; `ProfileContent` caps width with `DesktopMaxWidthContainer` and pairs short fields on `Medium`/`Expanded` widths.
 
 ## Android XR (same APK on headsets)

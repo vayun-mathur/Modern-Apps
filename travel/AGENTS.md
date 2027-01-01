@@ -11,7 +11,7 @@ _Install: ./install travel (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ### Relay server note (backend, outside this repo)
-`travel` does not use the relay directly, and `NetworkClient.init(STANDARD)` covers `api.maproj.org` (Cloudflare) plus `api.stripe.com` (DigiCert). Server checkout: `../location_share_server` (sibling of this repo root, `C:\Users\Vayun\Documents\code\location_share_server`). Full details: root `AGENTS.md` → "Backend server (outside this repo)".
+`travel` does not use the relay directly, and `networkSecurity` pins `api.maproj.org` (Cloudflare `TrustTier.FIRST_PARTY`) plus `api.stripe.com` (DigiCert `TrustTier.STRIPE`). Server checkout: `../location_share_server` (sibling of this repo root, `C:\Users\Vayun\Documents\code\location_share_server`). Full details: root `AGENTS.md` → "Backend server (outside this repo)".
 
 ## Overview
 **Purpose:** Flight + hotel booking — search/comparison, seat maps, ancillaries/offers, trip management with in-app card payment; trips persist on-device so plans stay readable offline.

@@ -9,8 +9,6 @@ import com.vayunmathur.games.chess.platform.LichessAuthManager
 import com.vayunmathur.games.chess.data.LichessTokenStore
 import com.vayunmathur.games.chess.network.LichessApi
 import com.vayunmathur.games.chess.network.LichessTimeControl
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -30,7 +28,6 @@ class Y3LichessNetTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
     @BeforeTest fun setUp() {
-        NetworkClient.init(app, TrustBundle.FIRST_PARTY)
         runBlocking { LichessTokenStore(app).clear() }
     }
 

@@ -666,7 +666,6 @@ private suspend fun streamToPart(
             ?: throw IOException("Unsupported URL scheme for ${spec.url}")
     val conn =
         rawConn.apply {
-            DownloadTls.applyTo(this)
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             requestMethod = "GET"

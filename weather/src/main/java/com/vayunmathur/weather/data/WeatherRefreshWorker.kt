@@ -2,8 +2,6 @@ package com.vayunmathur.weather.data
 
 import android.content.Context
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -34,7 +32,6 @@ class WeatherRefreshWorker(
     @Suppress("TooGenericExceptionCaught")
     override suspend fun doWork(): Result {
         return try {
-            NetworkClient.init(context, TrustBundle.FIRST_PARTY)
             val repo = WeatherRepository.get(context)
             WxStatic.init(context)
             val locations = repo.getLocations()

@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -20,10 +19,6 @@ class MainActivity : MaActivity() {
     }
 
     override fun onCreateBeforeContent() {
-        // Publisher hosts are arbitrary public sites, so SYSTEM (platform
-        // trust) is the narrowest TrustBundle that can reach them; the
-        // reduced bundles only cover our own / well-known roots.
-        NetworkClient.init(this, TrustBundle.SYSTEM)
         ImageLoader.setDefault(
             ImageLoader
                 .Builder(this)

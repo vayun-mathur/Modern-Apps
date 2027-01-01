@@ -10,8 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -27,8 +25,6 @@ class MainActivity : MaActivity() {
     private var intentDocumentSeq by mutableIntStateOf(0)
 
     override fun onCreateBeforeContent() {
-        // FIRST_PARTY: api.maproj.org + data.maproj.org -> ISRG+GTS
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         viewModel.loadSettings(this)
 
         when (val incoming = OfficeIntents.parse(this, intent)) {

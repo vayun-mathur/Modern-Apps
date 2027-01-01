@@ -2,7 +2,7 @@
 //!
 //! Production Android builds use [`JniHttpTransport`], which delegates every request through
 //! `library/jni-http` → `com.vayunmathur.library.network.NativeHttpBridge` → `NetworkClient`
-//! (`TrustBundle.SYSTEM`). Host-side Rust tests plug in an in-process mock implementation.
+//! (OS-enforced `network_security_config.xml`). Host-side Rust tests plug in an in-process mock implementation.
 
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;

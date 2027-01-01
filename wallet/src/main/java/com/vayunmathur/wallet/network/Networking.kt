@@ -3,7 +3,6 @@ package com.vayunmathur.wallet.network
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.ConnectivityMonitor
 import com.vayunmathur.wallet.domain.BcbpLeg
 import com.vayunmathur.wallet.domain.FlightStatusParser
@@ -16,7 +15,8 @@ import java.net.URLEncoder
 /**
  * Single public networking entry point for `:wallet`.
  *
- * Uses [NetworkClient] with [TrustBundle.FIRST_PARTY] for opt-in live flight status
+ * Uses [NetworkClient] (OS-pinned to first-party CAs for `api.maproj.org` via
+ * `network_security_config.xml`) for opt-in live flight status
  * lookups on boarding passes only. Never called automatically at startup; when
  * offline or when the endpoint returns no data, falls back cleanly to
  * [LiveFlightResult.Unavailable] so offline boarding-pass viewing is never affected.
@@ -25,11 +25,6 @@ object Networking {
     private const val TAG = "WalletNetworking"
     private const val RELAY_FLIGHT_STATUS_URL = "https://api.maproj.org/api/travel/flight-status"
     private const val REQUEST_TIMEOUT_MS = 8_000L
-
-    /** Lazily registers [TrustBundle.FIRST_PARTY] with [NetworkClient] (non-blocking). */
-    fun init(context: Context) {
-        NetworkClient.init(context.applicationContext, TrustBundle.FIRST_PARTY)
-    }
 
     /**
      * Opt-in live flight status lookup for [leg].

@@ -53,8 +53,6 @@ import com.vayunmathur.maps.platform.SelectedFeatureViewModel
 import com.vayunmathur.maps.platform.MapSettingsViewModel
 import com.vayunmathur.maps.platform.FormFactor
 import com.vayunmathur.maps.ui.WearMainActivity
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -117,8 +115,6 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // FIRST_PARTY: data.maproj.org tiles + amenities + api.maproj.org -> ISRG+GTS
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Wear watch companion over the Watch conduit client (no Play
         // services, no Bluetooth prompt here — prompting is the Watch
         // app's job; see platform/WearMapsSync). With the Watch app

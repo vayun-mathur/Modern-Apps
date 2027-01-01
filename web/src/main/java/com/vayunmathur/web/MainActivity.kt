@@ -13,7 +13,6 @@ import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -38,8 +37,6 @@ class MainActivity : MaActivity() {
     private val externalUrlState = mutableStateOf<String?>(null)
 
     override fun onCreateBeforeContent() {
-        // SYSTEM permissive browser: any host + user CAs for MITM debug/corp proxies (per user exception)
-        NetworkClient.init(this, TrustBundle.SYSTEM)
         // Search-result thumbnails and PWA icons load over HTTP(S) through the
         // shared image pipeline; the fetch function is built here from
         // NetworkClient so no library-to-library edge is needed (#884).

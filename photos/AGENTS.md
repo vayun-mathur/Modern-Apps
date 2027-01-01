@@ -33,7 +33,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 
 ## Key files
 ### Root — entry + navigation
-- com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic; inits `NetworkClient` (FIRST_PARTY) for the basemap tile bridge
+- com/vayunmathur/photos/MainActivity.kt — entry, pushPhoto, relock logic
 - com/vayunmathur/photos/Route.kt — sealed `Route` incl. dialog destinations
 - com/vayunmathur/photos/Navigation.kt — nav graph + dialog entries
 ### data/ — Room, preferences, + edit-document model

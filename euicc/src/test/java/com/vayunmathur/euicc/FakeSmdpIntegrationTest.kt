@@ -10,8 +10,6 @@ import com.vayunmathur.euicc.platform.DownloadState
 import com.vayunmathur.euicc.platform.EuiccViewModel
 import com.vayunmathur.euicc.service.EuiccManagerService
 import com.vayunmathur.euicc.telephony.FakeEuiccTelephonyShadow
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.resetMain
@@ -71,7 +69,6 @@ class FakeSmdpIntegrationTest {
         euicc.install()
         smdp = FakeSmdp()
         smdp.start()
-        NetworkClient.init(ctx, TrustBundle.ESIM)
     }
 
     @AfterTest fun tearDown() {

@@ -1,88 +1,46 @@
 package com.vayunmathur.library.network
 
-import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.util.OfflineBanner
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import javax.net.ssl.SSLSocketFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Trust bundles, bundled CA factory, response helpers, data stream, offline UI. */
+/** Test-factory overrides, response helpers, data stream, offline UI. */
 @RunWith(RobolectricTestRunner::class)
 class LibraryNetworkTrustTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context = ApplicationProvider.getApplicationContext<Context>()
-
     @Test
-    fun trustBundleAssetPathsNestAndSystemEmpty() {
-        assertEquals(emptyList(), TrustBundle.SYSTEM.assetPaths())
-        assertEquals(listOf("ca/gsma-rsp2-root-ci1.der"), TrustBundle.ESIM.assetPaths())
-        val firstParty = TrustBundle.FIRST_PARTY.assetPaths()
-        assertEquals(6, firstParty.size)
-        assertTrue(firstParty.all { it.startsWith("ca/") && it.endsWith(".der") })
-        val standard = TrustBundle.STANDARD.assetPaths()
-        assertTrue(standard.containsAll(firstParty))
-        assertTrue(standard.size > firstParty.size)
-        // No duplicates at any level (a duplicated root would double-count in the keystore).
-        assertEquals(standard.size, standard.toSet().size)
-        assertTrue(TrustBundle.ESIM.includeSystemIssuers())
-        assertTrue(!TrustBundle.FIRST_PARTY.includeSystemIssuers())
-        assertTrue(!TrustBundle.SYSTEM.includeSystemIssuers())
-    }
-
-    @Test
-    fun bundledTrustSystemIsNullAndFirstPartyBuilds() {
-        assertNull(BundledTrust.createFactory(context, TrustBundle.SYSTEM))
-        BundledTrust.clearCache()
-        val pair = BundledTrust.createFactory(context, TrustBundle.FIRST_PARTY)
-        assertNotNull(pair)
-        assertNotNull(pair.first)
-        assertNotNull(pair.second)
-        // Cached second call returns the same pair.
-        val again = BundledTrust.createFactory(context, TrustBundle.FIRST_PARTY)
-        assertTrue(pair.first === again!!.first)
-        BundledTrust.clearCache()
-        val rebuilt = BundledTrust.createFactory(context, TrustBundle.FIRST_PARTY)
-        assertNotNull(rebuilt)
-        assertTrue(pair.first !== rebuilt!!.first)
-    }
-
-    @Test
-    fun bundledTrustStandardAndEsimBuild() {
-        assertNotNull(BundledTrust.createFactory(context, TrustBundle.ESIM))
-        assertNotNull(BundledTrust.createFactory(context, TrustBundle.STANDARD))
-    }
-
-    @Test
-    fun networkClientInitSystemAndBundled() {
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        assertEquals(TrustBundle.SYSTEM, NetworkClient.currentBundle)
-        assertNull(NetworkClient.defaultSslSocketFactory)
-        assertNull(NetworkClient.defaultTrustManager)
-        NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-        assertEquals(TrustBundle.FIRST_PARTY, NetworkClient.currentBundle)
-        assertNotNull(NetworkClient.defaultSslSocketFactory)
-        assertNotNull(NetworkClient.defaultTrustManager)
-        // Re-init with the same bundle is a no-op (same factory instance).
-        val factory = NetworkClient.defaultSslSocketFactory
-        NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-        assertTrue(factory === NetworkClient.defaultSslSocketFactory)
+    fun networkClientDefaultsToPlatformTrustAndSupportsTestFactoryOverrides() {
         NetworkClient.initWithFactory(null)
         assertNull(NetworkClient.defaultSslSocketFactory)
-        assertEquals(TrustBundle.SYSTEM, NetworkClient.currentBundle)
+        assertNull(NetworkClient.defaultTrustManager)
+
+        val tls = Http2LoopbackTestSupport.TestTlsBundle.create(ipSan = byteArrayOf(127, 0, 0, 1))
+        NetworkClient.initWithFactory(tls.clientFactory, tls.clientTrustManager)
+        assertTrue(NetworkClient.defaultSslSocketFactory === tls.clientFactory)
+        assertTrue(NetworkClient.defaultTrustManager === tls.clientTrustManager)
+
+        val bare = SSLSocketFactory.getDefault() as SSLSocketFactory
+        NetworkClient.initWithFactory(bare)
+        assertTrue(NetworkClient.defaultSslSocketFactory === bare)
+        assertNull(NetworkClient.defaultTrustManager)
+
+        NetworkClient.initWithFactory(null)
+        assertNull(NetworkClient.defaultSslSocketFactory)
+        assertNull(NetworkClient.defaultTrustManager)
     }
 
     @Test

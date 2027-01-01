@@ -8,7 +8,6 @@ import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.wallet.intents.LaunchIntentContract
 import com.vayunmathur.wallet.intents.LaunchIntentRequest
-import com.vayunmathur.wallet.network.Networking
 import com.vayunmathur.wallet.platform.FormFactor
 import com.vayunmathur.wallet.platform.WalletViewModel
 import com.vayunmathur.wallet.sync.WearWalletSync
@@ -35,7 +34,6 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        Networking.init(applicationContext)
         WearWalletSync.get(applicationContext).start()
         if (!restoredFromState) handleIntent(intent)
     }

@@ -2,10 +2,7 @@ package com.vayunmathur.networklocation.platform
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
-import com.vayunmathur.library.downloadservice.DownloadTls
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -106,8 +103,6 @@ object OfflineDatabases {
         isRetry: Boolean,
     ): Boolean =
         try {
-            NetworkClient.init(context.applicationContext, TrustBundle.FIRST_PARTY)
-            DownloadTls.sslSocketFactoryProvider = { NetworkClient.defaultSslSocketFactory }
             // Databases in a superseded format are dead weight - several gigabytes no reader
             // will open again - so reclaim the space before pulling their replacements down.
             pruneStale(context)

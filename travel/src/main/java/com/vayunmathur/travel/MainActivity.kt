@@ -9,7 +9,6 @@ import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -36,9 +35,6 @@ class MainActivity : MaActivity() {
     private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
-        // Hardened trust: api.maproj.org + data.maproj.org (Cloudflare) and
-        // api.stripe.com (DigiCert Global Root G2) are covered by STANDARD.
-        NetworkClient.init(this, TrustBundle.STANDARD)
         // Destination and stay photos load over HTTP(S) through the shared image
         // pipeline; the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).

@@ -2,8 +2,6 @@ package com.vayunmathur.weather.intents
 
 import com.vayunmathur.library.intents.weather.MAX_FORECAST_LOCATION_CHARS
 import com.vayunmathur.library.intents.weather.WeatherData
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.weather.data.GeoDatabase
 import com.vayunmathur.weather.network.WeatherApi
@@ -45,7 +43,6 @@ class GetWeatherByNameIntent :
         }
         return try {
             if (baseContext != null) {
-                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
                 WxStatic.init(this)
                 GeoDatabase.init(this)
                 GeoDatabase.prepare()

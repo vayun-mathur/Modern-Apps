@@ -12,7 +12,7 @@ Network fetches only — outbound browser/app intents, accepted deep-link hosts,
 
 These apps connect to third-party hosts during normal use with no per-service opt-in toggle.
 
-| App | `TrustBundle` | Third-Party Hosts | Purpose |
+| App | `networkSecurity` Tier | Third-Party Hosts | Purpose |
 | :--- | :--- | :--- | :--- |
 | **`taxi`** | `STANDARD` | `api.lyft.com`, `cn-geo1.uber.com`, `m.uber.com`, `api.stripe.com`, `payments.braintree-api.com` | Ride quotes, booking, and Lyft card tokenization (Stripe / Braintree). |
 | **`fooddelivery`** | `STANDARD` | `api.deliverycollective.com`, `api.stripe.com` (plus bank 3DS challenge host when Stripe returns `next_action.redirect_to_url`) | Restaurant catalog, order placement, and card checkout via `:library:ui`'s Compose card sheet and `:library:network`'s `StripeClient` against `api.stripe.com`, with a 3DS redirect WebView when required. |
@@ -22,7 +22,7 @@ These apps connect to third-party hosts during normal use with no per-service op
 
 External requests from these apps occur only after the user enables an opt-in source/toggle, signs into an account, initiates a card payment/checkout, opens a publisher URL, scans a QR code, or configures a remote/plugin/peer.
 
-| App | `TrustBundle` | Trigger | Third-Party Hosts |
+| App | `networkSecurity` Tier | Trigger | Third-Party Hosts |
 | :--- | :--- | :--- | :--- |
 | **`maps`** | `FIRST_PARTY` default (`useSystemTrust = true` on Google paths) | Opt-in Google Services toggle (OFF by default with first-launch consent dialog) | `www.google.com` (place enrichment, reviews, photometa), `maps.googleapis.com`, `streetviewpixels-pa.googleapis.com` (Street View). |
 | **`appstore`** | `STANDARD` (`FIRST_PARTY` for all `static.maproj.org` F-Droid-format repos and mirrors, including F-Droid, IzzyOnDroid, and Accrescent) | Opt-in Play Store toggle in Sources settings | **Play Store (only third-party server):** `auroraoss.com/api/auth` (anonymous token dispenser), Google Play DFE/CDN (`android.clients.google.com`, `play.google.com`, `*.gvt1.com`) |
@@ -79,4 +79,4 @@ Workspace `Cargo.lock` is audited with `deny.toml` (`cargo deny check advisories
 
 1. **Maven & catalog scope:** `settings.gradle.kts` enforces `FAIL_ON_PROJECT_REPOS`; third-party Maven repositories must be content-scoped (`includeGroup(...)`), and all Gradle artifacts must be declared in `gradle/libs.versions.toml` under `GOOGLE / ANDROID / JETBRAINS` or `THIRD PARTY`.
 2. **Rust crate bar:** Shipped Android Rust dependencies must build as pure Rust, comply with workspace `Cargo.toml` lints (`unsafe_code = "deny"`, `unwrap_used = "deny"`, `expect_used = "deny"`, `panic = "deny"`, `indexing_slicing = "deny"`), pass `cargo deny --config deny.toml check advisories bans licenses sources`, and pass `python3 scripts/verify_seccomp_binaries.py`.
-3. **External server bar:** Every networked app must route HTTP/WS traffic through a single public `network.Networking` entry point over `:library:network`'s `NetworkClient` with the narrowest `TrustBundle`, gate optional external services behind explicit user opt-in, and document every external host in Section 1 in the same commit.
+3. **External server bar:** Every networked app must route HTTP/WS traffic through a single public `network.Networking` entry point over `:library:network`'s `NetworkClient` with the narrowest `networkSecurity { ... }` OS-level `network_security_config.xml` allowlist, gate optional external services behind explicit user opt-in, and document every external host in Section 1 in the same commit.

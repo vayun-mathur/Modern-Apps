@@ -19,8 +19,6 @@ import com.vayunmathur.games.chess.platform.OnlineChessViewModel
 import com.vayunmathur.games.chess.util.ChessViewModel
 import com.vayunmathur.games.chess.util.LearnViewModel
 import com.vayunmathur.games.chess.util.PuzzleViewModel
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.GameCenterScreen
 import com.vayunmathur.library.ui.Icon
@@ -37,8 +35,6 @@ import com.vayunmathur.library.util.rememberNavBackStack
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
-        // lichess.org chains to ISRG Root X1, covered by FIRST_PARTY.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Cold start straight into the OAuth redirect (process died mid-sign-in): forward it like
         // onNewIntent would. Sign-in can't complete without the in-memory verifier, but the
         // attempt clears instead of hanging on "waiting for approval".

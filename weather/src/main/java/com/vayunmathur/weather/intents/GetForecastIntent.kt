@@ -11,8 +11,6 @@ import com.vayunmathur.library.intents.weather.MAX_FORECAST_LOCATION_CHARS
 import com.vayunmathur.library.intents.weather.WeatherForecastData
 import com.vayunmathur.library.intents.weather.WeatherForecastQuery
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.weather.data.GeoDatabase
 import com.vayunmathur.weather.data.SavedLocation
@@ -50,7 +48,6 @@ class GetForecastIntent :
         val query = validatedForecastQuery(input)
         return try {
             if (baseContext != null) {
-                NetworkClient.init(this, TrustBundle.FIRST_PARTY)
                 WxStatic.init(this)
             }
             forecastFor(query) ?: errorWeatherForecast(

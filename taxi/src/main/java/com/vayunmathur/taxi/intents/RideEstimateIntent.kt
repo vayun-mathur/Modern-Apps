@@ -3,8 +3,6 @@ package com.vayunmathur.taxi.intents
 import com.vayunmathur.library.intents.taxi.RideEstimateRequest
 import com.vayunmathur.library.intents.taxi.RideEstimateResult
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.AssistantIntent
 import com.vayunmathur.taxi.data.LatLng
 import com.vayunmathur.taxi.data.Place
@@ -56,16 +54,6 @@ class RideEstimateIntent : AssistantIntent<RideEstimateRequest, RideEstimateResu
         ) {
             Log.status(TAG, "Rejected ride estimate with out-of-range coordinates")
             return null
-        }
-        // This activity can run in a cold taxi process (launched straight into the caller's task),
-        // so the network stack may not be warmed up yet — MainActivity does the same on its path.
-        try {
-            NetworkClient.init(applicationContext, TrustBundle.STANDARD)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (expected: Exception) {
-            // Best-effort; a lookup that then fails just returns an unavailable result.
-            Log.status(TAG, "NetworkClient init failed during ride estimate", expected)
         }
         val pickup = Place(
             RideHandoffContract.sanitizeLabel(input.pickupLabel),

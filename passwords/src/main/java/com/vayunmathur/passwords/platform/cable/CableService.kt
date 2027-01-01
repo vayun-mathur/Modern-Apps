@@ -9,8 +9,6 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.data.VaultSession
@@ -33,13 +31,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 class CableService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var activeJob: Job? = null
-
-    override fun onCreate() {
-        super.onCreate()
-        // Ensure pinned GTS/ISRG CA trust is active even when caBLE starts in a
-        // cold process without MainActivity having initialized NetworkClient.
-        NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
-    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 

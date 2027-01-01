@@ -16,7 +16,6 @@ import com.vayunmathur.appstore.platform.refreshInstalled
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
 import com.vayunmathur.library.tv.TvAppFrame
@@ -99,9 +98,8 @@ class TvMainActivity : MaActivity() {
     private var vmRef: TvStoreViewModel? = null
 
     override fun onCreateBeforeContent() {
-        // Initialize TLS and remote HTTP image loading, matching MainActivity so
-        // Accrescent repodata and listing icons/screenshots work when TV is the entry point.
-        NetworkClient.init(this, TrustBundle.STANDARD)
+        // Initialize remote HTTP image loading, matching MainActivity so
+        // listing icons/screenshots work when TV is the entry point.
         UpdateCheckWorker.schedule(this)
         ImageLoader.setDefault(
             ImageLoader.Builder(this)

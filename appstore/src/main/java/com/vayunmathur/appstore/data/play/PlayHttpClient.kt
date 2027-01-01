@@ -12,8 +12,8 @@ import kotlin.random.Random
 
 /**
  * [PlayTransport] implementation backed directly by `:library:network`'s [NetworkClient.execute]
- * (pooled HTTP/2, pinned `TrustBundle.STANDARD`, cross-origin credential stripping, HTTPS downgrade
- * prevention, and redirect following).
+ * (pooled HTTP/2, OS-enforced `network_security_config.xml` CA pinning, cross-origin credential
+ * stripping, HTTPS downgrade prevention, and redirect following).
  *
  * Requests are paced and a refusal (429/503) is waited out rather than passed straight through:
  * browse, update checks, and installs all spend from the same anonymous Play account budget.

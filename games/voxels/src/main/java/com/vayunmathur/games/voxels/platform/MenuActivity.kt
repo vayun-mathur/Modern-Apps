@@ -40,8 +40,6 @@ import com.vayunmathur.games.voxels.ui.ShareOnlineDialog
 import com.vayunmathur.games.voxels.ui.VoxelsLoadingScreen
 import com.vayunmathur.games.voxels.ui.WorldCreatorScreen
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.installRageShakeOverlay
 import com.vayunmathur.library.util.AppMessages
@@ -131,11 +129,6 @@ class MenuActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        try {
-            NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
-        } catch (e: IllegalStateException) {
-            Log.error(TAG, "Failed to initialize FIRST_PARTY trust bundle", e)
-        }
         // Cold start: a tapped voxels://join link arrives as this activity's launch intent.
         // singleTop only routes warm starts to onNewIntent, so without this the link is
         // silently dropped and no join request is ever sent.

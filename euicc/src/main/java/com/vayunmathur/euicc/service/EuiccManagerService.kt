@@ -21,8 +21,6 @@ import com.vayunmathur.euicc.data.Profile
 import com.vayunmathur.euicc.intents.EuiccIntentContract
 import com.vayunmathur.euicc.telephony.EuiccChannelManager
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.serialization.json.Json
 
 /**
@@ -38,14 +36,6 @@ import kotlinx.serialization.json.Json
 class EuiccManagerService : EuiccService() {
     private val channelManager by lazy { EuiccChannelManager(applicationContext) }
     private val json = Json { ignoreUnknownKeys = true }
-
-    override fun onCreate() {
-        super.onCreate()
-        // Cold-start Binder downloads may run without either UI activity having
-        // initialized NetworkClient yet. SM-DP+ TLS uses TrustBundle.ESIM
-        // (system roots + GSMA CI PKI), the narrowest bundle for carrier RSP.
-        NetworkClient.init(applicationContext, TrustBundle.ESIM)
-    }
 
     override fun onGetEid(slotId: Int): String? =
         runCatching { channelManager.withIsdrChannel { EuiccNative.nativeGetEid() } }

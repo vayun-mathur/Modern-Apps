@@ -7,14 +7,12 @@ import android.util.JsonToken
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.SignedJarIndex
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
-import javax.net.ssl.HttpsURLConnection
 
 /**
  * F-Droid repo client. Avoids OOM on the ~100MB index by downloading to a file and
@@ -54,14 +52,13 @@ object FDroidRepository {
         context: Context,
         repoUrl: String,
         pinnedFingerprint: String,
-        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust: Boolean = false,
     ): VerifiedEntry = withContext(Dispatchers.IO) {
         val base = repoUrl.trimEnd('/')
         val work = newWorkDir(context, base)
         try {
             val entryJar = File(work, "entry.jar")
-            downloadToFile("$base/entry.jar", entryJar, context, trustBundle, useSystemTrust)
+            downloadToFile("$base/entry.jar", entryJar, useSystemTrust)
             val verified = SignedJarIndex.readVerified(entryJar, "entry.json", pinnedFingerprint)
             val ref = entryIndexRef(verified.content)
             VerifiedEntry(indexName = ref.name, indexSha256 = ref.sha256, signerSha256 = verified.signerSha256)
@@ -82,7 +79,6 @@ object FDroidRepository {
         entry: VerifiedEntry,
         source: AppSource,
         targetAbis: List<String>? = null,
-        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust: Boolean = false,
         resolveReproducible: suspend () -> (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult = withContext(Dispatchers.IO) {
@@ -91,7 +87,7 @@ object FDroidRepository {
         try {
             val indexFile = File(work, "index-v2.json")
             val indexUrl = base + "/" + entry.indexName.trimStart('/')
-            downloadToFile(indexUrl, indexFile, context, trustBundle, useSystemTrust)
+            downloadToFile(indexUrl, indexFile, useSystemTrust)
             val actualSha = ApkCertificates.sha256(indexFile)
             if (!actualSha.equals(entry.indexSha256, ignoreCase = true)) {
                 throw java.io.IOException("index-v2.json hash does not match the signed entry.json")
@@ -125,12 +121,11 @@ object FDroidRepository {
         pinnedFingerprint: String,
         source: AppSource,
         targetAbis: List<String>? = null,
-        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust: Boolean = false,
         isReproducible: (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult {
-        val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint, trustBundle, useSystemTrust)
-        return fetchIndexFromEntry(context, repoUrl, entry, source, targetAbis, trustBundle, useSystemTrust) {
+        val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint, useSystemTrust)
+        return fetchIndexFromEntry(context, repoUrl, entry, source, targetAbis, useSystemTrust) {
             isReproducible
         }
     }
@@ -163,22 +158,17 @@ object FDroidRepository {
      */
     internal var downloadOverride: ((String, File) -> Unit)? = null
 
+    @Suppress("UNUSED_PARAMETER")
     internal fun downloadToFile(
         url: String,
         outFile: File,
-        context: Context? = null,
-        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust: Boolean = false,
     ) {
         downloadOverride?.let { handler ->
             handler(url, outFile)
             return
         }
-        val rawConnection = URL(url).openConnection()
-        if (!useSystemTrust && rawConnection is HttpsURLConnection) {
-            resolveTrustSocketFactory(context, trustBundle)?.let { rawConnection.sslSocketFactory = it }
-        }
-        val conn = (rawConnection as HttpURLConnection).apply {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             setRequestProperty("Accept", "application/json")

@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.recipes.intents.RecipesIntentContract
-import com.vayunmathur.recipes.network.Networking
 import com.vayunmathur.recipes.platform.RecipesViewModel
 import com.vayunmathur.recipes.platform.RecipesViewModelFactory
 
@@ -17,7 +16,6 @@ class MainActivity : MaActivity() {
     }
 
     override fun onCreateBeforeContent() {
-        Networking.init(applicationContext)
         handleIncomingIntent(intent)
     }
 

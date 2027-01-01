@@ -16,8 +16,6 @@ import com.vayunmathur.communicate.intents.DeepLinks
 import com.vayunmathur.communicate.ui.FormFactor
 import com.vayunmathur.communicate.ui.WearMainActivity
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -48,9 +46,6 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // Pin HTTP TLS to STANDARD (covers Google Voice, WhatsApp, and Signal roots);
-        // carrier RCS file-transfer endpoints opt into system trust per request.
-        NetworkClient.init(applicationContext, TrustBundle.STANDARD)
         WebRtcProcessClient.init(applicationContext)
         pendingDeepLink = DeepLinks.parse(intent)
         // Wear companion sync over the Watch conduit client lives and dies

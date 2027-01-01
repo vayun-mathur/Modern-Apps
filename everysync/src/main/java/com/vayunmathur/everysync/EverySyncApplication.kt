@@ -5,8 +5,6 @@ import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.sync.SnapshotWorker
 import com.vayunmathur.everysync.sync.SyncScheduler
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +21,6 @@ class EverySyncApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // FIRST_PARTY covers the relay host (same bundle the office twin uses).
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         SnapshotWorker.scheduleDaily(this)
         // Await DataStore hydration before scheduling periodic sync so cold starts
         // honor the user's persisted interval and Wi-Fi-only preference, and run

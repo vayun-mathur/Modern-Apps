@@ -390,16 +390,21 @@ Schemas are committed under `<module>/schemas/`.
 
 Go through `com.vayunmathur.library.network.NetworkClient` rather than raw OkHttp, Retrofit or
 `HttpURLConnection`. Depend on `:library:network`, declare `android.permission.INTERNET`, and
-initialise once in `MainActivity`:
+declare your app's allowed hosts and CA trust tiers in `build.gradle.kts`:
 
 ```kotlin
-NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+networkSecurity {
+    allowFirstParty("api.maproj.org", "static.maproj.org")
+}
 ```
 
-TLS validates against a bundle of pinned roots shipped in `library/network/src/main/assets/ca/`,
-not the system store. Pick the narrowest `TrustBundle` that covers your hosts —
-`FIRST_PARTY`, `STANDARD`, `EXTENDED`, or `SYSTEM` for user-supplied hosts (VPN,
-custom mail servers, the browser).
+TLS CA pinning and domain allowlists are enforced at the Android OS level via the generated
+`res/xml/network_security_config.xml` and referenced `res/raw/nsc_ca_<tier>.pem` bundles built from
+`build-logic/ca/`. `NetworkClient` delegates directly to Android's default `SSLSocketFactory` so no
+runtime initialization call is needed. Pick the narrowest `networkSecurity { ... }` rules that cover
+your hosts (`allowFirstParty`, `allowDomains`, `allowSubdomains` with `TrustTier.FIRST_PARTY`,
+`STRIPE`, `STANDARD`, `ESIM`, or `allowAnyHost(trust = TrustTier.SYSTEM)` for user-supplied hosts);
+apps with no `networkSecurity` block default to zero trusted public CAs and no cleartext.
 
 Note that `:library:map`, `:library:image` and `:library:downloadservice` declare `INTERNET`
 themselves, so depending on one gives your app network access through manifest merge. Account
@@ -589,7 +594,7 @@ Prefer an existing shared module over a new dependency:
 | :--- | :--- |
 | `:library` | Base — nav keys, shared IPC DTOs, `AssistantIntent` |
 | `:library:ui` | Compose layer — Material re-export, `Icons.kt`, scaffolds, `DynamicTheme`, messages |
-| `:library:network` | `NetworkClient` and the pinned CA trust bundles |
+| `:library:network` | `NetworkClient` pooled HTTP/2 + streaming client and connectivity monitoring |
 | `:library:room` | Room 3 + SQLCipher |
 | `:library:map` | Vector map rendering |
 | `:library:ml` | On-device inference |

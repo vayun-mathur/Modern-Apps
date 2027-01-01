@@ -1,6 +1,5 @@
 package com.vayunmathur.appstore.data
 
-import com.vayunmathur.library.network.TrustBundle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -160,7 +159,6 @@ class AppModelsTest {
         )
         for (repo in allRepos) {
             assertEquals(DefaultRepos.FIRST_PARTY_FINGERPRINT, repo.pinnedFingerprint, repo.displayName)
-            assertEquals(TrustBundle.FIRST_PARTY, repo.trustBundle, repo.displayName)
             assertFalse(repo.useSystemTrust, repo.displayName)
         }
         // The pre-static addresses stay named so stored state keyed by them

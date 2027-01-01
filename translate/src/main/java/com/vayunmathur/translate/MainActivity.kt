@@ -6,8 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.vayunmathur.library.downloadservice.InitialModelDownloadChecker
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -21,7 +19,6 @@ class MainActivity : MaActivity() {
     private var initialText: String = ""
 
     override fun onCreateBeforeContent() {
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         initialText = LaunchIntentContract.processText(intent).orEmpty()
         // A recreated activity gets the same launch intent and the same ViewModel;
         // the image it carried was already opened the first time round.

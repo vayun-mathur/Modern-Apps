@@ -16,8 +16,6 @@ import com.vayunmathur.appstore.domain.UnarchiveRequest
 import com.vayunmathur.appstore.platform.AppArchiving
 import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -97,9 +95,6 @@ class UnarchiveReceiver : BroadcastReceiver() {
     }
 
     private suspend fun restore(context: Context, request: UnarchiveRequest) {
-        // A cold-started receiver process has no TLS stack yet (same
-        // cold-start the update worker handles).
-        NetworkClient.init(context, TrustBundle.STANDARD)
         val scope = CoroutineScope(SupervisorJob())
         val db = AppStoreDatabaseRepository.get(context).database
         val catalog = CatalogRepository(context, db, scope)

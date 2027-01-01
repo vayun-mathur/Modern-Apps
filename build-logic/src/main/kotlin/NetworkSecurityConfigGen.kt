@@ -19,7 +19,7 @@ import java.util.Base64
  * CA trust tiers for generated Android OS-level `res/xml/network_security_config.xml` files.
  *
  * Each tier maps to a subset of the committed root certificates in
- * `library/network/src/main/assets/ca/`, converted at build time into a PEM bundle under
+ * `build-logic/ca/`, converted at build time into a PEM bundle under
  * `res/raw/nsc_ca_<tier>.pem` only when the app actually references that tier.
  */
 enum class TrustTier(

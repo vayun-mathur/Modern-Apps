@@ -94,8 +94,6 @@ import com.vayunmathur.games.voxels.platform.SoundFx
 import com.vayunmathur.games.voxels.platform.VoxelsAchievements
 import com.vayunmathur.games.voxels.util.VoxelsNative
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AchievementNotification
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.IconButton
@@ -168,13 +166,6 @@ class MainActivity : ComponentActivity() {
         val worldKeyB64 = intent.getStringExtra("world_key") ?: ""
         val ownerDevice = intent.getStringExtra("owner_device") ?: ""
         val worldName = intent.getStringExtra("world_name") ?: ""
-        if (online) {
-            try {
-                NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
-            } catch (e: IllegalStateException) {
-                Log.error(TAG, "Failed to initialize FIRST_PARTY trust bundle", e)
-            }
-        }
         // Absent for worlds launched by older menus: those are creative, as they always were.
         val creative = intent.getStringExtra("world_mode") != WorldMode.SURVIVAL
         if (VoxelsNative.isAvailable) {

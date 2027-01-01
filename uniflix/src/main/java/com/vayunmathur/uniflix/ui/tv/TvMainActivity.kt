@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.tv.MaTvTheme
 import com.vayunmathur.library.tv.TvAccent
 import com.vayunmathur.library.ui.MaActivity
@@ -21,9 +20,6 @@ class TvMainActivity : MaActivity() {
     override val edgeToEdge: Boolean = false
 
     override fun onCreateBeforeContent() {
-        // Same arming the phone does: catalog + artwork go through the
-        // self-hosted proxy, streams come from user-supplied addon URLs.
-        NetworkClient.init(this, TrustBundle.STANDARD)
         ImageLoader.setDefault(
             ImageLoader.Builder(this)
                 .remote { data, _ ->

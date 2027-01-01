@@ -24,7 +24,6 @@ import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.library.xr.ui.SpatialAppHost
@@ -62,12 +61,8 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // STANDARD covers opt-in Play Store (play.google.com / android.clients.google.com / auroraoss.com)
-        // without full system ~140 roots; all first-party static.maproj.org repos and mirrors use
-        // TrustBundle.FIRST_PARTY directly.
         // Wear sync runs over the Watch conduit client: no Bluetooth
         // prompt here — prompting is the Watch app's job.
-        NetworkClient.init(this, TrustBundle.STANDARD)
         UpdateCheckWorker.schedule(this)
         // Listing artwork (iconUrl) loads over HTTP(S) through the shared image
         // pipeline; the fetch function is built here from NetworkClient so no

@@ -18,7 +18,6 @@
 **Gotchas:** On-device paths are `/storage/emulated/0/Android/data/<pkg>/files/<fileName>` (`+.part` while downloading) — never hardcode, resolve per hosting app (libraries have no `applicationId`).
 
 ## Key files
-- com/vayunmathur/library/downloadservice/DownloadTls.kt — process-wide `SSLSocketFactory` hook so host apps pin download `HttpsURLConnection`s to their `TrustBundle` without a library-to-library dependency on `:library:network`
 - com/vayunmathur/library/downloadservice/InitialDownloader.kt
 - com/vayunmathur/library/downloadservice/ModelDownloadWorker.kt
 - com/vayunmathur/library/downloadservice/ModelUrls.kt

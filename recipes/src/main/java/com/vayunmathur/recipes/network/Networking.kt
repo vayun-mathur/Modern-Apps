@@ -1,8 +1,6 @@
 package com.vayunmathur.recipes.network
 
-import android.content.Context
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.recipes.domain.ArchiveManifest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,8 +16,8 @@ import java.util.zip.GZIPInputStream
 /**
  * Sole public network entry point for `:recipes`.
  *
- * Pinned strictly to [TrustBundle.FIRST_PARTY] (`data.maproj.org`) to fetch the offline
- * recipe archive manifest and stream the `.marecipes` SQLite + FTS5 dataset.
+ * OS-pinned to first-party CAs (`data.maproj.org` via `network_security_config.xml`) to fetch the
+ * offline recipe archive manifest and stream the `.marecipes` SQLite + FTS5 dataset.
  */
 object Networking {
     /** Manifest URL describing the latest downloadable offline recipe archive. */
@@ -36,11 +34,6 @@ object Networking {
             ignoreUnknownKeys = true
             isLenient = true
         }
-
-    /** Configures [NetworkClient] with the first-party pinned trust bundle. */
-    fun init(context: Context) {
-        NetworkClient.init(context.applicationContext, TrustBundle.FIRST_PARTY)
-    }
 
     /** Fetches and parses the latest offline recipe archive [ArchiveManifest]. */
     suspend fun fetchManifest(): ArchiveManifest {

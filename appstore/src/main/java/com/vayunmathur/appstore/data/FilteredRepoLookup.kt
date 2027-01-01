@@ -3,13 +3,11 @@ package com.vayunmathur.appstore.data
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import javax.net.ssl.SSLSocketFactory
 
 /** Structured reason a package was omitted from our pre-filtered F-Droid or IzzyOnDroid mirror. */
 enum class FilteredReason(
@@ -52,7 +50,7 @@ class FilteredRepoLookup internal constructor(
     private val cacheTtlMs: Long = DEFAULT_CACHE_TTL_MS,
 ) {
     constructor(context: Context) : this(
-        fetchJson = defaultFetcher(context.applicationContext),
+        fetchJson = defaultFetcher(),
     )
 
     private data class CachedTable(
@@ -172,27 +170,18 @@ class FilteredRepoLookup internal constructor(
             return out
         }
 
-        private fun defaultFetcher(appContext: Context): suspend (AppSource, String) -> String? =
+        private fun defaultFetcher(): suspend (AppSource, String) -> String? =
             { _, url ->
-                val factory: SSLSocketFactory? =
-                    runCatching {
-                        resolveTrustSocketFactory(appContext, TrustBundle.FIRST_PARTY)
-                    }.getOrNull()
-                if (factory == null) {
-                    null
-                } else {
-                    val response =
-                        NetworkClient.execute(
-                            url = url,
-                            method = "GET",
-                            connectTimeoutMs = FETCH_TIMEOUT_MS,
-                            readTimeoutMs = FETCH_TIMEOUT_MS,
-                            callTimeoutMs = FETCH_TIMEOUT_MS,
-                            sslSocketFactory = factory,
-                            maxBodyBytes = MAX_FILTERED_JSON_BYTES,
-                        )
-                    if (response.status == HTTP_OK) response.text else null
-                }
+                val response =
+                    NetworkClient.execute(
+                        url = url,
+                        method = "GET",
+                        connectTimeoutMs = FETCH_TIMEOUT_MS,
+                        readTimeoutMs = FETCH_TIMEOUT_MS,
+                        callTimeoutMs = FETCH_TIMEOUT_MS,
+                        maxBodyBytes = MAX_FILTERED_JSON_BYTES,
+                    )
+                if (response.status == HTTP_OK) response.text else null
             }
     }
 }

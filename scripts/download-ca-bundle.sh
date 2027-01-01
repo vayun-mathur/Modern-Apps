@@ -2,20 +2,21 @@
 set -e
 
 # Reduced CA set hardening — downloads specific roots from Mozilla bundle and direct sources,
-# converts PEM -> DER for bundling in library:network assets/ca/.
+# converts PEM -> DER for build-time bundling in build-logic/ca/ (converted into per-app
+# res/raw/nsc_ca_<tier>.pem by NetworkSecurityConfigGen.kt).
 #
 # Why: first-party Cloudflare domains only need ISRG + GTS, reducing blast radius of rogue CA.
 # Appstore STANDARD needs DigiCert + ISRG + GTS (F-Droid + GitHub + Play Store via GTS).
 #
 # Nothing fetched here is trusted on its own. Both sources — the Mozilla bundle and the
-# direct-URL fallback — are converted inside $TMP_DIR and only moved into assets/ca/ when
+# direct-URL fallback — are converted inside $TMP_DIR and only moved into build-logic/ca/ when
 # the result matches its PINS entry below. The pins are the SHA-256 of the .der files as
 # committed, so the anchors this script can produce are exactly the anchors already in the
 # tree, and rolling one is a reviewable edit to both the .der and its pin in the same diff:
 #
-#   sha256sum library/network/src/main/assets/ca/<label>.der
+#   sha256sum build-logic/ca/<label>.der
 
-OUT_DIR="${0:A:h:h}/library/network/src/main/assets/ca"
+OUT_DIR="${0:A:h:h}/build-logic/ca"
 BUNDLE_URL="https://curl.se/ca/cacert.pem"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -59,7 +60,7 @@ ROOTS[usertrust-rsa]="USERTrust RSA Certification Authority"
 ROOTS[globalsign-root-r3]="GlobalSign Root CA - R3"
 ROOTS[godaddy-root-g2]="Go Daddy Root Certificate Authority - G2"
 
-# SHA-256 of each committed assets/ca/<label>.der. A label with no pin is never installed.
+# SHA-256 of each committed build-logic/ca/<label>.der. A label with no pin is never installed.
 typeset -A PINS
 PINS[amazon-root-ca1]="8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6ae98196e"
 PINS[amazon-root-ca2]="1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4"

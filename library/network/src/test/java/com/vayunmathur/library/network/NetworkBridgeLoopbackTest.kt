@@ -1,7 +1,5 @@
 package com.vayunmathur.library.network
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -11,7 +9,6 @@ import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** NativeHttpBridge wire format + NetworkClient init/JSON-empty paths over loopback. */
@@ -121,15 +118,10 @@ class NetworkBridgeLoopbackTest {
     }
 
     @Test
-    fun initSystemBundleAndJsonEmptyBooleanPaths() =
+    fun defaultTrustAndJsonEmptyBooleanPaths() =
         runBlocking {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            NetworkClient.init(context, TrustBundle.SYSTEM)
-            assertEquals(TrustBundle.SYSTEM, NetworkClient.currentBundle)
+            NetworkClient.initWithFactory(null)
             assertEquals(null, NetworkClient.defaultSslSocketFactory)
-            // re-init same bundle is a no-op and keeps state
-            NetworkClient.init(context, TrustBundle.SYSTEM)
-            assertEquals(TrustBundle.SYSTEM, NetworkClient.currentBundle)
 
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             val base = "http://127.0.0.1:${server.address.port}"
@@ -166,6 +158,6 @@ class NetworkBridgeLoopbackTest {
             } finally {
                 server.stop(0)
             }
-            assertFalse(NetworkClient.currentBundle != TrustBundle.SYSTEM)
+            assertEquals(null, NetworkClient.defaultSslSocketFactory)
         }
 }

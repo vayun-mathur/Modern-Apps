@@ -111,7 +111,7 @@ val networkSecurity = extensions.create("networkSecurity", NetworkSecurityExtens
     baseCleartext.convention(false)
     domainRules.convention(emptyList())
 }
-val networkCaAssetsDir = File(rootDir, "library/network/src/main/assets/ca")
+val networkCaAssetsDir = File(rootDir, "build-logic/ca")
 val mainManifestFile = File(projectDir, "src/main/AndroidManifest.xml")
 val hasManualNetworkSecurityConfig =
     mainManifestFile.isFile && mainManifestFile.readText().contains("android:networkSecurityConfig")

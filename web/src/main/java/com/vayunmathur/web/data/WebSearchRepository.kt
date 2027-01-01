@@ -9,8 +9,8 @@ import com.vayunmathur.library.network.Urls
  * `location_share_server/src/handlers/search.rs`).
  *
  * Goes through [NetworkClient] like all app networking — never raw
- * OkHttp/`HttpURLConnection`. `web/` inits `TrustBundle.SYSTEM`, which
- * covers our first-party host too.
+ * OkHttp/`HttpURLConnection`. `:web`'s `network_security_config.xml`
+ * trusts system and user CAs, which covers our first-party host too.
  */
 object WebSearchRepository {
 

@@ -11,7 +11,7 @@ _Install: ./install translate (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Fully offline translator (NLLB-200, 202 languages) with camera OCR overlay, gallery image translate, speech input, TTS output, and selection-menu translation from any app. Internet only for one-time SHA-256-verified model downloads (`TrustBundle.FIRST_PARTY`).
+**Purpose:** Fully offline translator (NLLB-200, 202 languages) with camera OCR overlay, gallery image translate, speech input, TTS output, and selection-menu translation from any app. Internet only for one-time SHA-256-verified model downloads (OS-enforced `TrustTier.FIRST_PARTY`).
 **Key features:**
 - Text translation over the on-device NLLB engine (`NllbTranslator` + `NllbModel`); language catalog, recents, and Auto source-language detection (`detectLanguageCode`, English fallback when it finds no trusted evidence) in `domain/`. Both `NllbTranslator` and `MadladTranslator` defer native handle disposal until any in-flight native inference finishes so `ViewModel.onCleared` never races native code or blocks the main thread.
 - Adaptive wide-screen layouts: `TextTranslateScreen` splits source and target side by side on `isExpandedWidth() || isCompactHeight()` inside `DesktopMaxWidthContainer` (1040dp max), `HistoryScreen` and `LanguagePickerScreen` constrain width via `DesktopMaxWidthContainer` (720dp), and `CameraOverlayChrome` caps its floating bottom dock at 560dp while keeping the viewfinder/image stage full-bleed.

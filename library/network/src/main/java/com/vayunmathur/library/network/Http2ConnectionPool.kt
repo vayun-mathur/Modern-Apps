@@ -15,7 +15,7 @@ import javax.net.ssl.SSLSocketFactory
 
 /**
  * Identity key for pooling HTTP/2 connections: host, port, and exact TLS trust configuration
- * (reference equality on [sslSocketFactory] so a `TrustBundle` change never reuses an old socket).
+ * (reference equality on [sslSocketFactory] so a test factory change never reuses an old socket).
  */
 internal class Http2PoolKey(
     val host: String,

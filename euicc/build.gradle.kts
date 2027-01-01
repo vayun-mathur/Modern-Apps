@@ -53,8 +53,7 @@ rustNativeTests {
         )
     )
     // Shared-JVM polluters keep forkEvery = 1 in the same companion
-    // task: EuiccViewModel's init calls the process-wide
-    // NetworkClient.init and launches a viewModelScope reload whose IO
+    // task: EuiccViewModel's init launches a viewModelScope reload whose IO
     // work is never cleared when the test never calls onCleared; its
     // tests drain state by polling the main looper. Audit rule: any
     // test instantiating EuiccViewModel (or rendering Navigation,

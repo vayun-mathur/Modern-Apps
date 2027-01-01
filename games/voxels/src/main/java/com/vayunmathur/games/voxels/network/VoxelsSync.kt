@@ -9,7 +9,6 @@ import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
@@ -67,9 +66,8 @@ object VoxelsSync {
             ds.setByteArray(name, value, onlyIfAbsent)
     }
 
-    /** Idempotent: pins TLS to [TrustBundle.FIRST_PARTY], loads/creates PQC identity, and registers it. */
+    /** Idempotent: loads/creates PQC identity and registers it with the relay. */
     suspend fun init(context: Context): Boolean {
-        NetworkClient.init(context.applicationContext, TrustBundle.FIRST_PARTY)
         if (initialized) return true
         return initMutex.withLock {
             if (initialized) return@withLock true

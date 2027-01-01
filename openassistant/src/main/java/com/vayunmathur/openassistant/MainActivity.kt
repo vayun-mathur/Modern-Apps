@@ -17,8 +17,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vayunmathur.library.downloadservice.InitialModelDownloadChecker
 import com.vayunmathur.library.downloadservice.ModelUrls
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.IntentLauncher
@@ -95,7 +93,6 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         val launcher = IntentLauncher(this)
         ownIntentLauncher = launcher
         intentLauncher = launcher

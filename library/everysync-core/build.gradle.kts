@@ -48,8 +48,8 @@ tasks.withType<JavaCompile>()
 // Pinning DERs (FIRST_PARTY bundle: ISRG X1/X2 + GTS R1-R4) as KMP resources.
 // The copy runs as a task dependency so a fresh checkout self-heals.
 val syncCaResources = tasks.register("syncCaResources", Copy::class.java) {
-    description = "Copies FIRST_PARTY pinning DERs from :library:network assets into common resources."
-    val caDir = rootProject.file("library/network/src/main/assets/ca")
+    description = "Copies FIRST_PARTY pinning DERs from build-logic/ca into common resources."
+    val caDir = rootProject.file("build-logic/ca")
     val firstParty = listOf(
         "isrgrootx1.der",
         "isrgrootx2.der",

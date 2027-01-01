@@ -11,8 +11,6 @@ import com.vayunmathur.library.downloadservice.ModelUrls
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ml.GEMMA4_EXPECTED_BYTES
 import com.vayunmathur.library.ml.Gemma4Handle
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.AuditRecord
 import com.vayunmathur.openassistant.data.AuditRecordDao
@@ -173,7 +171,6 @@ class InferenceService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
         serviceScope.launch {
             try {
                 ensureEngineInitialized()

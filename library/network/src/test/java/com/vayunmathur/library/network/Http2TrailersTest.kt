@@ -40,7 +40,7 @@ class Http2TrailersTest {
     fun response_trailers_are_captured_for_data_plus_trailers_and_trailers_only() =
         runBlocking {
             val tls = TestTlsBundle.create(ipSan = byteArrayOf(127, 0, 0, 1))
-            NetworkClient.initWithFactory(tls.clientFactory, tls.clientTrustManager, TrustBundle.FIRST_PARTY)
+            NetworkClient.initWithFactory(tls.clientFactory, tls.clientTrustManager)
 
             val payload = byteArrayOf(0, 0, 0, 0, 3, 10, 20, 30)
             val server = tls.createServerSocket()

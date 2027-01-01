@@ -1,6 +1,5 @@
 package com.vayunmathur.library.network
 
-import android.content.Context
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -44,11 +43,10 @@ private fun withConditionalHeaders(
  * connection pooling) with [HttpUrlEngine] (`HttpURLConnection`) fallback for cleartext,
  * HTTP/1.1, streaming, and custom-factory calls.
  *
- * Hardened with reduced CA bundles via [TrustBundle] + [BundledTrust]. Call [init] early
- * (`Application.onCreate` or `MainActivity.onCreateBeforeContent`); [init] records the bundle
- * immediately without blocking the main thread and resolves the trust store lazily on first
- * network/trust access (fail-closed: a non-SYSTEM bundle that cannot build throws
- * [IllegalStateException] and never falls back to SYSTEM trust).
+ * TLS CA pinning and domain allowlists are enforced at the Android OS level via each app's
+ * generated `res/xml/network_security_config.xml` (`networkSecurity { ... }` Gradle DSL), so
+ * [NetworkClient] uses Android's default `SSLSocketFactory` (`null` override) unless a unit test
+ * installs a loopback test factory via [NetworkClient.initWithFactory].
  */
 data class SimpleResponse(
     val status: Int,
@@ -147,29 +145,10 @@ fun ByteArray.asNetworkDataStream(): NetworkDataStream {
     }
 }
 
-private sealed interface TrustState {
-    data object System : TrustState
-
-    data class Pending(
-        val appCtx: Context,
-        val bundle: TrustBundle,
-    ) : TrustState
-
-    data class Resolved(
-        val bundle: TrustBundle,
-        val factory: SSLSocketFactory,
-        val manager: X509TrustManager,
-    ) : TrustState
-
-    data class BareFactory(
-        val factory: SSLSocketFactory,
-    ) : TrustState
-}
-
 /**
  * The app's single HTTP entry point: buffered, JSON, and streaming requests over the
- * shared pooled HTTP/2 engine or HttpURLConnection fallback, with lazily-resolved pinned-CA
- * trust bundles.
+ * shared pooled HTTP/2 engine or HttpURLConnection fallback, delegating TLS trust to
+ * Android's OS-enforced `network_security_config.xml`.
  */
 object NetworkClient {
     private const val TAG = "NetworkClient"
@@ -207,153 +186,59 @@ object NetworkClient {
 
     private val trustLock = Any()
 
+    /**
+     * Test-injected [SSLSocketFactory] override installed via [initWithFactory], or `null` in
+     * production so Android enforces each app's `network_security_config.xml`.
+     */
     @Volatile
-    private var trustState: TrustState = TrustState.System
-
-    @Volatile
-    var currentBundle: TrustBundle = TrustBundle.SYSTEM
+    var defaultSslSocketFactory: SSLSocketFactory? = null
         private set
 
+    /**
+     * The [X509TrustManager] paired with [defaultSslSocketFactory] when installed by
+     * [initWithFactory], or `null` in production / for bare test factories.
+     */
     @Volatile
-    private var initialized = false
-
-    /**
-     * The active [SSLSocketFactory], resolving a pending lazy [init] bundle on first access.
-     * Null when [TrustBundle.SYSTEM] is active. Throws [IllegalStateException] fail-closed if a
-     * non-SYSTEM bundle cannot be built.
-     */
-    val defaultSslSocketFactory: SSLSocketFactory?
-        get() =
-            when (val state = ensureTrustResolved()) {
-                TrustState.System -> null
-                is TrustState.Resolved -> state.factory
-                is TrustState.BareFactory -> state.factory
-                is TrustState.Pending -> error("Unreachable")
-            }
-
-    /**
-     * The [X509TrustManager] paired with [defaultSslSocketFactory], resolving a pending lazy
-     * [init] bundle on first access. Null for SYSTEM trust or bare `initWithFactory` factories.
-     */
-    val defaultTrustManager: X509TrustManager?
-        get() =
-            when (val state = ensureTrustResolved()) {
-                TrustState.System -> null
-                is TrustState.Resolved -> state.manager
-                is TrustState.BareFactory -> null
-                is TrustState.Pending -> error("Unreachable")
-            }
+    var defaultTrustManager: X509TrustManager? = null
+        private set
 
     /** True iff [initWithFactory] installed a non-null bare factory without a trust manager. */
     internal val hasBareDefaultFactory: Boolean
-        get() = trustState is TrustState.BareFactory
-
-    /** Test seam: false while a non-SYSTEM [init] bundle is waiting for lazy resolution. */
-    internal val isTrustResolved: Boolean
-        get() = trustState !is TrustState.Pending
+        get() = defaultSslSocketFactory != null && defaultTrustManager == null
 
     /**
-     * Atomically resolves and returns the default `(SSLSocketFactory, X509TrustManager)` pair.
+     * Atomically returns the test-installed `(SSLSocketFactory, X509TrustManager)` pair, or
+     * `(null, null)` in production (delegating to Android's `network_security_config.xml`).
      * Called on `Dispatchers.IO` by [PooledHttpEngine.clientFor].
      */
     internal fun resolveDefaultTrust(): Pair<SSLSocketFactory?, X509TrustManager?> =
-        when (val state = ensureTrustResolved()) {
-            TrustState.System -> null to null
-            is TrustState.Resolved -> state.factory to state.manager
-            is TrustState.BareFactory -> state.factory to null
-            is TrustState.Pending -> error("Unreachable")
+        synchronized(trustLock) {
+            defaultSslSocketFactory to defaultTrustManager
         }
 
     /**
-     * Configures the app-wide [TrustBundle] without blocking the caller (safe on the main thread).
-     * Non-SYSTEM bundles record `(appCtx, bundle)` immediately and build their [BundledTrust]
-     * keystore/factory lazily on first trust read or network call on `Dispatchers.IO`.
+     * Test seam: installs an explicit [SSLSocketFactory] (or `null` to restore Android's default
+     * `network_security_config.xml` trust). Production code never needs to call this.
      */
-    fun init(
-        context: Context,
-        bundle: TrustBundle,
-    ) {
-        val appCtx = context.applicationContext ?: context
+    fun initWithFactory(factory: SSLSocketFactory?) {
         synchronized(trustLock) {
-            if (isAlreadyConfigured(appCtx, bundle)) return
-            currentBundle = bundle
-            if (bundle == TrustBundle.SYSTEM) {
-                trustState = TrustState.System
-                Log.status(TAG, "Initialized with SYSTEM bundle (platform default trust)")
-            } else {
-                trustState = TrustState.Pending(appCtx, bundle)
-                Log.status(TAG, "Scheduled lazy init for bundle $bundle")
-            }
-            initialized = true
-        }
-        PooledHttpEngine.resetForTrustChange()
-    }
-
-    private fun isAlreadyConfigured(
-        appCtx: Context,
-        bundle: TrustBundle,
-    ): Boolean {
-        if (!initialized || bundle != currentBundle) return false
-        val state = trustState
-        if (bundle == TrustBundle.SYSTEM) return state is TrustState.System
-        return (state is TrustState.Resolved && state.bundle == bundle) ||
-            (state is TrustState.Pending && state.bundle == bundle && state.appCtx === appCtx)
-    }
-
-    private fun ensureTrustResolved(): TrustState {
-        val current = trustState
-        if (current !is TrustState.Pending) return current
-        synchronized(trustLock) {
-            val locked = trustState
-            if (locked !is TrustState.Pending) return locked
-            val result = BundledTrust.createFactory(locked.appCtx, locked.bundle)
-            if (result == null) {
-                // Fail closed: keep Pending so subsequent calls never silently fall back to SYSTEM trust.
-                Log.error(
-                    TAG,
-                    "Bundle ${locked.bundle} produced no factory (missing DERs?); refusing to fall back to system trust",
-                )
-                throw IllegalStateException(
-                    "TrustBundle ${locked.bundle} produced no SSLSocketFactory; refusing system-trust fallback",
-                )
-            }
-            val resolved = TrustState.Resolved(locked.bundle, result.first, result.second)
-            trustState = resolved
-            Log.status(TAG, "Initialized with bundle ${locked.bundle}")
-            return resolved
-        }
-    }
-
-    fun initWithFactory(
-        factory: SSLSocketFactory?,
-        bundle: TrustBundle = TrustBundle.SYSTEM,
-    ) {
-        synchronized(trustLock) {
-            currentBundle = bundle
-            trustState =
-                if (factory != null) {
-                    TrustState.BareFactory(factory)
-                } else {
-                    TrustState.System
-                }
-            initialized = true
+            defaultSslSocketFactory = factory
+            defaultTrustManager = null
         }
         PooledHttpEngine.resetForTrustChange()
     }
 
     /**
-     * Installs an already-resolved `(SSLSocketFactory, X509TrustManager)` pair so the pooled
-     * HTTP/2 engine serves TLS requests against that trust store (e.g. loopback TLS tests).
+     * Test seam: installs an already-resolved `(SSLSocketFactory, X509TrustManager)` pair so the
+     * pooled HTTP/2 engine serves TLS requests against that trust store (e.g. loopback TLS tests).
      */
     fun initWithFactory(
         factory: SSLSocketFactory,
         trustManager: X509TrustManager,
-        bundle: TrustBundle = TrustBundle.SYSTEM,
     ) {
         synchronized(trustLock) {
-            currentBundle = bundle
-            trustState = TrustState.Resolved(bundle, factory, trustManager)
-            initialized = true
+            defaultSslSocketFactory = factory
+            defaultTrustManager = trustManager
         }
         PooledHttpEngine.resetForTrustChange()
     }
@@ -362,9 +247,8 @@ object NetworkClient {
     internal fun initForTestWithTrust(
         factory: SSLSocketFactory,
         manager: X509TrustManager,
-        bundle: TrustBundle = TrustBundle.FIRST_PARTY,
     ) {
-        initWithFactory(factory, manager, bundle)
+        initWithFactory(factory, manager)
     }
 
     private fun resolveFactory(

@@ -1,7 +1,5 @@
 package com.vayunmathur.library.network
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.AfterTest
@@ -12,76 +10,72 @@ import kotlin.test.assertTrue
 /**
  * Regression: the no-redirect pooled client must rebuild when trust changes.
  * It previously returned its first-built instance unconditionally, so a later
- * `NetworkClient.init` with a narrower bundle (or SYSTEM) never took effect
- * for `execute(followRedirects = false)` — chains the new bundle should
- * reject kept validating, and chains it should accept kept failing.
+ * `NetworkClient.initWithFactory` change never took effect for `execute(followRedirects = false)`.
  */
 @RunWith(RobolectricTestRunner::class)
 class PooledHttpEngineTrustCacheTest {
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val testTls = Http2LoopbackTestSupport.TestTlsBundle.create(ipSan = byteArrayOf(127, 0, 0, 1))
 
     @BeforeTest
     fun setUp() {
         PooledHttpEngine.resetForTests()
+        NetworkClient.initWithFactory(null)
     }
 
     @AfterTest
     fun tearDown() {
         PooledHttpEngine.resetForTests()
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        BundledTrust.clearCache()
+        NetworkClient.initWithFactory(null)
     }
 
     @Test
-    fun noRedirectClientRebuildsWhenNarrowBundleReplacesSystem() {
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        val systemClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
+    fun noRedirectClientRebuildsWhenCustomFactoryReplacesDefault() {
+        NetworkClient.initWithFactory(null)
+        val defaultClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
 
-        NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-        val narrowClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
+        NetworkClient.initWithFactory(testTls.clientFactory, testTls.clientTrustManager)
+        val customClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
 
-        assertTrue(systemClient !== narrowClient, "no-redirect client kept the SYSTEM-trust instance")
+        assertTrue(defaultClient !== customClient, "no-redirect client kept the default-trust instance")
         assertTrue(
-            narrowClient.sslSocketFactory === NetworkClient.defaultSslSocketFactory,
-            "no-redirect client is not pinned to the FIRST_PARTY factory",
+            customClient.sslSocketFactory === testTls.clientFactory,
+            "no-redirect client is not pinned to the installed test factory",
         )
         assertTrue(
-            systemClient.sslSocketFactory !== NetworkClient.defaultSslSocketFactory,
-            "SYSTEM client unexpectedly shares the FIRST_PARTY factory",
+            defaultClient.sslSocketFactory !== testTls.clientFactory,
+            "default client unexpectedly shares the installed test factory",
         )
         // Same trust state keeps the shared pool instead of rebuilding per call.
         assertTrue(
-            narrowClient === PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false),
+            customClient === PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false),
             "unchanged trust must reuse the no-redirect client",
         )
     }
 
     @Test
-    fun noRedirectClientRebuildsWhenSystemReplacesNarrowBundle() {
-        NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-        val narrowFactory = NetworkClient.defaultSslSocketFactory
-        val narrowClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
-        assertTrue(narrowClient.sslSocketFactory === narrowFactory)
+    fun noRedirectClientRebuildsWhenDefaultReplacesCustomFactory() {
+        NetworkClient.initWithFactory(testTls.clientFactory, testTls.clientTrustManager)
+        val customClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
+        assertTrue(customClient.sslSocketFactory === testTls.clientFactory)
 
-        NetworkClient.init(context, TrustBundle.SYSTEM)
-        val systemClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
+        NetworkClient.initWithFactory(null)
+        val defaultClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
 
-        assertTrue(narrowClient !== systemClient, "no-redirect client kept the FIRST_PARTY instance")
+        assertTrue(customClient !== defaultClient, "no-redirect client kept the custom-factory instance")
         assertTrue(
-            systemClient.sslSocketFactory !== narrowFactory,
-            "no-redirect client still pins the FIRST_PARTY factory after SYSTEM init",
+            defaultClient.sslSocketFactory !== testTls.clientFactory,
+            "no-redirect client still pins the custom factory after reset to default",
         )
     }
 
     @Test
     fun noRedirectClientRebuildsWhenUseSystemTrustToggles() {
-        NetworkClient.init(context, TrustBundle.FIRST_PARTY)
-        val narrowFactory = NetworkClient.defaultSslSocketFactory
-        val narrowClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
+        NetworkClient.initWithFactory(testTls.clientFactory, testTls.clientTrustManager)
+        val customClient = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
 
         val systemClient = PooledHttpEngine.clientFor(useSystemTrust = true, followRedirects = false)
 
-        assertTrue(narrowClient !== systemClient, "useSystemTrust=true kept the narrow-trust client")
-        assertTrue(systemClient.sslSocketFactory !== narrowFactory)
+        assertTrue(customClient !== systemClient, "useSystemTrust=true kept the custom-factory client")
+        assertTrue(systemClient.sslSocketFactory !== testTls.clientFactory)
     }
 }

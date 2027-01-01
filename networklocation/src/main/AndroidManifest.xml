@@ -39,7 +39,6 @@
         <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
-        android:name=".platform.NetworkLocationApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"

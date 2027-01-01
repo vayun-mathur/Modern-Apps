@@ -21,8 +21,6 @@ import com.vayunmathur.communicate.data.call.WebRtcProcessContract.TX_GV_SET_SPE
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.isWebRtcTransaction
 import com.vayunmathur.communicate.data.googlevoice.call.WebRtcAudioSession
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.seccomp.SeccompSandbox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -42,7 +40,6 @@ class WebRtcProcessService : Service() {
         super.onCreate()
         // SeccompInitProvider does not run in secondary processes (no android:multiprocess).
         val seccompStatus = SeccompSandbox.installForApp(applicationContext)
-        NetworkClient.init(applicationContext, TrustBundle.STANDARD)
         Log.status(TAG, ":webrtc worker ready: seccomp=$seccompStatus")
     }
 

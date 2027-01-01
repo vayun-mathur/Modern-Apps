@@ -20,8 +20,6 @@ import com.vayunmathur.findfamily.sync.WearFindFamilySync
 import com.vayunmathur.findfamily.ui.WearMainActivity
 import com.vayunmathur.findfamily.ui.findFamilyPermissionsSpec
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.util.OfflineAware
@@ -93,8 +91,6 @@ class MainActivity : MaActivity() {
         deepLinkAddInvite.value = MainActivityIntentContract.parseAddDeepLink(intent)
         noShowTarget.value = MainActivityIntentContract.parseNoShowTarget(intent)
         deepLinkUwbPeerId.value = MainActivityIntentContract.parseUwbPeerId(intent)
-        // FIRST_PARTY: api.maproj.org + data.maproj.org (Cloudflare ISRG+GTS).
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
     }
 
     @Composable

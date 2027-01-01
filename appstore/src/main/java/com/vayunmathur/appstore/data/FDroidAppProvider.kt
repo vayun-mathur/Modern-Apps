@@ -9,8 +9,8 @@ import kotlinx.coroutines.withContext
 /**
  * Imports one hard-pinned first-party F-Droid-format repository into the shared offline catalogue.
  *
- * Every catalogue repository is served from `static.maproj.org` over
- * [RepoDescriptor.trustBundle] (`TrustBundle.FIRST_PARTY`, `useSystemTrust = false`) and signed
+ * Every catalogue repository is served from `static.maproj.org` (OS-enforced first-party CA
+ * pinning via `network_security_config.xml`) and signed
  * with our pinned first-party key. The F-Droid and IzzyOnDroid mirrors are pre-filtered by the
  * mirror server against upstream developer-signing and reproducibility logs before publishing,
  * so the client fetches only `entry.jar` and `index-v2.json` and tags listings from
@@ -64,7 +64,6 @@ class FDroidAppProvider(
                 context = appContext,
                 repoUrl = descriptor.url,
                 pinnedFingerprint = descriptor.pinnedFingerprint,
-                trustBundle = descriptor.trustBundle,
                 useSystemTrust = descriptor.useSystemTrust,
             )
             val storedSha = SettingsRepository.readRepoIndexSha256(appContext, descriptor.url)
@@ -167,7 +166,6 @@ class FDroidAppProvider(
             repoUrl = descriptor.url,
             entry = entry,
             source = descriptor.source,
-            trustBundle = descriptor.trustBundle,
             useSystemTrust = descriptor.useSystemTrust,
         ) {
             { _, _ ->

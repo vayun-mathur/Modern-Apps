@@ -6,8 +6,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.ensureNotificationChannel
 import com.vayunmathur.securemail.data.Identities
 import com.vayunmathur.securemail.data.InboundStore
@@ -85,9 +83,6 @@ class MailSocketService : Service() {
             WearSecureMailSync.get(this).start()
         }
         val ctx = this
-        // Ensure first-party TLS pins are installed even when started by
-        // BootReceiver before MainActivity has ever run in this process.
-        NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
         // The socket runs even before an address is claimed: onboarding claims
         // over it, and every (re)connect SUBs all active identities.
         MailSocket.start(

@@ -17,8 +17,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.intents.parsePwaIntent
@@ -51,8 +49,6 @@ class PwaActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        // A pinned shortcut can be the process entry point without MainActivity ever running.
-        NetworkClient.init(applicationContext, TrustBundle.SYSTEM)
         // Installed sites get the same shields as the browser; loading is a no-op if the
         // engine is already up in this process.
         lifecycleScope.launch(Dispatchers.IO) {

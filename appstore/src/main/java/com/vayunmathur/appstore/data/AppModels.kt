@@ -1,13 +1,8 @@
 package com.vayunmathur.appstore.data
 import com.vayunmathur.appstore.platform.reason
 
-import android.content.Context
 import com.vayunmathur.appstore.domain.SearchRanking
-import com.vayunmathur.library.network.BundledTrust
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import kotlinx.serialization.Serializable
-import javax.net.ssl.SSLSocketFactory
 
 /** The catalog source an app listing came from. */
 enum class AppSource {
@@ -258,7 +253,6 @@ data class RepoDescriptor(
     val displayName: String,
     val pinnedFingerprint: String,
     val source: AppSource,
-    val trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
     val useSystemTrust: Boolean = false,
     val preFilteredReproducible: Boolean = false,
 )
@@ -266,8 +260,8 @@ data class RepoDescriptor(
 /**
  * The only F-Droid-format repositories this store talks to.
  *
- * Every repository here is served from `static.maproj.org` over [TrustBundle.FIRST_PARTY]
- * (`useSystemTrust = false`) and signed with our pinned first-party release key
+ * Every repository here is served from `static.maproj.org` (OS-pinned to first-party CAs via
+ * `network_security_config.xml`) and signed with our pinned first-party release key
  * ([FIRST_PARTY_FINGERPRINT]). Arbitrary third-party F-Droid-format repos are not supported
  * and cannot be added.
  *
@@ -294,7 +288,6 @@ object DefaultRepos {
         displayName = "F-Droid",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.FDROID,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = true,
     )
@@ -304,7 +297,6 @@ object DefaultRepos {
         displayName = "Modern Apps",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -314,7 +306,6 @@ object DefaultRepos {
         displayName = "Proprietary",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.PROPRIETARY,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -324,7 +315,6 @@ object DefaultRepos {
         displayName = "IzzyOnDroid",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.IZZY,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = true,
     )
@@ -334,7 +324,6 @@ object DefaultRepos {
         displayName = "Accrescent",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.ACCRESCENT,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -349,7 +338,6 @@ object DefaultRepos {
         displayName = "Watch Faces",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.WATCH_FACES,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -370,7 +358,6 @@ object DefaultRepos {
         displayName = "Modern Apps (Watch builds)",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -381,7 +368,6 @@ object DefaultRepos {
         displayName = "Modern Apps (Spatial builds)",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -392,7 +378,6 @@ object DefaultRepos {
         displayName = "Modern Apps (TV builds)",
         pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = false,
     )
@@ -432,23 +417,4 @@ object DefaultRepos {
 object ModernAppsRepo {
     const val OWNER_REPO = "vayun-mathur/Modern-Apps"
     const val PROJECT_URL = "https://github.com/$OWNER_REPO"
-}
-
-/**
- * Resolve the pinned [SSLSocketFactory] for [trustBundle], failing closed if a non-SYSTEM
- * bundle cannot be constructed from bundled CA assets.
- */
-internal fun resolveTrustSocketFactory(
-    context: Context?,
-    trustBundle: TrustBundle,
-): SSLSocketFactory? {
-    if (trustBundle == TrustBundle.SYSTEM) return null
-    if (context != null) {
-        val appCtx = context.applicationContext ?: context
-        return BundledTrust.createFactory(appCtx, trustBundle)?.first
-            ?: throw IllegalStateException(
-                "TrustBundle $trustBundle produced no SSLSocketFactory; refusing system-trust fallback",
-            )
-    }
-    return NetworkClient.defaultSslSocketFactory
 }

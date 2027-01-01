@@ -6,8 +6,6 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.securemail.intents.SecureMailIntentContract
@@ -48,9 +46,6 @@ class MainActivity : MaFragmentActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // mail.maemail.org is a pinned first-party host; WKD/VKS lookups for
-        // arbitrary external domains ride the platform trust store instead.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         WearSecureMailSync.get(this).start()
         handleIntent(intent)
         viewModel.unlockIfReady(

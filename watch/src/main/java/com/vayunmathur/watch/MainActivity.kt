@@ -7,8 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.lifecycleScope
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.MaActivity
@@ -31,7 +29,6 @@ import kotlinx.coroutines.launch
  */
 class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         lifecycleScope.launch {
             if (WatchPrefs.isSetupCompleteAwait(this@MainActivity)) {
                 ConduitService.start(this@MainActivity)

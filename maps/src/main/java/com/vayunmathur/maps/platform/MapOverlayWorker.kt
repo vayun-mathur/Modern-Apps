@@ -18,7 +18,6 @@ import com.vayunmathur.library.downloadservice.ModelDownloadItem
 import com.vayunmathur.library.downloadservice.downloadModels
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.DataStoreUtils
 import java.io.File
 import java.io.IOException
@@ -54,9 +53,6 @@ class MapOverlayWorker(context: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         return try {
             val manifestUrl = inputData.getString(KEY_MANIFEST_URL) ?: MapOverlay.MANIFEST_URL
-            // WorkManager can cold-start the process without MainActivity's TLS
-            // init; without it the pinned manifest fetch below has no trust store.
-            NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
             val root = applicationContext.getExternalFilesDir(null) ?: return Result.failure()
             recoverRebaseCrash(root)
             // No base, no overlay: the startup gate owns the full download.

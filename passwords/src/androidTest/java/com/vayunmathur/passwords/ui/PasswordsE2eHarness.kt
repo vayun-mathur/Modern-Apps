@@ -20,8 +20,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.OfflineAware
 import com.vayunmathur.passwords.Navigation
@@ -279,7 +277,6 @@ internal object PasswordsE2eHarness {
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.enableEdgeToEdge()
-                NetworkClient.init(activity, TrustBundle.FIRST_PARTY)
                 val vm =
                     ViewModelProvider(
                         activity,

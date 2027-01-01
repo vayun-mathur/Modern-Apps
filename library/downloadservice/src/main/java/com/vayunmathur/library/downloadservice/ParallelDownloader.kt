@@ -532,7 +532,6 @@ object ParallelRangeDownloader {
             URL(url).openConnection() as? HttpURLConnection
                 ?: throw IOException("Unsupported URL scheme: $url")
         return conn.apply {
-            DownloadTls.applyTo(this)
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
             requestMethod = "GET"
@@ -563,7 +562,6 @@ object ParallelRangeDownloader {
             }
         val conn =
             rawConn.apply {
-                DownloadTls.applyTo(this)
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 requestMethod = "HEAD"

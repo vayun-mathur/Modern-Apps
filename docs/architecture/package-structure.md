@@ -175,9 +175,10 @@ No other declaration may live in the app-root package.
 - Every app that talks to a network has exactly one public networking entry
   point in `network`, named `Networking` (an `object`, or a single
   injectable class with that name). Other packages call only `Networking`.
-- `Networking` owns the `NetworkClient`, the narrowest applicable
-  `TrustBundle`, base URLs, endpoint paths, HTTP methods, authentication
-  headers, retries, cancellation, and response-status mapping.
+- `Networking` owns the `NetworkClient`, base URLs, endpoint paths, HTTP
+  methods, authentication headers, retries, cancellation, and response-status
+  mapping (TLS CA pinning and domain allowlists live in the module's
+  `networkSecurity { ... }` Gradle DSL).
 - Endpoint-specific clients, DTOs, and protocol helpers inside `network`
   are implementation details. They must not be called from `ui`, `data`,
   `domain`, `platform`, `service`, `provider`, `widget`, or `intents`.
