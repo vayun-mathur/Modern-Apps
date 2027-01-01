@@ -96,6 +96,11 @@ pub(crate) const CONCAT_W: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/con
 /// automatically falls back to `conv_point_int4` if the driver rejects pipeline creation.
 pub(crate) const CONV_POINT_INT4_DOT: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/conv_point_int4_dot.comp.spv"));
+/// Conservative pure Vulkan 1.0/1.1 fallback for `Kind::RmsNorm` (zero subgroup ops, zero 16-bit
+/// storage/arithmetic, single binding per descriptor). Used automatically if a driver rejects
+/// `rmsnorm.comp`, or when `MODELRUNNER_RMSNORM_SAFE=1` / `debug.modelrunner.rmsnorm_safe=1` is set.
+pub(crate) const RMSNORM_SAFE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/rmsnorm_safe.comp.spv"));
 
 impl Shaders {
     /// Build the shared descriptor-set and pipeline layouts. Individual compute pipelines compile
@@ -172,6 +177,10 @@ impl Shaders {
             packed_fp16: context.packed_fp16,
             cache: Mutex::new(None),
             slots,
+            rmsnorm_safe: OnceLock::new(),
+            force_rmsnorm_safe: std::sync::atomic::AtomicBool::new(
+                crate::knobs::get("rmsnorm_safe").as_deref() == Some("1"),
+            ),
         })
     }
 
@@ -225,6 +234,32 @@ impl Shaders {
                 .get_or_init(|| compile(spec.name, spec.spirv))
                 .clone();
         }
+        if kind == Kind::RmsNorm {
+            if self.force_rmsnorm_safe.load(Ordering::Acquire) {
+                return self
+                    .rmsnorm_safe
+                    .get_or_init(|| compile("rmsnorm_safe", RMSNORM_SAFE))
+                    .clone();
+            }
+            let slot = shader_slot(Kind::RmsNorm);
+            let spec = self.spec_for(slot);
+            match self.slots[slot].get_or_init(|| compile(spec.name, spec.spirv)) {
+                Ok(pipeline) if *pipeline != vk::Pipeline::null() => return Ok(*pipeline),
+                Ok(_) => {
+                    crate::timing::log_android(
+                        5,
+                        "rmsnorm pipeline returned null; falling back to rmsnorm_safe",
+                    );
+                }
+                Err(err) => {
+                    crate::timing::log_android(
+                        5,
+                        &format!("rmsnorm pipeline failed ({err}); falling back to rmsnorm_safe"),
+                    );
+                }
+            }
+            return self.rmsnorm_safe.get_or_init(|| compile("rmsnorm_safe", RMSNORM_SAFE)).clone();
+        }
         let slot = shader_slot(kind);
         let spec = self.spec_for(slot);
         self.slots[slot].get_or_init(|| compile(spec.name, spec.spirv)).clone()
@@ -254,10 +289,15 @@ impl Shaders {
     /// Count of successfully created pipelines currently cached (for tests & diagnostics).
     #[cfg(test)]
     pub(crate) fn compiled_count(&self) -> usize {
-        self.slots
+        let base = self
+            .slots
             .iter()
             .filter(|slot| matches!(slot.get(), Some(Ok(p)) if *p != vk::Pipeline::null()))
-            .count()
+            .count();
+        let safe = usize::from(
+            matches!(self.rmsnorm_safe.get(), Some(Ok(p)) if *p != vk::Pipeline::null()),
+        );
+        base + safe
     }
 
     /// Construct an empty device-free `Shaders` table for unit tests of lazy resolution & fallback.
@@ -278,6 +318,8 @@ impl Shaders {
                 .map(|_| OnceLock::new())
                 .collect::<Vec<_>>()
                 .into_boxed_slice(),
+            rmsnorm_safe: OnceLock::new(),
+            force_rmsnorm_safe: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -296,6 +338,11 @@ impl Shaders {
                     if *pipeline != vk::Pipeline::null() {
                         device.destroy_pipeline(*pipeline, None);
                     }
+                }
+            }
+            if let Some(Ok(pipeline)) = self.rmsnorm_safe.get() {
+                if *pipeline != vk::Pipeline::null() {
+                    device.destroy_pipeline(*pipeline, None);
                 }
             }
             device.destroy_pipeline_layout(self.layout, None);

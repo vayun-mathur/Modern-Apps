@@ -16,13 +16,18 @@
 //!
 //! `p.in0` the input, `p.out_at` the output, `p.in_c` channels, `p.out_h * p.out_w` positions,
 //! `p.count` `positions * in_c / 32` invocations.
+#ifndef ML_PACKED_FP16
+#define ML_ARENA_READONLY
+#endif
 #include "common.glsl"
+#ifdef ML_PACKED_FP16
+#define ARENA_WORD(idx) arena_u32[idx]
+#else
 layout(std430, binding = 0) buffer ArenaWord {
     uint arena_word[];
 };
-layout(std430, binding = 0) buffer ArenaOct {
-    uvec4 arena_oct[];
-};
+#define ARENA_WORD(idx) arena_word[idx]
+#endif
 uint pack4(vec4 v, float inv) {
     ivec4 q = clamp(ivec4(roundEven(v * inv)), ivec4(-127), ivec4(127));
     return uint(q.x & 255) | (uint(q.y & 255) << 8u) | (uint(q.z & 255) << 16u) | (uint(q.w) << 24u);
@@ -45,12 +50,12 @@ void main() {
     float inv = amax > 0.0 ? 127.0 / amax : 0.0;
     for (uint h = 0u; h < 2u; h++) {
         uint k = h * 16u;
-        arena_oct[(p.out_at >> 3u) + (block * 2u + h) * positions + position] = uvec4(
-            pack4(vec4(v[k], v[k + 2u], v[k + 4u], v[k + 6u]), inv),
-            pack4(vec4(v[k + 1u], v[k + 3u], v[k + 5u], v[k + 7u]), inv),
-            pack4(vec4(v[k + 8u], v[k + 10u], v[k + 12u], v[k + 14u]), inv),
-            pack4(vec4(v[k + 9u], v[k + 11u], v[k + 13u], v[k + 15u]), inv));
+        uint cell = ((p.out_at >> 3u) + (block * 2u + h) * positions + position) << 2u;
+        ARENA_WORD(cell) = pack4(vec4(v[k], v[k + 2u], v[k + 4u], v[k + 6u]), inv);
+        ARENA_WORD(cell + 1u) = pack4(vec4(v[k + 1u], v[k + 3u], v[k + 5u], v[k + 7u]), inv);
+        ARENA_WORD(cell + 2u) = pack4(vec4(v[k + 8u], v[k + 10u], v[k + 12u], v[k + 14u]), inv);
+        ARENA_WORD(cell + 3u) = pack4(vec4(v[k + 9u], v[k + 11u], v[k + 13u], v[k + 15u]), inv);
     }
-    arena_word[((p.out_at + positions * p.in_c / 2u) >> 1u) + index] =
+    ARENA_WORD(((p.out_at + positions * p.in_c / 2u) >> 1u) + index) =
         floatBitsToUint(amax / 127.0 / 16.0);
 }

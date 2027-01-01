@@ -94,9 +94,52 @@ fn adopt_fd(fd: jint) -> Option<File> {
     Some(unsafe { File::from_raw_fd(fd) })
 }
 
+/// Backend backing a vision [`Handle`]: Vulkan GPU by default, or pure-Rust CPU on devices with
+/// crashing Mali Bifrost compilers (`#1047`), no Vulkan compute, or `debug.modelrunner.cpu_vision=1`.
+enum VisionRunner {
+    Gpu(Box<Net>),
+    Cpu(crate::cpu_vision::CpuVisionNet),
+}
+
+impl VisionRunner {
+    fn infer(&mut self, pixels: &[i32], width: u32, height: u32) -> Result<Vec<f32>, String> {
+        match self {
+            VisionRunner::Gpu(net) => net.infer(pixels, width, height),
+            VisionRunner::Cpu(net) => net.infer(pixels, width, height),
+        }
+    }
+
+    fn infer_letterboxed(
+        &mut self,
+        pixels: &[i32],
+        width: u32,
+        height: u32,
+        fit: &Letterbox,
+    ) -> Result<Vec<Vec<f32>>, String> {
+        match self {
+            VisionRunner::Gpu(net) => net.infer_letterboxed(pixels, width, height, fit),
+            VisionRunner::Cpu(net) => net.infer_letterboxed(pixels, width, height, fit),
+        }
+    }
+
+    fn output_size(&self) -> Result<(u32, u32), String> {
+        match self {
+            VisionRunner::Gpu(net) => net.output_size(),
+            VisionRunner::Cpu(net) => net.output_size(),
+        }
+    }
+
+    fn output_shapes(&self) -> &[crate::nets::Binding] {
+        match self {
+            VisionRunner::Gpu(net) => net.output_shapes(),
+            VisionRunner::Cpu(net) => net.output_shapes(),
+        }
+    }
+}
+
 /// One segmenter. Handed to Kotlin as an opaque `jlong`.
 struct Handle {
-    net: Net,
+    net: VisionRunner,
     /// The pixel array, reused across calls.
     ///
     /// `:camera` runs this ~15 times a second on frames of up to 512x512, so a fresh
@@ -169,9 +212,6 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
         .convert_byte_array(&weights)
         .map_err(|e| format!("cannot read the weights array: {e}"))?;
     let parsed = Weights::parse(&bytes, graph_id)?;
-    // The device comes up lazily and is shared, so `:camera`'s two segmenters do not
-    // create two `VkDevice`s.
-    let shared = context::shared()?;
     let (plan, normalise) = match graph_id {
         graph::SELFIE => (selfie::build(&parsed)?, RESCALE_ONLY),
         graph::U2NETP => (u2netp::build(&parsed)?, IMAGENET),
@@ -183,7 +223,20 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
         graph::PALM_DETECTION => (crate::nets::palm_detector::build(&parsed)?, RESCALE_ONLY),
         other => return Err(format!("no forward pass for graph {other}")),
     };
-    Ok(Handle { net: Net::new(shared, plan, &parsed, normalise)?, pixels: Vec::new() })
+    // Inspect device quirks before touching `vkCreateComputePipelines`: Mali-G71 Bifrost r26p0
+    // crashes inside `libGLES_mali.so` (`CannotYetSelect`) before Vulkan can return an error.
+    let runner = if let Some(shared) = crate::vulkan::quirks::vision_context() {
+        match Net::new(shared, plan.clone(), &parsed, normalise) {
+            Ok(net) => VisionRunner::Gpu(Box::new(net)),
+            Err(gpu_err) => {
+                log(&format!("vision Vulkan init failed ({gpu_err}); falling back to CPU"));
+                VisionRunner::Cpu(crate::cpu_vision::CpuVisionNet::new(plan, &parsed, normalise)?)
+            }
+        }
+    } else {
+        VisionRunner::Cpu(crate::cpu_vision::CpuVisionNet::new(plan, &parsed, normalise)?)
+    };
+    Ok(Handle { net: runner, pixels: Vec::new() })
 }
 
 jni_fn! { /// Run the network over `pixels` and return the mask as a `float[]`.

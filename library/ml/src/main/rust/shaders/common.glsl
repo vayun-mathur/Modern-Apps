@@ -75,17 +75,27 @@ void st_arena(uint idx, float val) {
 #define ST_ARENA(idx, val) st_arena(idx, val)
 
 #define DECLARE_ARENA_QUAD_RO \
-    layout(std430, binding = 0) readonly buffer ArenaQuad { uvec2 arena_quad[]; }; \
-    vec4 ld_arena_quad(uint q) { uvec2 u = arena_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); }
+    vec4 ld_arena_quad(uint q) { \
+        uint w = q << 1u; \
+        return vec4(unpackHalf2x16(arena_u32[w]), unpackHalf2x16(arena_u32[w + 1u])); \
+    }
 
 #define DECLARE_ARENA_QUAD_RW \
-    layout(std430, binding = 0) buffer ArenaQuad { uvec2 arena_quad[]; }; \
-    vec4 ld_arena_quad(uint q) { uvec2 u = arena_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); } \
-    void st_arena_quad(uint q, vec4 v) { arena_quad[q] = uvec2(packHalf2x16(v.xy), packHalf2x16(v.zw)); }
+    vec4 ld_arena_quad(uint q) { \
+        uint w = q << 1u; \
+        return vec4(unpackHalf2x16(arena_u32[w]), unpackHalf2x16(arena_u32[w + 1u])); \
+    } \
+    void st_arena_quad(uint q, vec4 v) { \
+        uint w = q << 1u; \
+        arena_u32[w] = packHalf2x16(v.xy); \
+        arena_u32[w + 1u] = packHalf2x16(v.zw); \
+    }
 
 #define DECLARE_WEIGHTS_QUAD_RO \
-    layout(std430, binding = 1) readonly buffer WeightsQuad { uvec2 weights_quad[]; }; \
-    vec4 ld_weights_quad(uint q) { uvec2 u = weights_quad[q]; return vec4(unpackHalf2x16(u.x), unpackHalf2x16(u.y)); }
+    vec4 ld_weights_quad(uint q) { \
+        uint w = q << 1u; \
+        return vec4(unpackHalf2x16(weights_u32[w]), unpackHalf2x16(weights_u32[w + 1u])); \
+    }
 
 #define LD_ARENA_QUAD(q) ld_arena_quad(q)
 #define ST_ARENA_QUAD(q, v) st_arena_quad(q, v)
@@ -96,9 +106,15 @@ void st_arena(uint idx, float val) {
 #extension GL_EXT_shader_16bit_storage : require
 #extension GL_EXT_shader_explicit_arithmetic_types_float16 : require
 
+#ifdef ML_ARENA_READONLY
+layout(std430, binding = 0) readonly buffer Arena {
+    float16_t arena[];
+};
+#else
 layout(std430, binding = 0) buffer Arena {
     float16_t arena[];
 };
+#endif
 
 layout(std430, binding = 1) readonly buffer Weights {
     float16_t weights[];

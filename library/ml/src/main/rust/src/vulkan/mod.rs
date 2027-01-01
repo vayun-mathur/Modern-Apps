@@ -24,6 +24,7 @@ pub mod pipeline;
 mod pipeline_cache;
 pub mod pipeline_extra;
 mod pipeline_packed;
+pub mod quirks;
 pub mod reshape;
 pub mod run;
 pub mod segment;

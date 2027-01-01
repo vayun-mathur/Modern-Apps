@@ -29,6 +29,7 @@ fn needs_packed_variant(file_name: &str) -> bool {
     !file_name.starts_with("gemv_")
         && !file_name.starts_with("probe_")
         && file_name != "conv_point_int4_dot.comp"
+        && file_name != "rmsnorm_safe.comp"
 }
 
 fn compile_one(

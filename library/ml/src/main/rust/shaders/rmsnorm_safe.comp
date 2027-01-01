@@ -1,0 +1,137 @@
+#version 450
+//! Conservative pure Vulkan 1.0/1.1 fallback for `rmsnorm.comp`.
+//!
+//! Uses **only** `OpCapability Shader`: zero `GL_KHR_shader_subgroup_*` extensions or subgroup
+//! ops, zero 16-bit storage or float16 arithmetic (`ML_PACKED_FP16` 32-bit `uint` SSBOs matching
+//! the exact 2 bytes/element fp16 VRAM layout), and zero duplicate binding declarations.
+//!
+//! Selected automatically by `vulkan::pipeline::Shaders` if a driver rejects `rmsnorm.comp` in
+//! `vkCreateComputePipelines`, or explicitly via `MODELRUNNER_RMSNORM_SAFE=1` /
+//! `debug.modelrunner.rmsnorm_safe=1`.
+
+#ifndef ML_PACKED_FP16
+#define ML_PACKED_FP16
+#endif
+#include "common.glsl"
+
+shared float safe_partial[64];
+
+uint safe_row_id() {
+    return gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+}
+
+void safe_row_mode() {
+    uint position = safe_row_id();
+    if (position >= p.count) {
+        return;
+    }
+    uint lane = gl_LocalInvocationID.x;
+    uint stride = p.in_h * p.in_w;
+    uint groups = max(p.group, 1u);
+    uint per_group = p.in_c / groups;
+    uint base = (position / stride) * per_group;
+    uint at_pos = position % stride;
+    float epsilon = uintBitsToFloat(p.param1_bits);
+
+    float squares = 0.0;
+    for (uint c = lane; c < per_group; c += 64u) {
+        float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
+        squares += value * value;
+    }
+    safe_partial[lane] = squares;
+    barrier();
+    for (uint step = 32u; step > 0u; step >>= 1u) {
+        if (lane < step) {
+            safe_partial[lane] += safe_partial[lane + step];
+        }
+        barrier();
+    }
+    float inverse = 1.0 / sqrt(safe_partial[0] / float(per_group) + epsilon);
+    for (uint c = lane; c < per_group; c += 64u) {
+        uint at = (base + c) * stride + at_pos;
+        float value = LD_ARENA(p.in0 + at);
+        float gamma = LD_WEIGHT(p.weight + c);
+        float normed = quant_store(value * inverse * gamma);
+        if (p.res != 0xFFFFFFFFu) {
+            normed += LD_ARENA(p.res + at);
+        }
+        ST_ARENA(p.out_at + at, normed);
+    }
+}
+
+void safe_tile_mode() {
+    uint lane = gl_LocalInvocationID.x;
+    uint slot = lane & 15u;
+    uint quarter = lane >> 4u;
+    uint position = safe_row_id() * 16u + slot;
+    bool live = position < p.count;
+    uint stride = p.in_h * p.in_w;
+    uint groups = max(p.group, 1u);
+    uint per_group = p.in_c / groups;
+    uint base = (position / stride) * per_group;
+    uint at_pos = position % stride;
+    float epsilon = uintBitsToFloat(p.param1_bits);
+
+    float squares = 0.0;
+    if (live) {
+        for (uint c = quarter; c < per_group; c += 4u) {
+            float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
+            squares += value * value;
+        }
+    }
+    safe_partial[lane] = squares;
+    barrier();
+    if (!live) {
+        return;
+    }
+    float total = safe_partial[slot] + safe_partial[slot + 16u]
+        + safe_partial[slot + 32u] + safe_partial[slot + 48u];
+    float inverse = 1.0 / sqrt(total / float(per_group) + epsilon);
+    for (uint c = quarter; c < per_group; c += 4u) {
+        uint at = (base + c) * stride + at_pos;
+        float value = LD_ARENA(p.in0 + at);
+        float gamma = LD_WEIGHT(p.weight + c);
+        float normed = quant_store(value * inverse * gamma);
+        if (p.res != 0xFFFFFFFFu) {
+            normed += LD_ARENA(p.res + at);
+        }
+        ST_ARENA(p.out_at + at, normed);
+    }
+}
+
+void main() {
+    if (p.kw == 2u) {
+        safe_tile_mode();
+        return;
+    }
+    if (p.kw == 1u) {
+        safe_row_mode();
+        return;
+    }
+    uint position = global_index();
+    if (position >= p.count) {
+        return;
+    }
+    uint stride = p.in_h * p.in_w;
+    uint groups = max(p.group, 1u);
+    uint per_group = p.in_c / groups;
+    uint base = (position / stride) * per_group;
+    uint at_pos = position % stride;
+    float epsilon = uintBitsToFloat(p.param1_bits);
+    float squares = 0.0;
+    for (uint c = 0u; c < per_group; c++) {
+        float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
+        squares += value * value;
+    }
+    float inverse = 1.0 / sqrt(squares / float(per_group) + epsilon);
+    for (uint c = 0u; c < per_group; c++) {
+        uint at = (base + c) * stride + at_pos;
+        float value = LD_ARENA(p.in0 + at);
+        float gamma = LD_WEIGHT(p.weight + c);
+        float normed = quant_store(value * inverse * gamma);
+        if (p.res != 0xFFFFFFFFu) {
+            normed += LD_ARENA(p.res + at);
+        }
+        ST_ARENA(p.out_at + at, normed);
+    }
+}

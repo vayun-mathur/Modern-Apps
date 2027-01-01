@@ -41,7 +41,7 @@ val compilePackedShaders = tasks.register<GlslcCompile>("compilePackedShaders") 
     sources.from(
         fileTree(layout.projectDirectory.dir("src/main/rust/shaders")) {
             include("*.comp")
-            exclude("gemv_*.comp", "probe_*.comp", "conv_point_int4_dot.comp")
+            exclude("gemv_*.comp", "probe_*.comp", "conv_point_int4_dot.comp", "rmsnorm_safe.comp")
         }
     )
     glslc.set(nativeTask.flatMap { it.glslc })

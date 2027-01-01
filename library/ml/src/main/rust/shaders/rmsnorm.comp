@@ -1,75 +1,70 @@
 #version 450
 //! Root-mean-square normalisation over the **channel** axis, with a per-channel gain.
 //!
-//! Sixteen uses, all in Maia3's eight post-norm encoder blocks (`norm1` and `norm2`).
-//!
-//! # The difference from `layernorm.comp`
-//!
-//! Two lines, both subtractions that are not there: the mean is never computed and never
-//! removed, and there is no beta. `x / sqrt(mean(x^2) + eps) * gamma` against layer norm's
-//! `(x - mean) / sqrt(var + eps) * gamma + beta`. That also means one pass over the input
-//! instead of two, because the sum of squares does not depend on a previously computed mean.
-//!
-//! `Kind::RmsNorm` reads a single rank-1 tensor, so unlike `Kind::LayerNorm` the `bias`
-//! field of the push block is unused. `torch.nn.RMSNorm` with the default
-//! `elementwise_affine=True` stores exactly this one `weight`, which is why the Maia3
-//! checkpoint has `norm1.weight` with no matching `norm1.bias`.
+//! `x / sqrt(mean(x^2) + eps) * gamma`, optionally followed by a folded int8 round-trip
+//! (`quant_store`) and a folded residual addend (`p.res`).
 //!
 //! # Layout
 //!
-//! Identical to layer norm's: the sequence is `[d_model, 1, T]`, one invocation per
-//! position, and the reduction strides by `in_h * in_w`. See `nets::Kind::LayerNorm` for
-//! why the layout is that way round.
+//! Identical to layer norm's: the sequence is `[d_model, 1, T]`, and the reduction strides by
+//! `in_h * in_w`.
 //!
-//! # Row mode
+//! # Modes (`p.kw`)
 //!
-//! With `p.kw == 1` one workgroup owns one (group, position) row and its lanes split the
-//! group's channels. See `reduce.glsl`. A contiguous, quad-aligned row (one position, as in
-//! every decode step) takes `quad_row`, four channels per load; its sum of squares adds in a
-//! different order, so outputs can move by fp32 rounding against the scalar row mode.
+//! * `p.kw == 0`: one invocation per `(group, position)` row.
+//! * `p.kw == 1`: one 64-lane workgroup per row (`row_mode`), with a single shared
+//!   `workgroup_sum` reduction across the quad-unrolled and scalar paths.
+//! * `p.kw == 2`: one 64-lane workgroup owns 16 consecutive rows (`tile_mode`), reduced with a
+//!   single workgroup barrier through `tile_vec`.
+//!
+//! # Single descriptor declaration per binding
+//!
+//! This shader intentionally declares no aliased `ArenaQuad` or `WeightsQuad` storage buffers on
+//! bindings 0 and 1: strict mobile Vulkan compilers (including Adreno 750 on Android 17) reject
+//! pipelines that alias multiple writable/typed SSBO `OpVariable`s onto the same `(set, binding)`
+//! with `VK_ERROR_UNKNOWN`. Aligned 4-element accesses go directly through `Arena` and `Weights`.
 
 #extension GL_KHR_shader_subgroup_basic : require
 #extension GL_KHR_shader_subgroup_arithmetic : require
 #include "common.glsl"
 #include "reduce.glsl"
 
-/// Binding 0 as fp16 quads, for the contiguous row path. Aliases `arena`; each lane reads and
-/// writes only its own quads.
-DECLARE_ARENA_QUAD_RW
+// Per-lane partial sums for tile_mode (64 * 16 B = 1 KiB, well within Vulkan's 16 KiB floor).
+// Replacing the serial multi-barrier loop with one shared store + one barrier cuts total
+// `OpControlBarrier` count from 10 to 4 and preserves the exact fixed addition order.
+shared vec4 tile_vec[64];
 
-/// Binding 1 as fp16 quads, for the gains on the contiguous row path.
-DECLARE_WEIGHTS_QUAD_RO
+vec4 ld_arena4(uint base) {
+#ifdef ML_PACKED_FP16
+    uint w = base >> 1u;
+    return vec4(unpackHalf2x16(arena_u32[w]), unpackHalf2x16(arena_u32[w + 1u]));
+#else
+    return vec4(float(arena[base]), float(arena[base + 1u]),
+                float(arena[base + 2u]), float(arena[base + 3u]));
+#endif
+}
 
-/// Row mode over one contiguous, quad-aligned row (a single position): a lane moves four
-/// channels per load, so a 1536-wide decode row is six loads a lane per pass instead of 24.
-/// Latency of those dependent loads, not bandwidth, was most of each 46 us dispatch.
-void quad_row(uint base, float epsilon, uint per_group) {
-    uint lane = gl_LocalInvocationID.x;
-    uint lanes = gl_WorkGroupSize.x;
-    uint in_q = (p.in0 + base) >> 2u;
-    uint out_q = (p.out_at + base) >> 2u;
-    uint res_q = (p.res + base) >> 2u;
-    uint gain_q = p.weight >> 2u;
-    uint quads = per_group >> 2u;
-    float squares = 0.0;
-    for (uint q = lane; q < quads; q += lanes) {
-        vec4 v = LD_ARENA_QUAD(in_q + q);
-        squares += v.x * v.x;
-        squares += v.y * v.y;
-        squares += v.z * v.z;
-        squares += v.w * v.w;
-    }
-    float inverse = 1.0 / sqrt(workgroup_sum(squares) / float(per_group) + epsilon);
-    for (uint q = lane; q < quads; q += lanes) {
-        vec4 v = LD_ARENA_QUAD(in_q + q);
-        vec4 gamma = LD_WEIGHTS_QUAD(gain_q + q);
-        vec4 normed = vec4(quant_store(v.x * inverse * gamma.x), quant_store(v.y * inverse * gamma.y),
-                           quant_store(v.z * inverse * gamma.z), quant_store(v.w * inverse * gamma.w));
-        if (p.res != 0xFFFFFFFFu) {
-            normed += LD_ARENA_QUAD(res_q + q);
-        }
-        ST_ARENA_QUAD(out_q + q, normed);
-    }
+vec4 ld_weight4(uint base) {
+#ifdef ML_PACKED_FP16
+    uint w = base >> 1u;
+    return vec4(unpackHalf2x16(weights_u32[w]), unpackHalf2x16(weights_u32[w + 1u]));
+#else
+    return vec4(float(weights[base]), float(weights[base + 1u]),
+                float(weights[base + 2u]), float(weights[base + 3u]));
+#endif
+}
+
+void st_arena4(uint base, vec4 v) {
+#ifdef ML_PACKED_FP16
+    uint w = base >> 1u;
+    arena_u32[w] = packHalf2x16(v.xy);
+    arena_u32[w + 1u] = packHalf2x16(v.zw);
+#else
+    arena[base] = float16_t(v.x);
+    arena[base + 1u] = float16_t(v.y);
+    arena[base + 2u] = float16_t(v.z);
+    arena[base + 3u] = float16_t(v.w);
+#endif
 }
 
 void row_mode() {
@@ -88,31 +83,55 @@ void row_mode() {
     bool quad = stride == 1u && (per_group & 3u) == 0u && ((p.in0 + base) & 3u) == 0u
         && ((p.out_at + base) & 3u) == 0u && (p.weight & 3u) == 0u
         && (p.res == 0xFFFFFFFFu || ((p.res + base) & 3u) == 0u);
-    if (quad) {
-        quad_row(base, epsilon, per_group);
-        return;
-    }
+
     float squares = 0.0;
-    for (uint c = lane; c < per_group; c += lanes) {
-        float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
-        squares += value * value;
-    }
-    float inverse = 1.0 / sqrt(workgroup_sum(squares) / float(per_group) + epsilon);
-    for (uint c = lane; c < per_group; c += lanes) {
-        uint at = (base + c) * stride + at_pos;
-        float value = LD_ARENA(p.in0 + at);
-        float gamma = LD_WEIGHT(p.weight + c);
-        float normed = quant_store(value * inverse * gamma);
-        if (p.res != 0xFFFFFFFFu) {
-            normed += LD_ARENA(p.res + at);
+    if (quad) {
+        uint quads = per_group >> 2u;
+        for (uint q = lane; q < quads; q += lanes) {
+            vec4 v = ld_arena4(p.in0 + base + (q << 2u));
+            squares += v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w;
         }
-        ST_ARENA(p.out_at + at, normed);
+    } else {
+        for (uint c = lane; c < per_group; c += lanes) {
+            float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
+            squares += value * value;
+        }
+    }
+
+    // Single uniform workgroup reduction shared by both paths.
+    float inverse = 1.0 / sqrt(workgroup_sum(squares) / float(per_group) + epsilon);
+
+    if (quad) {
+        uint quads = per_group >> 2u;
+        for (uint q = lane; q < quads; q += lanes) {
+            uint off = q << 2u;
+            vec4 v = ld_arena4(p.in0 + base + off);
+            vec4 gamma = ld_weight4(p.weight + off);
+            vec4 normed = vec4(
+                quant_store(v.x * inverse * gamma.x),
+                quant_store(v.y * inverse * gamma.y),
+                quant_store(v.z * inverse * gamma.z),
+                quant_store(v.w * inverse * gamma.w)
+            );
+            if (p.res != 0xFFFFFFFFu) {
+                normed += ld_arena4(p.res + base + off);
+            }
+            st_arena4(p.out_at + base + off, normed);
+        }
+    } else {
+        for (uint c = lane; c < per_group; c += lanes) {
+            uint at = (base + c) * stride + at_pos;
+            float value = LD_ARENA(p.in0 + at);
+            float gamma = LD_WEIGHT(p.weight + c);
+            float normed = quant_store(value * inverse * gamma);
+            if (p.res != 0xFFFFFFFFu) {
+                normed += LD_ARENA(p.res + at);
+            }
+            ST_ARENA(p.out_at + at, normed);
+        }
     }
 }
 
-/// [`tile_mode`] when positions come in aligned quads: a lane loads four adjacent positions at once
-/// and sixteen lanes split the channels, so a lane makes a sixteenth of a channel walk where the
-/// scalar tile made a quarter. The sixteen channel groups' sums add in a fixed order.
 void quad_tile_mode(uint stride) {
     uint lane = gl_LocalInvocationID.x;
     uint quad = lane & 3u;
@@ -124,58 +143,42 @@ void quad_tile_mode(uint stride) {
     uint base = (row / stride) * per_group;
     uint at_pos = row % stride;
     float epsilon = uintBitsToFloat(p.param1_bits);
+
     vec4 squares = vec4(0.0);
     if (live) {
         for (uint c = part; c < per_group; c += 16u) {
-            vec4 v = LD_ARENA_QUAD((p.in0 + (base + c) * stride + at_pos) >> 2u);
+            vec4 v = ld_arena4(p.in0 + (base + c) * stride + at_pos);
             squares += v * v;
         }
     }
-    vec4 total = squares;
-    uint slot = quad * 4u;
-    for (uint q = 1u; q < 16u; q++) {
-        if (part == q) {
-            reduce_partial[slot] = squares.x;
-            reduce_partial[slot + 1u] = squares.y;
-            reduce_partial[slot + 2u] = squares.z;
-            reduce_partial[slot + 3u] = squares.w;
-        }
-        barrier();
-        if (part == 0u) {
-            total += vec4(reduce_partial[slot], reduce_partial[slot + 1u], reduce_partial[slot + 2u],
-                          reduce_partial[slot + 3u]);
-        }
-        barrier();
-    }
-    if (part == 0u) {
-        reduce_partial[slot] = total.x;
-        reduce_partial[slot + 1u] = total.y;
-        reduce_partial[slot + 2u] = total.z;
-        reduce_partial[slot + 3u] = total.w;
-    }
+    tile_vec[lane] = squares;
     barrier();
-    total = vec4(reduce_partial[slot], reduce_partial[slot + 1u], reduce_partial[slot + 2u],
-                 reduce_partial[slot + 3u]);
+
     if (!live) {
         return;
+    }
+    vec4 total = vec4(0.0);
+    for (uint q = 0u; q < 16u; q++) {
+        total += tile_vec[(q << 2u) | quad];
     }
     vec4 inverse = 1.0 / sqrt(total / float(per_group) + epsilon);
     for (uint c = part; c < per_group; c += 16u) {
         uint at = (base + c) * stride + at_pos;
-        vec4 v = LD_ARENA_QUAD((p.in0 + at) >> 2u);
+        vec4 v = ld_arena4(p.in0 + at);
         vec4 scaled = v * inverse * LD_WEIGHT(p.weight + c);
-        vec4 normed = vec4(quant_store(scaled.x), quant_store(scaled.y), quant_store(scaled.z),
-                           quant_store(scaled.w));
+        vec4 normed = vec4(
+            quant_store(scaled.x),
+            quant_store(scaled.y),
+            quant_store(scaled.z),
+            quant_store(scaled.w)
+        );
         if (p.res != 0xFFFFFFFFu) {
-            normed += LD_ARENA_QUAD((p.res + at) >> 2u);
+            normed += ld_arena4(p.res + at);
         }
-        ST_ARENA_QUAD((p.out_at + at) >> 2u, normed);
+        st_arena4(p.out_at + at, normed);
     }
 }
-/// Tile mode (`p.kw == 2`): a workgroup owns 16 consecutive rows and each quarter of its lanes a
-/// quarter of the channels, so 16 adjacent lanes read 16 adjacent positions of one channel - one
-/// 32-byte load where row mode makes 16 lanes read 16 channels a whole sequence apart. The four
-/// quarters' sums add in a fixed order through `reduce_partial`, whatever the subgroup size.
+
 void tile_mode() {
     uint stride = p.in_h * p.in_w;
     if ((stride & 3u) == 0u && (p.in0 & 3u) == 0u && (p.out_at & 3u) == 0u
@@ -193,6 +196,7 @@ void tile_mode() {
     uint base = (position / stride) * per_group;
     uint at_pos = position % stride;
     float epsilon = uintBitsToFloat(p.param1_bits);
+
     float squares = 0.0;
     if (live) {
         for (uint c = quarter; c < per_group; c += 4u) {
@@ -200,25 +204,14 @@ void tile_mode() {
             squares += value * value;
         }
     }
-    float total = squares;
-    for (uint q = 1u; q < 4u; q++) {
-        if (quarter == q) {
-            reduce_partial[slot] = squares;
-        }
-        barrier();
-        if (quarter == 0u) {
-            total += reduce_partial[slot];
-        }
-        barrier();
-    }
-    if (quarter == 0u) {
-        reduce_partial[slot] = total;
-    }
+    tile_vec[lane].x = squares;
     barrier();
-    total = reduce_partial[slot];
+
     if (!live) {
         return;
     }
+    float total = tile_vec[slot].x + tile_vec[slot + 16u].x
+        + tile_vec[slot + 32u].x + tile_vec[slot + 48u].x;
     float inverse = 1.0 / sqrt(total / float(per_group) + epsilon);
     for (uint c = quarter; c < per_group; c += 4u) {
         uint at = (base + c) * stride + at_pos;
@@ -231,6 +224,7 @@ void tile_mode() {
         ST_ARENA(p.out_at + at, normed);
     }
 }
+
 void main() {
     if (p.kw == 2u) {
         tile_mode();
@@ -244,8 +238,6 @@ void main() {
     if (position >= p.count) {
         return;
     }
-    // `count` is `groups * in_h * in_w`, so an invocation owns one group at one position and
-    // the channel stride is the spatial extent.
     uint stride = p.in_h * p.in_w;
     uint groups = max(p.group, 1u);
     uint per_group = p.in_c / groups;
@@ -258,24 +250,12 @@ void main() {
         float value = LD_ARENA(p.in0 + (base + c) * stride + at_pos);
         squares += value * value;
     }
-    // Epsilon is inside the square root, matching `torch.nn.RMSNorm`.
     float inverse = 1.0 / sqrt(squares / float(per_group) + epsilon);
     for (uint c = 0u; c < per_group; c++) {
-        // Gamma is indexed *within* the group, so a per-head norm re-uses one `head_dim`-long
-        // table across every head rather than needing one per head.
         uint at = (base + c) * stride + at_pos;
         float value = LD_ARENA(p.in0 + at);
         float gamma = LD_WEIGHT(p.weight + c);
-        // A folded int8 round-trip (`quant_store`) applies to the norm output
-        // itself — the `Quantize` this norm's consumer was — before the
-        // residual below: the unfolded graph is `add(res, rmsnorm(quantize))`,
-        // and the add-fold already proved exact, so rounding the norm output
-        // first is too.
         float normed = quant_store(value * inverse * gamma);
-        // A residual addend folded by `Builder::finish` (see `Push::res`): the
-        // post-norm `add(x, branch)` stores here instead of its own dispatch.
-        // Same contract as the convolution shaders' `fused_store`, minus the
-        // activation and bias they carry and this norm does not.
         if (p.res != 0xFFFFFFFFu) {
             normed += LD_ARENA(p.res + at);
         }

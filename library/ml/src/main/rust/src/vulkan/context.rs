@@ -65,6 +65,10 @@ pub struct Context {
     pub packed_fp16: bool,
     /// Physical device name from `VkPhysicalDeviceProperties::deviceName`, for diagnostics.
     pub device_name: String,
+    /// `VkPhysicalDeviceProperties::vendorID`, used by [`super::quirks`].
+    pub vendor_id: u32,
+    /// `VkPhysicalDeviceProperties::driverVersion`, used by [`super::quirks`].
+    pub driver_version: u32,
     /// Guards the queue above.
     ///
     /// `VkQueue` is *externally synchronised* in the Vulkan sense: the application must not
@@ -157,13 +161,13 @@ const FORCED_RANGE: &str = "MODELRUNNER_MAX_STORAGE_RANGE";
 const FORCED_ALLOCATION: &str = "max_allocation";
 
 impl Limits {
-    /// Query them (along with the physical device's name), applying [`FORCED_RANGE`] and
-    /// [`FORCED_ALLOCATION`] if set to parseable non-zero values.
+    /// Query them (along with the physical device's name, vendor ID and driver version), applying
+    /// [`FORCED_RANGE`] and [`FORCED_ALLOCATION`] if set to parseable non-zero values.
     fn query(
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
         queue_family_index: u32,
-    ) -> (Limits, String) {
+    ) -> (Limits, String, u32, u32) {
         let mut maintenance3 = vk::PhysicalDeviceMaintenance3Properties::default();
         let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut maintenance3);
         // SAFETY: plain read-only property queries on a physical device enumerated from `instance`.
@@ -173,6 +177,8 @@ impl Limits {
             instance.get_physical_device_queue_family_properties(physical_device)
         };
         let device = properties.properties.limits;
+        let vendor_id = properties.properties.vendor_id;
+        let driver_version = properties.properties.driver_version;
         let device_name = properties
             .properties
             .device_name_as_c_str()
@@ -197,7 +203,7 @@ impl Limits {
             timestamp_period: device.timestamp_period,
             timestamp_valid_bits,
         };
-        (limits, device_name)
+        (limits, device_name, vendor_id, driver_version)
     }
 }
 
@@ -288,7 +294,8 @@ impl Context {
             let queue = device.get_device_queue(queue_family_index, 0);
             (device, queue)
         };
-        let (limits, device_name) = Limits::query(&instance, physical_device, queue_family_index);
+        let (limits, device_name, vendor_id, driver_version) =
+            Limits::query(&instance, physical_device, queue_family_index);
         Ok(Context {
             entry,
             instance,
@@ -302,6 +309,8 @@ impl Context {
             device_lost: AtomicBool::new(false),
             packed_fp16,
             device_name,
+            vendor_id,
+            driver_version,
             queue_lock: Mutex::new(()),
             shaders: Mutex::new(None),
         })
@@ -331,7 +340,9 @@ impl Context {
         };
         if !force_packed {
             for &(physical_device, family) in &candidates {
-                if Self::supports_float16(instance, physical_device) {
+                if !super::quirks::is_crashing_device(instance, physical_device)
+                    && Self::supports_float16(instance, physical_device)
+                {
                     return Some((physical_device, family, false));
                 }
             }

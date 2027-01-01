@@ -207,6 +207,12 @@ pub struct Shaders {
     pub(crate) cache: Mutex<Option<(vk::PipelineCache, Vec<u8>)>>,
     /// Per-shader lazy pipeline cache, indexed by [`shader_slot`].
     pub(crate) slots: Box<[OnceLock<Result<vk::Pipeline, String>>]>,
+    /// Conservative pure-Vulkan-1.0 fallback for `Kind::RmsNorm` (`rmsnorm_safe.comp`), lazily
+    /// compiled if `rmsnorm` fails pipeline creation or `MODELRUNNER_RMSNORM_SAFE=1` is set.
+    pub(crate) rmsnorm_safe: OnceLock<Result<vk::Pipeline, String>>,
+    /// Force `rmsnorm_safe` directly when set (populated from `MODELRUNNER_RMSNORM_SAFE=1` /
+    /// `debug.modelrunner.rmsnorm_safe=1`, or by unit tests).
+    pub(crate) force_rmsnorm_safe: AtomicBool,
 }
 
 /// One net's descriptor sets, over the device-wide [`Shaders`].
@@ -460,3 +466,7 @@ impl Drop for Cleanup<'_> {
 #[cfg(test)]
 #[path = "pipeline_tests.rs"]
 mod pipeline_tests;
+
+#[cfg(test)]
+#[path = "rmsnorm_safe_tests.rs"]
+mod rmsnorm_safe_tests;

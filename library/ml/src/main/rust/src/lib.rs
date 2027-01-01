@@ -45,6 +45,7 @@
 //! needs a `dlltool` on `PATH` to build; the NDK's `llvm-dlltool` works under that name.
 
 pub(crate) mod bridge_handles;
+pub mod cpu_vision;
 pub mod frame;
 pub mod gate;
 pub mod kaldi_fbank;
