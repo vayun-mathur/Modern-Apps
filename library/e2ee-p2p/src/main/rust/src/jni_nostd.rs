@@ -2,10 +2,13 @@
 //!
 //! Exports all 8 `Java_com_vayunmathur_e2ee_PqcNative_*` functions using stack-allocated
 //! fixed buffers for keys/ciphertexts/signatures and zero-copy `GetByteArrayElements` +
-//! `ReleaseByteArrayElements(JNI_ABORT)` for arbitrary-length ML-DSA messages.
+//! `ReleaseByteArrayElements(JNI_ABORT)` (via an RAII `ByteArrayGuard`) for arbitrary-length
+//! ML-DSA messages.
 //!
 //! Every `JNINativeInterface` vtable slot index below is verified at compile time on host
 //! against `jni::sys::JNINativeInterface_` via `core::mem::offset_of!`.
+//!
+//! All raw `JNIEnv` vtable lookups and ABI calls live inside the audited `RawJniEnv` helper.
 
 use crate::jni_bridge::{
     SLOT_DELETE_LOCAL_REF, SLOT_EXCEPTION_CHECK, SLOT_EXCEPTION_CLEAR, SLOT_FIND_CLASS,
@@ -72,222 +75,266 @@ type SetByteArrayRegionFn =
     unsafe extern "system" fn(*mut JniEnv, JByteArray, jsize, jsize, *const jbyte);
 type ExceptionCheckFn = unsafe extern "system" fn(*mut JniEnv) -> jboolean;
 
-unsafe fn vtable_slot(env: *mut JniEnv, slot: usize) -> Option<*const c_void> {
-    if env.is_null() {
-        return None;
-    }
-    // SAFETY: Caller passes ART's live `JNIEnv*` pointer for this native invocation.
-    let vtable = unsafe { *env };
-    if vtable.is_null() {
-        return None;
-    }
-    // SAFETY: `slot` is a JNI 1.1/1.2 index verified at compile time via `offset_of!`.
-    let fp = unsafe { *vtable.add(slot) };
-    (!fp.is_null()).then_some(fp)
-}
+/// Validated non-null JNI `jbyteArray` handle passed by ART for the current native invocation.
+#[derive(Copy, Clone)]
+struct JniByteArray(JByteArray);
 
-/// Returns `true` if a JNI exception was pending, clearing it before returning.
-unsafe fn clear_pending_exception(env: *mut JniEnv) -> bool {
-    let Some(check_fp) = (unsafe { vtable_slot(env, SLOT_EXCEPTION_CHECK) }) else {
-        return false;
-    };
-    // SAFETY: Slot 228 is `ExceptionCheck`.
-    let check_fn: ExceptionCheckFn = unsafe { core::mem::transmute(check_fp) };
-    if unsafe { check_fn(env) } == 0 {
-        return false;
-    }
-    if let Some(clear_fp) = unsafe { vtable_slot(env, SLOT_EXCEPTION_CLEAR) } {
-        // SAFETY: Slot 17 is `ExceptionClear`.
-        let clear_fn: ExceptionClearFn = unsafe { core::mem::transmute(clear_fp) };
-        unsafe { clear_fn(env) };
-    }
-    true
-}
-
-unsafe fn delete_local_ref(env: *mut JniEnv, obj: JObject) {
-    if obj.is_null() {
-        return;
-    }
-    if let Some(fp) = unsafe { vtable_slot(env, SLOT_DELETE_LOCAL_REF) } {
-        // SAFETY: Slot 23 is `DeleteLocalRef`.
-        let del_fn: DeleteLocalRefFn = unsafe { core::mem::transmute(fp) };
-        unsafe { del_fn(env, obj) };
+impl JniByteArray {
+    /// Wrap a raw JNI `jbyteArray` argument, returning `None` if null.
+    ///
+    /// # Safety
+    /// `arr` must be either null or a live `jbyteArray` handle passed by ART for this native call.
+    unsafe fn from_raw(arr: JByteArray) -> Option<Self> {
+        (!arr.is_null()).then_some(Self(arr))
     }
 }
 
-unsafe fn get_array_length(env: *mut JniEnv, arr: JByteArray) -> Option<jsize> {
-    if arr.is_null() {
-        return None;
-    }
-    let fp = unsafe { vtable_slot(env, SLOT_GET_ARRAY_LENGTH) }?;
-    // SAFETY: Slot 171 is `GetArrayLength`.
-    let len_fn: GetArrayLengthFn = unsafe { core::mem::transmute(fp) };
-    let len = unsafe { len_fn(env, arr) };
-    (len >= 0).then_some(len)
+/// RAII guard for a JNI local reference that calls `DeleteLocalRef` on `Drop` unless transferred
+/// back to ART via `into_raw`.
+struct LocalRefGuard {
+    env: RawJniEnv,
+    obj: JObject,
 }
 
-unsafe fn read_byte_region(
-    env: *mut JniEnv,
+impl LocalRefGuard {
+    fn new(env: RawJniEnv, obj: JObject) -> Option<Self> {
+        (!obj.is_null()).then_some(Self { env, obj })
+    }
+
+    fn into_raw(self) -> JObject {
+        let obj = self.obj;
+        core::mem::forget(self);
+        obj
+    }
+}
+
+impl Drop for LocalRefGuard {
+    fn drop(&mut self) {
+        self.env.delete_local_ref(self.obj);
+    }
+}
+
+/// RAII guard over `GetByteArrayElements` that always calls `ReleaseByteArrayElements(JNI_ABORT)`
+/// on `Drop` (read-only borrow; never copies back).
+struct ByteArrayGuard {
+    env: RawJniEnv,
     arr: JByteArray,
-    start: jsize,
-    buf: &mut [u8],
-) -> bool {
-    if buf.is_empty() {
-        return true;
-    }
-    let Ok(len) = jsize::try_from(buf.len()) else {
-        return false;
-    };
-    let Some(fp) = (unsafe { vtable_slot(env, SLOT_GET_BYTE_ARRAY_REGION) }) else {
-        return false;
-    };
-    // SAFETY: Slot 200 is `GetByteArrayRegion`; caller verified `[start..start+len)` is in bounds.
-    let get_fn: GetByteArrayRegionFn = unsafe { core::mem::transmute(fp) };
-    unsafe { get_fn(env, arr, start, len, buf.as_mut_ptr().cast::<jbyte>()) };
-    !unsafe { clear_pending_exception(env) }
+    elems: *mut jbyte,
+    len: usize,
+    release: ReleaseByteArrayElementsFn,
 }
 
-/// Read an exact `N`-byte Java `byte[]` into a stack array. Returns `None` on null or length mismatch.
-unsafe fn read_exact_bytes<const N: usize>(env: *mut JniEnv, arr: JByteArray) -> Option<[u8; N]> {
-    let len = unsafe { get_array_length(env, arr) }?;
-    if (len as usize) != N {
-        return None;
+impl ByteArrayGuard {
+    fn as_slice(&self) -> &[u8] {
+        // SAFETY: `elems` is a live JNI byte buffer of `len` bytes until `Drop` releases it.
+        unsafe { core::slice::from_raw_parts(self.elems.cast::<u8>(), self.len) }
     }
-    let mut buf = [0u8; N];
-    unsafe { read_byte_region(env, arr, 0, &mut buf) }.then_some(buf)
 }
 
-/// Read the trailing `N` bytes of a Java `byte[]` (length `>= N`) into a stack array.
-unsafe fn read_trailing_bytes<const N: usize>(
-    env: *mut JniEnv,
-    arr: JByteArray,
-) -> Option<[u8; N]> {
-    let len = unsafe { get_array_length(env, arr) }?;
-    let len_usize = len as usize;
-    if len_usize < N {
-        return None;
+impl Drop for ByteArrayGuard {
+    fn drop(&mut self) {
+        // SAFETY: `elems` was acquired from `GetByteArrayElements` on `(self.env.0, self.arr)`
+        // and is released exactly once here with `JNI_ABORT`.
+        unsafe { (self.release)(self.env.0, self.arr, self.elems, JNI_ABORT) };
     }
-    let start = jsize::try_from(len_usize - N).ok()?;
-    let mut buf = [0u8; N];
-    unsafe { read_byte_region(env, arr, start, &mut buf) }.then_some(buf)
 }
 
-/// Borrow an arbitrary-length Java `byte[]` as `&[u8]` without allocating in Rust, releasing
-/// immediately with `JNI_ABORT` after `f` returns.
-unsafe fn with_byte_array_slice<R>(
-    env: *mut JniEnv,
-    arr: JByteArray,
-    f: impl FnOnce(&[u8]) -> R,
-) -> Option<R> {
-    let len = unsafe { get_array_length(env, arr) }?;
-    if len == 0 {
-        return Some(f(&[]));
-    }
-    let get_fp = unsafe { vtable_slot(env, SLOT_GET_BYTE_ARRAY_ELEMENTS) }?;
-    let rel_fp = unsafe { vtable_slot(env, SLOT_RELEASE_BYTE_ARRAY_ELEMENTS) }?;
-    // SAFETY: Slots 184/192 are `GetByteArrayElements`/`ReleaseByteArrayElements`.
-    let get_fn: GetByteArrayElementsFn = unsafe { core::mem::transmute(get_fp) };
-    let rel_fn: ReleaseByteArrayElementsFn = unsafe { core::mem::transmute(rel_fp) };
+/// Audited wrapper over ART's thread-local `JNIEnv*` pointer.
+///
+/// Invariant: `self.0` and `*self.0` (the `JNINativeInterface` vtable) are both non-null and live
+/// for the duration of the enclosing native JNI call.
+#[derive(Copy, Clone)]
+struct RawJniEnv(*mut JniEnv);
 
-    let elems = unsafe { get_fn(env, arr, null_mut()) };
-    if elems.is_null() {
-        let _ = unsafe { clear_pending_exception(env) };
-        return None;
+impl RawJniEnv {
+    /// Validate `env` and its `JNINativeInterface` vtable once at the JNI boundary.
+    ///
+    /// # Safety
+    /// `env` must be either null or a live ART `JNIEnv*` for the current native invocation.
+    unsafe fn from_raw(env: *mut JniEnv) -> Option<Self> {
+        // SAFETY: Caller guarantees `env` is null or a live ART `JNIEnv*` for this native call.
+        (!env.is_null() && unsafe { !(*env).is_null() }).then_some(Self(env))
     }
-    // SAFETY: `elems` is non-null and valid for `len as usize` bytes until `ReleaseByteArrayElements`.
-    let slice = unsafe { core::slice::from_raw_parts(elems.cast::<u8>(), len as usize) };
-    let res = f(slice);
-    unsafe { rel_fn(env, arr, elems, JNI_ABORT) };
-    Some(res)
-}
 
-unsafe fn bytes_out(env: *mut JniEnv, data: &[u8]) -> JByteArray {
-    let Ok(len) = jsize::try_from(data.len()) else {
-        return null_mut();
-    };
-    let Some(new_fp) = (unsafe { vtable_slot(env, SLOT_NEW_BYTE_ARRAY) }) else {
-        return null_mut();
-    };
-    // SAFETY: Slot 176 is `NewByteArray`.
-    let new_fn: NewByteArrayFn = unsafe { core::mem::transmute(new_fp) };
-    let arr = unsafe { new_fn(env, len) };
-    if arr.is_null() {
-        let _ = unsafe { clear_pending_exception(env) };
-        return null_mut();
+    /// Look up a compile-time-verified `JNINativeInterface` vtable slot as function pointer `F`.
+    ///
+    /// # Safety
+    /// `slot` must be a JNI 1.1/1.2 index verified via `offset_of!` in `jni_bridge`, and `F` must
+    /// match that slot's exact `extern "system"` signature.
+    #[inline(always)]
+    unsafe fn slot<F: Copy>(&self, slot: usize) -> Option<F> {
+        const { assert!(core::mem::size_of::<F>() == core::mem::size_of::<*const c_void>()) };
+        // SAFETY: `self.0` and `*self.0` are non-null (struct invariant); `slot` is verified.
+        unsafe {
+            let fp = *(*self.0).add(slot);
+            (!fp.is_null()).then(|| core::mem::transmute_copy::<*const c_void, F>(&fp))
+        }
     }
-    if !data.is_empty() {
-        let Some(set_fp) = (unsafe { vtable_slot(env, SLOT_SET_BYTE_ARRAY_REGION) }) else {
-            unsafe { delete_local_ref(env, arr) };
-            return null_mut();
+
+    /// Returns `true` if a JNI exception was pending, clearing it before returning.
+    fn clear_pending_exception(&self) -> bool {
+        // SAFETY: Slots 228 (`ExceptionCheck`) and 17 (`ExceptionClear`) are verified in `jni_bridge`.
+        unsafe {
+            let Some(check_fn) = self.slot::<ExceptionCheckFn>(SLOT_EXCEPTION_CHECK) else {
+                return false;
+            };
+            if check_fn(self.0) == 0 {
+                return false;
+            }
+            if let Some(clear_fn) = self.slot::<ExceptionClearFn>(SLOT_EXCEPTION_CLEAR) {
+                clear_fn(self.0);
+            }
+            true
+        }
+    }
+
+    fn delete_local_ref(&self, obj: JObject) {
+        if obj.is_null() {
+            return;
+        }
+        // SAFETY: Slot 23 (`DeleteLocalRef`) is verified in `jni_bridge`; `obj` is a live local ref.
+        unsafe {
+            if let Some(del_fn) = self.slot::<DeleteLocalRefFn>(SLOT_DELETE_LOCAL_REF) {
+                del_fn(self.0, obj);
+            }
+        }
+    }
+
+    fn array_len(&self, arr: JniByteArray) -> Option<jsize> {
+        // SAFETY: Slot 171 (`GetArrayLength`) is verified in `jni_bridge`; `arr` is non-null.
+        let len = unsafe { self.slot::<GetArrayLengthFn>(SLOT_GET_ARRAY_LENGTH)?(self.0, arr.0) };
+        (len >= 0).then_some(len)
+    }
+
+    fn read_byte_region(&self, arr: JniByteArray, start: jsize, buf: &mut [u8]) -> bool {
+        if buf.is_empty() {
+            return true;
+        }
+        let Ok(len) = jsize::try_from(buf.len()) else {
+            return false;
         };
-        // SAFETY: Slot 208 is `SetByteArrayRegion`.
-        let set_fn: SetByteArrayRegionFn = unsafe { core::mem::transmute(set_fp) };
-        unsafe { set_fn(env, arr, 0, len, data.as_ptr().cast::<jbyte>()) };
-        if unsafe { clear_pending_exception(env) } {
-            unsafe { delete_local_ref(env, arr) };
-            return null_mut();
+        // SAFETY: Slot 200 (`GetByteArrayRegion`) is verified in `jni_bridge`; caller bounds-checked
+        // `[start..start + len)` and `buf` has `len` writable bytes.
+        let called = unsafe {
+            let Some(get_fn) = self.slot::<GetByteArrayRegionFn>(SLOT_GET_BYTE_ARRAY_REGION) else {
+                return false;
+            };
+            get_fn(self.0, arr.0, start, len, buf.as_mut_ptr().cast::<jbyte>());
+            true
+        };
+        called && !self.clear_pending_exception()
+    }
+
+    /// Read an exact `N`-byte Java `byte[]` into a stack array. Returns `None` on length mismatch.
+    fn read_exact_bytes<const N: usize>(&self, arr: JniByteArray) -> Option<[u8; N]> {
+        let len = self.array_len(arr)?;
+        if (len as usize) != N {
+            return None;
         }
-    }
-    arr
-}
-
-unsafe fn pair_out(env: *mut JniEnv, a: &[u8], b: &[u8]) -> JObjectArray {
-    let Some(find_fp) = (unsafe { vtable_slot(env, SLOT_FIND_CLASS) }) else {
-        return null_mut();
-    };
-    let Some(new_obj_fp) = (unsafe { vtable_slot(env, SLOT_NEW_OBJECT_ARRAY) }) else {
-        return null_mut();
-    };
-    let Some(set_elem_fp) = (unsafe { vtable_slot(env, SLOT_SET_OBJECT_ARRAY_ELEMENT) }) else {
-        return null_mut();
-    };
-    // SAFETY: Slots 6, 172, 174 are `FindClass`, `NewObjectArray`, `SetObjectArrayElement`.
-    let find_fn: FindClassFn = unsafe { core::mem::transmute(find_fp) };
-    let new_obj_fn: NewObjectArrayFn = unsafe { core::mem::transmute(new_obj_fp) };
-    let set_elem_fn: SetObjectArrayElementFn = unsafe { core::mem::transmute(set_elem_fp) };
-
-    let byte_arr_cls = unsafe { find_fn(env, c"[B".as_ptr()) };
-    if byte_arr_cls.is_null() {
-        let _ = unsafe { clear_pending_exception(env) };
-        return null_mut();
-    }
-    let arr = unsafe { new_obj_fn(env, 2, byte_arr_cls, null_mut()) };
-    unsafe { delete_local_ref(env, byte_arr_cls) };
-    if arr.is_null() {
-        let _ = unsafe { clear_pending_exception(env) };
-        return null_mut();
+        let mut buf = [0u8; N];
+        self.read_byte_region(arr, 0, &mut buf).then_some(buf)
     }
 
-    let ja = unsafe { bytes_out(env, a) };
-    if ja.is_null() {
-        unsafe { delete_local_ref(env, arr) };
-        return null_mut();
+    /// Read the trailing `N` bytes of a Java `byte[]` (length `>= N`) into a stack array.
+    fn read_trailing_bytes<const N: usize>(&self, arr: JniByteArray) -> Option<[u8; N]> {
+        let len = self.array_len(arr)? as usize;
+        let start = jsize::try_from(len.checked_sub(N)?).ok()?;
+        let mut buf = [0u8; N];
+        self.read_byte_region(arr, start, &mut buf).then_some(buf)
     }
-    let jb = unsafe { bytes_out(env, b) };
-    if jb.is_null() {
-        unsafe {
-            delete_local_ref(env, ja);
-            delete_local_ref(env, arr);
+
+    /// Borrow an arbitrary-length Java `byte[]` as `&[u8]` without allocating in Rust, releasing
+    /// via `ByteArrayGuard::drop` (`ReleaseByteArrayElements(JNI_ABORT)`).
+    fn with_byte_slice<R>(&self, arr: JniByteArray, f: impl FnOnce(&[u8]) -> R) -> Option<R> {
+        let len = self.array_len(arr)?;
+        if len == 0 {
+            return Some(f(&[]));
         }
-        return null_mut();
+        // SAFETY: Slots 184/192 (`GetByteArrayElements`/`ReleaseByteArrayElements`) are verified
+        // in `jni_bridge`; non-null `elems` is owned by `ByteArrayGuard` until drop.
+        let (elems, release) = unsafe {
+            let get_fn = self.slot::<GetByteArrayElementsFn>(SLOT_GET_BYTE_ARRAY_ELEMENTS)?;
+            let rel_fn =
+                self.slot::<ReleaseByteArrayElementsFn>(SLOT_RELEASE_BYTE_ARRAY_ELEMENTS)?;
+            (get_fn(self.0, arr.0, null_mut()), rel_fn)
+        };
+        if elems.is_null() {
+            let _ = self.clear_pending_exception();
+            return None;
+        }
+        let guard = ByteArrayGuard { env: *self, arr: arr.0, elems, len: len as usize, release };
+        Some(f(guard.as_slice()))
     }
 
-    unsafe { set_elem_fn(env, arr, 0, ja) };
-    unsafe { delete_local_ref(env, ja) };
-    if unsafe { clear_pending_exception(env) } {
-        unsafe {
-            delete_local_ref(env, jb);
-            delete_local_ref(env, arr);
+    fn new_byte_array_ref(&self, data: &[u8]) -> Option<LocalRefGuard> {
+        let len = jsize::try_from(data.len()).ok()?;
+        // SAFETY: Slot 176 (`NewByteArray`) is verified in `jni_bridge`.
+        let raw = unsafe { self.slot::<NewByteArrayFn>(SLOT_NEW_BYTE_ARRAY)?(self.0, len) };
+        let Some(arr) = LocalRefGuard::new(*self, raw) else {
+            let _ = self.clear_pending_exception();
+            return None;
+        };
+        if !data.is_empty() {
+            // SAFETY: Slot 208 (`SetByteArrayRegion`) is verified in `jni_bridge`; `data` has `len` bytes.
+            unsafe {
+                let set_fn = self.slot::<SetByteArrayRegionFn>(SLOT_SET_BYTE_ARRAY_REGION)?;
+                set_fn(self.0, arr.obj, 0, len, data.as_ptr().cast::<jbyte>());
+            }
+            if self.clear_pending_exception() {
+                return None;
+            }
         }
-        return null_mut();
+        Some(arr)
     }
-    unsafe { set_elem_fn(env, arr, 1, jb) };
-    unsafe { delete_local_ref(env, jb) };
-    if unsafe { clear_pending_exception(env) } {
-        unsafe { delete_local_ref(env, arr) };
-        return null_mut();
+
+    /// Allocate a Java `byte[]` copied from `data`, returning `None` on error (clearing exceptions).
+    fn new_byte_array(&self, data: &[u8]) -> Option<JByteArray> {
+        self.new_byte_array_ref(data).map(LocalRefGuard::into_raw)
     }
-    arr
+
+    fn set_object_array_element(
+        &self,
+        set_fn: SetObjectArrayElementFn,
+        arr: &LocalRefGuard,
+        index: jsize,
+        elem: LocalRefGuard,
+    ) -> bool {
+        // SAFETY: `set_fn` is slot 174 (`SetObjectArrayElement`); `arr` and `elem` are live local refs.
+        unsafe { set_fn(self.0, arr.obj, index, elem.obj) };
+        drop(elem);
+        !self.clear_pending_exception()
+    }
+
+    /// Allocate a 2-element Java `byte[][]` holding `[a, b]`, returning `None` on error.
+    fn new_byte_array_pair(&self, a: &[u8], b: &[u8]) -> Option<JObjectArray> {
+        // SAFETY: Slots 6 (`FindClass`), 172 (`NewObjectArray`), and 174 (`SetObjectArrayElement`)
+        // are verified in `jni_bridge`; `c"[B"` is a valid NUL-terminated JNI descriptor.
+        let (arr_raw, set_fn) = unsafe {
+            let find_fn = self.slot::<FindClassFn>(SLOT_FIND_CLASS)?;
+            let new_obj_fn = self.slot::<NewObjectArrayFn>(SLOT_NEW_OBJECT_ARRAY)?;
+            let set_fn = self.slot::<SetObjectArrayElementFn>(SLOT_SET_OBJECT_ARRAY_ELEMENT)?;
+            let Some(byte_arr_cls) = LocalRefGuard::new(*self, find_fn(self.0, c"[B".as_ptr()))
+            else {
+                let _ = self.clear_pending_exception();
+                return None;
+            };
+            let raw = new_obj_fn(self.0, 2, byte_arr_cls.obj, null_mut());
+            (raw, set_fn)
+        };
+        let Some(arr) = LocalRefGuard::new(*self, arr_raw) else {
+            let _ = self.clear_pending_exception();
+            return None;
+        };
+        let ja = self.new_byte_array_ref(a)?;
+        let jb = self.new_byte_array_ref(b)?;
+        if !self.set_object_array_element(set_fn, &arr, 0, ja) {
+            return None;
+        }
+        if !self.set_object_array_element(set_fn, &arr, 1, jb) {
+            return None;
+        }
+        Some(arr.into_raw())
+    }
 }
 
 #[no_mangle]
@@ -295,10 +342,13 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMlkemKey
     env: *mut JniEnv,
     _c: JClass,
 ) -> JObjectArray {
-    let Some((pub_der, priv_der)) = mlkem_keygen_raw() else {
-        return null_mut();
-    };
-    unsafe { pair_out(env, &pub_der, &priv_der) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` for the duration of this native call.
+        let jni = unsafe { RawJniEnv::from_raw(env)? };
+        let (pub_der, priv_der) = mlkem_keygen_raw()?;
+        jni.new_byte_array_pair(&pub_der, &priv_der)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -306,11 +356,14 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMlkemLin
     env: *mut JniEnv,
     _c: JClass,
 ) -> JObjectArray {
-    let Some(seed) = mlkem_link_seed_new_raw() else {
-        return null_mut();
-    };
-    let pub_der = mlkem_link_pub_from_seed_raw(&seed);
-    unsafe { pair_out(env, &seed, &pub_der) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` for the duration of this native call.
+        let jni = unsafe { RawJniEnv::from_raw(env)? };
+        let seed = mlkem_link_seed_new_raw()?;
+        let pub_der = mlkem_link_pub_from_seed_raw(&seed);
+        jni.new_byte_array_pair(&seed, &pub_der)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -319,11 +372,14 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMlkemLin
     _c: JClass,
     seed: JByteArray,
 ) -> JByteArray {
-    let Some(seed_arr) = (unsafe { read_exact_bytes::<LINK_SEED>(env, seed) }) else {
-        return null_mut();
-    };
-    let pub_der = mlkem_link_pub_from_seed_raw(&seed_arr);
-    unsafe { bytes_out(env, &pub_der) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` and valid (or null) `jbyteArray` handle.
+        let (jni, seed_arr) = unsafe { (RawJniEnv::from_raw(env)?, JniByteArray::from_raw(seed)?) };
+        let seed_bytes = jni.read_exact_bytes::<LINK_SEED>(seed_arr)?;
+        let pub_der = mlkem_link_pub_from_seed_raw(&seed_bytes);
+        jni.new_byte_array(&pub_der)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -331,10 +387,13 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMldsaKey
     env: *mut JniEnv,
     _c: JClass,
 ) -> JObjectArray {
-    let Some((pub_der, priv_der)) = mldsa_keygen_raw() else {
-        return null_mut();
-    };
-    unsafe { pair_out(env, &pub_der, &priv_der) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` for the duration of this native call.
+        let jni = unsafe { RawJniEnv::from_raw(env)? };
+        let (pub_der, priv_der) = mldsa_keygen_raw()?;
+        jni.new_byte_array_pair(&pub_der, &priv_der)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -343,13 +402,15 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMlkemEnc
     _c: JClass,
     pub_der: JByteArray,
 ) -> JObjectArray {
-    let Some(ek_raw) = (unsafe { read_trailing_bytes::<KEM_EK>(env, pub_der) }) else {
-        return null_mut();
-    };
-    let Some((ct, key)) = mlkem_encaps_from_ek(ek_raw) else {
-        return null_mut();
-    };
-    unsafe { pair_out(env, &ct, &key) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` and valid (or null) `jbyteArray` handle.
+        let (jni, pub_arr) =
+            unsafe { (RawJniEnv::from_raw(env)?, JniByteArray::from_raw(pub_der)?) };
+        let ek_raw = jni.read_trailing_bytes::<KEM_EK>(pub_arr)?;
+        let (ct, key) = mlkem_encaps_from_ek(ek_raw)?;
+        jni.new_byte_array_pair(&ct, &key)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -359,16 +420,21 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMlkemDec
     priv_der: JByteArray,
     ct: JByteArray,
 ) -> JByteArray {
-    let Some(dk_raw) = (unsafe { read_trailing_bytes::<KEM_DK>(env, priv_der) }) else {
-        return null_mut();
-    };
-    let Some(ct_raw) = (unsafe { read_exact_bytes::<KEM_CT>(env, ct) }) else {
-        return null_mut();
-    };
-    let Some(key) = mlkem_decaps_from_parts(dk_raw, ct_raw) else {
-        return null_mut();
-    };
-    unsafe { bytes_out(env, &key) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` and valid (or null) `jbyteArray` handles.
+        let (jni, priv_arr, ct_arr) = unsafe {
+            (
+                RawJniEnv::from_raw(env)?,
+                JniByteArray::from_raw(priv_der)?,
+                JniByteArray::from_raw(ct)?,
+            )
+        };
+        let dk_raw = jni.read_trailing_bytes::<KEM_DK>(priv_arr)?;
+        let ct_raw = jni.read_exact_bytes::<KEM_CT>(ct_arr)?;
+        let key = mlkem_decaps_from_parts(dk_raw, ct_raw)?;
+        jni.new_byte_array(&key)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -378,14 +444,20 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMldsaSig
     priv_der: JByteArray,
     msg: JByteArray,
 ) -> JByteArray {
-    let Some(sk_raw) = (unsafe { read_trailing_bytes::<DSA_SK>(env, priv_der) }) else {
-        return null_mut();
-    };
-    let sig_opt = unsafe { with_byte_array_slice(env, msg, |m| mldsa_sign_from_sk(sk_raw, m)) };
-    let Some(Some(sig)) = sig_opt else {
-        return null_mut();
-    };
-    unsafe { bytes_out(env, &sig) }
+    (|| {
+        // SAFETY: ART passes a live `JNIEnv*` and valid (or null) `jbyteArray` handles.
+        let (jni, priv_arr, msg_arr) = unsafe {
+            (
+                RawJniEnv::from_raw(env)?,
+                JniByteArray::from_raw(priv_der)?,
+                JniByteArray::from_raw(msg)?,
+            )
+        };
+        let sk_raw = jni.read_trailing_bytes::<DSA_SK>(priv_arr)?;
+        let sig = jni.with_byte_slice(msg_arr, |m| mldsa_sign_from_sk(sk_raw, m))??;
+        jni.new_byte_array(&sig)
+    })()
+    .unwrap_or(null_mut())
 }
 
 #[no_mangle]
@@ -396,17 +468,22 @@ pub unsafe extern "system" fn Java_com_vayunmathur_e2ee_PqcNative_nativeMldsaVer
     msg: JByteArray,
     sig: JByteArray,
 ) -> jboolean {
-    let Some(pk_raw) = (unsafe { read_trailing_bytes::<DSA_PK>(env, pub_der) }) else {
-        return 0;
-    };
-    let Some(sig_raw) = (unsafe { read_exact_bytes::<DSA_SIG>(env, sig) }) else {
-        return 0;
-    };
-    let ok = unsafe {
-        with_byte_array_slice(env, msg, |m| {
+    let ok = (|| {
+        // SAFETY: ART passes a live `JNIEnv*` and valid (or null) `jbyteArray` handles.
+        let (jni, pub_arr, msg_arr, sig_arr) = unsafe {
+            (
+                RawJniEnv::from_raw(env)?,
+                JniByteArray::from_raw(pub_der)?,
+                JniByteArray::from_raw(msg)?,
+                JniByteArray::from_raw(sig)?,
+            )
+        };
+        let pk_raw = jni.read_trailing_bytes::<DSA_PK>(pub_arr)?;
+        let sig_raw = jni.read_exact_bytes::<DSA_SIG>(sig_arr)?;
+        jni.with_byte_slice(msg_arr, |m| {
             mldsa_verify_from_parts(pk_raw, m, sig_raw).unwrap_or(false)
         })
-    }
+    })()
     .unwrap_or(false);
     jboolean::from(ok)
 }

@@ -17,13 +17,70 @@ use std::ptr;
 use std::slice;
 
 // ---------------------------------------------------------------------------
-// Alloc helpers — callers must free via pqc_free(ptr, len).
+// Audited raw pointer / alloc helpers — callers must free via pqc_free(ptr, len).
 // ---------------------------------------------------------------------------
 
 fn alloc_bytes(v: Vec<u8>) -> (*mut u8, usize) {
     let len = v.len();
     let ptr = Box::into_raw(v.into_boxed_slice()) as *mut u8;
     (ptr, len)
+}
+
+/// Convert a nullable C `(ptr, len)` pair into a byte slice, returning `None` if `ptr` is null.
+///
+/// # Safety
+/// If `ptr` is non-null, it must be valid for reads of `len` bytes for `'a`.
+unsafe fn slice_from_raw<'a>(ptr: *const u8, len: usize) -> Option<&'a [u8]> {
+    (!ptr.is_null()).then(|| slice::from_raw_parts(ptr, len))
+}
+
+/// Validate `(out, len_out)`, invoke `produce`, and transfer the resulting buffer to C.
+/// Returns `1` on success, `0` if either out-parameter is null or `produce` returns `None`.
+///
+/// # Safety
+/// Non-null `out` and `len_out` pointers must be valid, properly aligned, and writable.
+unsafe fn write_out(
+    out: *mut *mut u8,
+    len_out: *mut usize,
+    produce: impl FnOnce() -> Option<Vec<u8>>,
+) -> i32 {
+    if out.is_null() || len_out.is_null() {
+        return 0;
+    }
+    let Some(v) = produce() else {
+        return 0;
+    };
+    let (ptr, len) = alloc_bytes(v);
+    ptr::write(out, ptr);
+    ptr::write(len_out, len);
+    1
+}
+
+/// Validate all four out-parameters, invoke `produce`, and transfer both buffers to C.
+/// Returns `1` on success, `0` if any out-parameter is null or `produce` returns `None`.
+///
+/// # Safety
+/// Non-null out-parameter pointers must be valid, properly aligned, and writable.
+unsafe fn write_pair_out(
+    a_out: *mut *mut u8,
+    a_len_out: *mut usize,
+    b_out: *mut *mut u8,
+    b_len_out: *mut usize,
+    produce: impl FnOnce() -> Option<(Vec<u8>, Vec<u8>)>,
+) -> i32 {
+    if a_out.is_null() || a_len_out.is_null() || b_out.is_null() || b_len_out.is_null() {
+        return 0;
+    }
+    let Some((a, b)) = produce() else {
+        return 0;
+    };
+    let (a_ptr, a_len) = alloc_bytes(a);
+    let (b_ptr, b_len) = alloc_bytes(b);
+    ptr::write(a_out, a_ptr);
+    ptr::write(a_len_out, a_len);
+    ptr::write(b_out, b_ptr);
+    ptr::write(b_len_out, b_len);
+    1
 }
 
 /// Frees a buffer previously returned by alloc_bytes / encap/encaps etc.
@@ -78,10 +135,12 @@ fn un_len_prefix(x: &[u8]) -> Option<(&[u8], &[u8])> {
 /// Returns 1 if `bundle` looks like a valid public PQC bundle (kemLen + at least that many bytes).
 #[no_mangle]
 pub unsafe extern "C" fn pqc_bundle_is_valid(bundle: *const u8, bundle_len: usize) -> i32 {
-    if bundle.is_null() || bundle_len < 4 {
+    if bundle_len < 4 {
         return 0;
     }
-    let slice = slice::from_raw_parts(bundle, bundle_len);
+    let Some(slice) = slice_from_raw(bundle, bundle_len) else {
+        return 0;
+    };
     i32::from(un_len_prefix(slice).is_some())
 }
 
@@ -93,11 +152,12 @@ pub unsafe extern "C" fn pqc_bundle_inspect(
     kem_pub_len_out: *mut usize,
     dsa_pub_len_out: *mut usize,
 ) -> i32 {
-    if bundle.is_null() || bundle_len < 4 || kem_pub_len_out.is_null() || dsa_pub_len_out.is_null()
-    {
+    if bundle_len < 4 || kem_pub_len_out.is_null() || dsa_pub_len_out.is_null() {
         return 0;
     }
-    let s = slice::from_raw_parts(bundle, bundle_len);
+    let Some(s) = slice_from_raw(bundle, bundle_len) else {
+        return 0;
+    };
     match un_len_prefix(s) {
         Some((kem, dsa)) => {
             ptr::write(kem_pub_len_out, kem.len());
@@ -120,17 +180,7 @@ pub unsafe extern "C" fn pqc_kem_keygen(
     priv_out: *mut *mut u8,
     priv_len_out: *mut usize,
 ) -> i32 {
-    if pub_out.is_null() || pub_len_out.is_null() || priv_out.is_null() || priv_len_out.is_null() {
-        return 0;
-    }
-    let (pub_der, priv_der) = crate::mlkem_keygen_der();
-    let (pub_ptr, pub_len) = alloc_bytes(pub_der);
-    let (priv_ptr, priv_len) = alloc_bytes(priv_der);
-    ptr::write(pub_out, pub_ptr);
-    ptr::write(pub_len_out, pub_len);
-    ptr::write(priv_out, priv_ptr);
-    ptr::write(priv_len_out, priv_len);
-    1
+    write_pair_out(pub_out, pub_len_out, priv_out, priv_len_out, || Some(crate::mlkem_keygen_der()))
 }
 
 // ---------------------------------------------------------------------------
@@ -145,17 +195,7 @@ pub unsafe extern "C" fn pqc_dsa_keygen(
     priv_out: *mut *mut u8,
     priv_len_out: *mut usize,
 ) -> i32 {
-    if pub_out.is_null() || pub_len_out.is_null() || priv_out.is_null() || priv_len_out.is_null() {
-        return 0;
-    }
-    let (pub_der, priv_der) = crate::mldsa_keygen_der();
-    let (pub_ptr, pub_len) = alloc_bytes(pub_der);
-    let (priv_ptr, priv_len) = alloc_bytes(priv_der);
-    ptr::write(pub_out, pub_ptr);
-    ptr::write(pub_len_out, pub_len);
-    ptr::write(priv_out, priv_ptr);
-    ptr::write(priv_len_out, priv_len);
-    1
+    write_pair_out(pub_out, pub_len_out, priv_out, priv_len_out, || Some(crate::mldsa_keygen_der()))
 }
 
 // ---------------------------------------------------------------------------
@@ -172,24 +212,11 @@ pub unsafe extern "C" fn pqc_identity_keygen(
     priv_bundle_out: *mut *mut u8,
     priv_bundle_len_out: *mut usize,
 ) -> i32 {
-    if pub_bundle_out.is_null()
-        || pub_bundle_len_out.is_null()
-        || priv_bundle_out.is_null()
-        || priv_bundle_len_out.is_null()
-    {
-        return 0;
-    }
-    let (kem_pub, kem_priv) = crate::mlkem_keygen_der();
-    let (dsa_pub, dsa_priv) = crate::mldsa_keygen_der();
-    let pub_b = len_prefix(&kem_pub, &dsa_pub);
-    let priv_b = len_prefix(&kem_priv, &dsa_priv);
-    let (pub_ptr, pub_len) = alloc_bytes(pub_b);
-    let (priv_ptr, priv_len) = alloc_bytes(priv_b);
-    ptr::write(pub_bundle_out, pub_ptr);
-    ptr::write(pub_bundle_len_out, pub_len);
-    ptr::write(priv_bundle_out, priv_ptr);
-    ptr::write(priv_bundle_len_out, priv_len);
-    1
+    write_pair_out(pub_bundle_out, pub_bundle_len_out, priv_bundle_out, priv_bundle_len_out, || {
+        let (kem_pub, kem_priv) = crate::mlkem_keygen_der();
+        let (dsa_pub, dsa_priv) = crate::mldsa_keygen_der();
+        Some((len_prefix(&kem_pub, &dsa_pub), len_prefix(&kem_priv, &dsa_priv)))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -207,25 +234,11 @@ pub unsafe extern "C" fn pqc_link_keygen(
     pub_bundle_out: *mut *mut u8,
     pub_bundle_len_out: *mut usize,
 ) -> i32 {
-    if seed_out.is_null()
-        || seed_len_out.is_null()
-        || pub_bundle_out.is_null()
-        || pub_bundle_len_out.is_null()
-    {
-        return 0;
-    }
-    let seed = crate::mlkem_link_seed_new();
-    let (kem_pub, _) = match crate::mlkem_link_keygen_from_seed(&seed) {
-        Some(p) => p,
-        None => return 0,
-    };
-    let (seed_ptr, seed_len) = alloc_bytes(seed.to_vec());
-    let (bundle_ptr, bundle_len) = alloc_bytes(len_prefix(&kem_pub, &[]));
-    ptr::write(seed_out, seed_ptr);
-    ptr::write(seed_len_out, seed_len);
-    ptr::write(pub_bundle_out, bundle_ptr);
-    ptr::write(pub_bundle_len_out, bundle_len);
-    1
+    write_pair_out(seed_out, seed_len_out, pub_bundle_out, pub_bundle_len_out, || {
+        let seed = crate::mlkem_link_seed_new();
+        let (kem_pub, _) = crate::mlkem_link_keygen_from_seed(&seed)?;
+        Some((seed.to_vec(), len_prefix(&kem_pub, &[])))
+    })
 }
 
 /// Re-derives the ML-KEM-only public bundle from a stored link seed.
@@ -236,18 +249,13 @@ pub unsafe extern "C" fn pqc_link_pub_from_seed(
     pub_bundle_out: *mut *mut u8,
     pub_bundle_len_out: *mut usize,
 ) -> i32 {
-    if seed.is_null() || pub_bundle_out.is_null() || pub_bundle_len_out.is_null() {
+    let Some(s) = slice_from_raw(seed, seed_len) else {
         return 0;
-    }
-    let s = slice::from_raw_parts(seed, seed_len);
-    let (kem_pub, _) = match crate::mlkem_link_keygen_from_seed(s) {
-        Some(p) => p,
-        None => return 0,
     };
-    let (bundle_ptr, bundle_len) = alloc_bytes(len_prefix(&kem_pub, &[]));
-    ptr::write(pub_bundle_out, bundle_ptr);
-    ptr::write(pub_bundle_len_out, bundle_len);
-    1
+    write_out(pub_bundle_out, pub_bundle_len_out, || {
+        let (kem_pub, _) = crate::mlkem_link_keygen_from_seed(s)?;
+        Some(len_prefix(&kem_pub, &[]))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -264,16 +272,12 @@ pub unsafe extern "C" fn pqc_bundle_build(
     out: *mut *mut u8,
     out_len: *mut usize,
 ) -> i32 {
-    if kem_pub.is_null() || dsa_pub.is_null() || out.is_null() || out_len.is_null() {
+    let (Some(kem), Some(dsa)) =
+        (slice_from_raw(kem_pub, kem_pub_len), slice_from_raw(dsa_pub, dsa_pub_len))
+    else {
         return 0;
-    }
-    let kem = slice::from_raw_parts(kem_pub, kem_pub_len);
-    let dsa = slice::from_raw_parts(dsa_pub, dsa_pub_len);
-    let b = len_prefix(kem, dsa);
-    let (ptr, len) = alloc_bytes(b);
-    ptr::write(out, ptr);
-    ptr::write(out_len, len);
-    1
+    };
+    write_out(out, out_len, || Some(len_prefix(kem, dsa)))
 }
 
 /// Splits a public bundle into KEM and DSA components (caller frees each via pqc_free).
@@ -286,26 +290,13 @@ pub unsafe extern "C" fn pqc_bundle_split(
     dsa_pub_out: *mut *mut u8,
     dsa_pub_len_out: *mut usize,
 ) -> i32 {
-    if bundle.is_null()
-        || kem_pub_out.is_null()
-        || kem_pub_len_out.is_null()
-        || dsa_pub_out.is_null()
-        || dsa_pub_len_out.is_null()
-    {
+    let Some(s) = slice_from_raw(bundle, bundle_len) else {
         return 0;
-    }
-    let s = slice::from_raw_parts(bundle, bundle_len);
-    let (kem, dsa) = match un_len_prefix(s) {
-        Some(p) => p,
-        None => return 0,
     };
-    let (k_ptr, k_len) = alloc_bytes(kem.to_vec());
-    let (d_ptr, d_len) = alloc_bytes(dsa.to_vec());
-    ptr::write(kem_pub_out, k_ptr);
-    ptr::write(kem_pub_len_out, k_len);
-    ptr::write(dsa_pub_out, d_ptr);
-    ptr::write(dsa_pub_len_out, d_len);
-    1
+    write_pair_out(kem_pub_out, kem_pub_len_out, dsa_pub_out, dsa_pub_len_out, || {
+        let (kem, dsa) = un_len_prefix(s)?;
+        Some((kem.to_vec(), dsa.to_vec()))
+    })
 }
 
 // ---------------------------------------------------------------------------
@@ -322,26 +313,10 @@ pub unsafe extern "C" fn pqc_kem_encaps(
     ss_out: *mut *mut u8,
     ss_len_out: *mut usize,
 ) -> i32 {
-    if kem_pub.is_null()
-        || ct_out.is_null()
-        || ct_len_out.is_null()
-        || ss_out.is_null()
-        || ss_len_out.is_null()
-    {
+    let Some(pub_slice) = slice_from_raw(kem_pub, kem_pub_len) else {
         return 0;
-    }
-    let pub_slice = slice::from_raw_parts(kem_pub, kem_pub_len);
-    let (ct, ss) = match crate::mlkem_encaps_der(pub_slice) {
-        Some(p) => p,
-        None => return 0,
     };
-    let (ct_ptr, ct_len) = alloc_bytes(ct);
-    let (ss_ptr, ss_len) = alloc_bytes(ss);
-    ptr::write(ct_out, ct_ptr);
-    ptr::write(ct_len_out, ct_len);
-    ptr::write(ss_out, ss_ptr);
-    ptr::write(ss_len_out, ss_len);
-    1
+    write_pair_out(ct_out, ct_len_out, ss_out, ss_len_out, || crate::mlkem_encaps_der(pub_slice))
 }
 
 /// Decapsulates with a KEM private DER + ciphertext -> sharedSecret(32).
@@ -354,19 +329,12 @@ pub unsafe extern "C" fn pqc_kem_decaps(
     ss_out: *mut *mut u8,
     ss_len_out: *mut usize,
 ) -> i32 {
-    if kem_priv.is_null() || ct.is_null() || ss_out.is_null() || ss_len_out.is_null() {
+    let (Some(priv_slice), Some(ct_slice)) =
+        (slice_from_raw(kem_priv, kem_priv_len), slice_from_raw(ct, ct_len))
+    else {
         return 0;
-    }
-    let priv_slice = slice::from_raw_parts(kem_priv, kem_priv_len);
-    let ct_slice = slice::from_raw_parts(ct, ct_len);
-    let ss = match crate::mlkem_decaps_der(priv_slice, ct_slice) {
-        Some(s) => s,
-        None => return 0,
     };
-    let (ss_ptr, len) = alloc_bytes(ss);
-    ptr::write(ss_out, ss_ptr);
-    ptr::write(ss_len_out, len);
-    1
+    write_out(ss_out, ss_len_out, || crate::mlkem_decaps_der(priv_slice, ct_slice))
 }
 
 // ---------------------------------------------------------------------------
@@ -396,19 +364,12 @@ pub unsafe extern "C" fn pqc_dsa_sign(
     sig_out: *mut *mut u8,
     sig_len_out: *mut usize,
 ) -> i32 {
-    if dsa_priv.is_null() || msg.is_null() || sig_out.is_null() || sig_len_out.is_null() {
+    let (Some(priv_slice), Some(msg_slice)) =
+        (slice_from_raw(dsa_priv, dsa_priv_len), slice_from_raw(msg, msg_len))
+    else {
         return 0;
-    }
-    let priv_slice = slice::from_raw_parts(dsa_priv, dsa_priv_len);
-    let msg_slice = slice::from_raw_parts(msg, msg_len);
-    let sig = match crate::mldsa_sign_der(priv_slice, msg_slice) {
-        Some(s) => s,
-        None => return 0,
     };
-    let (ptr, len) = alloc_bytes(sig);
-    ptr::write(sig_out, ptr);
-    ptr::write(sig_len_out, len);
-    1
+    write_out(sig_out, sig_len_out, || crate::mldsa_sign_der(priv_slice, msg_slice))
 }
 
 /// Verifies with DSA public DER. Returns 1 if valid, 0 if invalid, -1 on parse error.
@@ -421,12 +382,13 @@ pub unsafe extern "C" fn pqc_dsa_verify(
     sig: *const u8,
     sig_len: usize,
 ) -> i32 {
-    if dsa_pub.is_null() || msg.is_null() || sig.is_null() {
+    let (Some(pub_slice), Some(msg_slice), Some(sig_slice)) = (
+        slice_from_raw(dsa_pub, dsa_pub_len),
+        slice_from_raw(msg, msg_len),
+        slice_from_raw(sig, sig_len),
+    ) else {
         return -1;
-    }
-    let pub_slice = slice::from_raw_parts(dsa_pub, dsa_pub_len);
-    let msg_slice = slice::from_raw_parts(msg, msg_len);
-    let sig_slice = slice::from_raw_parts(sig, sig_len);
+    };
     match crate::mldsa_verify_checked(pub_slice, msg_slice, sig_slice) {
         Ok(true) => 1,
         Ok(false) => 0,
@@ -450,14 +412,17 @@ pub unsafe extern "C" fn pqc_security_code(
     out: *mut u8,
     out_len: usize,
 ) -> i32 {
-    if my_bundle.is_null() || their_bundle.is_null() || out.is_null() || out_len < 36 {
+    if out.is_null() || out_len < 36 {
         return 0;
     }
+    let (Some(a_slice), Some(b_slice)) =
+        (slice_from_raw(my_bundle, my_bundle_len), slice_from_raw(their_bundle, their_bundle_len))
+    else {
+        return 0;
+    };
     // compute SHA256 of each bundle, sort, 4000 iter.
     use sha2::{Digest, Sha256};
     const ITER: usize = 4000;
-    let a_slice = slice::from_raw_parts(my_bundle, my_bundle_len);
-    let b_slice = slice::from_raw_parts(their_bundle, their_bundle_len);
     let mut sha = Sha256::new();
     sha.update(a_slice);
     let ha = sha.finalize_reset();
