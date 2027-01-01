@@ -1,248 +1,110 @@
-# First-Party Server & API Privacy Reference
+# First-Party Server & API Privacy
 
-Exact accounting of what information our first-party servers (`maproj.org`, `maemail.org`, `brlyjgemzzwqb.org`, and Cloudflare R2 buckets) can associate with a user's IP address across every Modern App (`80` Android app APKs plus `:communicate-dev`, `:watch:wear`, and iOS `FindFamily`) and MAOS network infrastructure.
-
-Grounded directly in `Modern-Apps` (`3c0b7bac6`) and `location_share_server` (`9a4a8e9`). For third-party servers that apps contact directly, see `privacysecurity/supply-chain-risks.md`.
+What our own servers (`maproj.org`, `maemail.org`, `brlyjgemzzwqb.org`, and Cloudflare R2 hosts) receive alongside your IP address, and what they store, across Modern Apps and MAOS. For third-party servers apps contact directly, see `privacysecurity/supply-chain-risks.md`.
 
 ---
 
-## 1. What "You" Means: Your IP Address
+## 1. Overview
 
-Modern Apps have no user accounts, names, advertising IDs, analytics SDKs, or tracking cookies. When a request reaches our servers, **"you" means your source IP address** (plus network/TLS timing, payload size, and whatever URL path, query parameters, coordinates, package IDs, or opaque identifiers the request itself carries).
-
-Four architectural boundaries determine who sees what:
-
-1. **Cloudflare Edge vs. `maproj` Origin:**
-   - **Static R2 hosts** (`static.maproj.org`, `data.maproj.org`, `ota.maproj.org`, `education.maproj.org`) are served directly by Cloudflare's edge from R2 buckets. Requests **never reach the `maproj` origin server** (`location_share_server`). Cloudflare sees your IP address and requested static path/byte range at the edge; our origin server sees nothing.
-   - **Cloudflare-proxied API/relay hosts** (`api.maproj.org`, `maproj.org`, `git.maproj.org`, `cable.brlyjgemzzwqb.org`, `doh.maproj.org`, `rkp.maproj.org`, `wv.maproj.org`, and legacy `findfamily.cc` / `vayunmathur.com` aliases) terminate TLS at Cloudflare first and then connect to `location_share_server`'s in-process rustls TLS edge (`src/edge/mod.rs`). Port `443` on the `maproj` origin is locked strictly to Cloudflare CIDRs at both the kernel (`nftables`) and server layers, and `CF-Connecting-IP` (your IP) / `CF-IPCountry` (two-letter ISO country code, or `T1` for Tor / `XX` for unknown) are only honored from verified Cloudflare CIDRs.
-   - **Direct (non-Cloudflare) hosts:**
-     - `mail.maemail.org` (`:securemail`) terminates TLS on a separate public mail gateway (Caddy + Postfix) and forwards to `location_share_server` over a private WireGuard tunnel; it never transits Cloudflare.
-     - `dot.maproj.org:853` and `supl.maproj.org:7275` are DNS-only (Cloudflare cannot proxy raw TCP/TLS on those ports); your device connects directly to the origin host.
-2. **Aggregate-Only Metrics (`src/hits.rs`, `src/metrics.rs`):**
-   - `location_share_server` has no per-request HTTP access log and records **no IP addresses** in its statistics.
-   - Every HTTP request increments only aggregate hourly buckets keyed by `(method, matched route template)` (`endpoint_stats.json`, 24-hour rolling window — dynamic path segments like `/view/:id` collapse to the template and unmatched URLs collapse to `(unmatched)`), lifetime per-country counters keyed only by the 2-letter `CF-IPCountry` code (`country_stats.json`), and per-minute process CPU/RAM/request totals (`resource_series.json`, 24-hour rolling window).
-   - An in-memory-only `ActiveUsers` gauge (`src/metrics.rs`) tracks distinct FindFamily numeric IDs and SecureMail addresses seen per epoch-hour over a rolling 24-hour window; it is never written to disk and resets on restart.
-3. **Ephemeral In-Memory Rate-Limit Buckets:**
-   - Endpoints exposed to abuse (`cable`, `dearrow`, `food`, `mail` new-address claims, `play_dispenser`, `play_proxy` uncached downloads, `shop` merchant lookup, `web_read`, `wkd`, `weather` origin fallback, `attest`) key an in-memory `DashMap` by client IP (`CF-Connecting-IP` / `X-Forwarded-For` / peer IP) with a counter or timestamp deque. Buckets live strictly in RAM, expire on their window (60 s to 24 h), are pruned when bounded caps are hit, and vanish on process restart.
-4. **Android OS TLS & Domain Pinning (`build-logic/src/main/kotlin/NetworkSecurityConfigGen.kt`):**
-   - Every app generates an OS-enforced `res/xml/network_security_config.xml` at build time.
-   - First-party hosts use `TrustTier.FIRST_PARTY` (pinned solely to Let's Encrypt ISRG Root X1/X2 and Google Trust Services Root R1–R4); Stripe checkout apps pin `api.stripe.com` separately to `TrustTier.STRIPE` (DigiCert Global Root G2).
-   - Offline and LAN/VPN-only apps default to `blockAllPublicHttps()` (empty `<trust-anchors />`, `cleartextTrafficPermitted="false"`), so Android itself refuses any public HTTPS connection even if a bug attempted one.
+- **Identity:** Requests carry your IP address, timing, payload size, and the URL path, query parameters, or body sent by the app.
+- **Static R2 hosts:** `static.maproj.org`, `data.maproj.org`, `ota.maproj.org`, and `education.maproj.org` serve static files directly from Cloudflare R2. Cloudflare sees your IP address and requested file path or byte range.
+- **Dynamic API & relay hosts:** `api.maproj.org`, `maproj.org`, `git.maproj.org`, `cable.brlyjgemzzwqb.org`, `doh.maproj.org`, `rkp.maproj.org`, and `wv.maproj.org` sit behind Cloudflare (`findfamily.cc` and `vayunmathur.com` also alias these routes). `mail.maemail.org`, `dot.maproj.org:853`, and `supl.maproj.org:7275` accept direct connections.
+- **Aggregate metrics:** Our server records hourly route counts and latency histograms (`endpoint_stats.json`, 24-hour rolling window), lifetime per-country counts from the two-letter country code (`country_stats.json`), per-minute host CPU/RAM/request totals (`resource_series.json`, 24-hour rolling window), and an in-memory 24-hour count of active FindFamily numeric IDs and SecureMail addresses.
 
 ---
 
-## 2. Master Summary Table (Every First-Party Host & Service)
+## 2. Static Downloads (Cloudflare R2)
 
-| App / Service | First-Party Host(s) | What the server can associate with your IP | Stored / Retained on server? | Shielded from third parties? |
-| :--- | :--- | :--- | :--- | :--- |
-| **`recipes`** | `data.maproj.org` (R2) | Requested static manifest/archive paths (`/recipes/v1/*`) at Cloudflare edge only. | No (static R2; origin never sees request). | Yes — offline after download; no external hosts. |
-| **`translate`** | `data.maproj.org` (R2) | Requested translation model paths (`/models/madlad400/*`, `/models/nllb600/*`) at Cloudflare edge only. | No (static R2). | Yes — all translation runs on device. |
-| **`photos`** | `data.maproj.org` (R2) | Vector map tile/archive Range reads (via `:library:map`) when viewing the photo map. | No (static R2). | Yes — face recognition, CLIP search, and OCR run on device. |
-| **`taxi`** | `data.maproj.org` (R2) | Vector map tile/archive Range reads (via `:library:map`) only. | No (static R2). | First-party map tiles only; ride quotes/booking go directly to Uber/Lyft/Stripe/Braintree. |
-| **`networklocation`** | `data.maproj.org` (R2) | Offline geocoder DB and coarse regional Wi-Fi/cell beacon shard paths (`/geocoder/*`, `/wps/*`). | No (static R2). | Yes — all location lookup runs on device. |
-| **`updater`** (MAOS) | `ota.maproj.org` (R2) | Device codename + release channel (`/<device>-<channel>`) and OTA zip downloads every ~6 h. | No (static R2). | Yes — no Google OTA servers contacted. |
-| **`education`** | `education.maproj.org` (R2) | Requested static course video paths (`/*.mp4`) at Cloudflare edge only. | No (static R2). | Yes — self-hosted course media. |
-| **`watch`** | `static.maproj.org` (R2) | One-time bare-watch bootstrap fetch of `/fdroid-watch/repo` index and APKs. | No (static R2). | Yes — signed first-party watch repo only. |
-| **`calculator`** | `static.maproj.org` (R2) | Fetch of global USD exchange-rate table (`rates/v1/currency.json`) at Cloudflare edge only. No user currency or amounts sent. | No (static R2; origin never sees request). | Yes — `open.er-api.com` sees only our origin server. |
-| **`weather`** | `static.maproj.org` (R2), fallback `api.maproj.org` | Byte-range reads of `wx/v1/{latest.json,geo.wxp,run.wxp,hist/<day>.wxp}` (tile index reveals coarse weather tile region). Fallback `/wx/v1/{bundle,current}` (open ocean / legacy clients) sends exact `lat,lon`. | No (RAM-only 60 req/min/IP rate limiter on origin fallback). | Yes — Open-Meteo sees only our periodic export job. |
-| **`news`** | `static.maproj.org` (R2) | Fetch of shared global feed (`news/v2/news.bin` / `news/v1/news.json`). No queries or reading history sent to us. | No (static R2; no origin news route exists). | Feed aggregation is shielded; tapping an article fetches the publisher host directly on device. |
-| **`podcasts`** | `static.maproj.org` (R2) | Fetch of shared catalog, offline search index, and per-show static feed JSON (`podcasts/v1/feeds/{id}.json`, revealing subscribed catalog show IDs to Cloudflare edge). | No (static R2). | Catalog search is 100% offline; audio playback and private RSS feeds contact publisher hosts directly. |
-| **`youpipe`** | `static.maproj.org` (R2), `api.maproj.org` | 4-hex-prefix SHA-256 shards (`sb/v1/{segments,branding}/<4hex>.json` — 1-in-65,536 bucket, not exact video ID). Opt-in/fallback `/api/dearrow/thumbnail?videoID=&time=` sends exact YouTube video ID + timestamp to origin. | R2: no. Origin: rendered DeArrow JPEG cached on disk (`dearrow_cache/<videoID>/<ms>.jpg`, no IP); 30 req/min/IP RAM rate limit. | SponsorBlock/DeArrow shielded from `ajay.app` (except origin render fallback); video playback itself contacts YouTube directly. |
-| **`appstore`** | `static.maproj.org` (R2), `api.maproj.org` | R2: static repo indexes & APKs (`/fdroid*/repo`, `/watchfaces/repo`, `/proprietary/repo`, `/mirrors/{fdroid,izzy,accrescent}/repo`). Opt-in Play proxy (`/api/play/*`): search queries, viewed package IDs, installed Play package list (`/updates`, up to 200), requested download package IDs, proxied icon URLs. | R2: no. Origin: `/download` and `/updates` record package ID + aggregate count in `proprietary/demand.json` (60-day TTL, no IP) and cache verified APKs to R2; in-memory caches + RAM rate limiters. | **Yes** — shields your IP and device completely from Google Play, F-Droid, IzzyOnDroid, and Accrescent. |
-| **`findfamily`** (Android, iOS & `/view/:id`) | `api.maproj.org`, `data.maproj.org` (R2), `maproj.org` | Current Android, iOS, and `/view/:id` web share clients use `wss://api.maproj.org/api/ws` exclusively (only PQC HTTP `/api/pqc/*`, `/api/location/*_pqc`, `/api/uwb/*_pqc` + `/api/web_location` stay temporarily for older clients; classic HTTP relay is removed): random `u64` user IDs, public PQC key bundles, who sends ciphertext to whom (recipient `u64`), timing, ciphertext size, optional tracker beacon secrets/epoch IDs, powered-off EIDs, and `/view/:id` share link IDs. Contents are E2EE ciphertext. `maproj.org/ff/share#...`: fragment never sent. | Keys persisted in SQLite (`ff_pqc_keys.db`, `ff_keys.db`); offline ciphertext queued on disk (`queues/`, drained on receive or wiped every 23 h); tracker/PoF registrations & 7-day sighting reports in RAM only. | Yes — no Google/Apple location services contacted (map tiles from R2). |
-| **`passwords`** | `cable.brlyjgemzzwqb.org` | Cross-device FIDO2 passkey QR bridge (`/cable/new/:tunnel_id`, `/cable/connect/:routing_id/:tunnel_id`): phone & desktop IPs, random tunnel/routing IDs, session duration, encrypted Noise `KNpsk0` frame sizes/timing. Cannot read passkey payloads or relying-party domains. | **No disk storage.** 100% RAM-only (180 s pending TTL, 600 s max session, 30 tunnels / 10 min per-IP RAM rate limit). | Yes — replaces Google (`cable.ua5v.com`) / Apple (`cable.auth.com`) tunnel relays when using our domain. |
-| **`office`** & **`games:voxels`** | `api.maproj.org`, `maproj.org` | Random device UUIDs, public PQC keys, opaque channel IDs (`doc`, `world:<id>`, `inbox:<dev>`, `members:<id>`), encrypted action sizes/timing, ephemeral WS presence timing. Cannot read document or world contents. Share links (`maproj.org/{of,vx}/share#...`) keep IDs in URL fragment. | Keys (`*_keys.db`) and encrypted append-only logs (`*_log.db`) persisted in SQLite indefinitely; WS presence RAM-only. | Yes — no third-party sync or multiplayer servers. |
-| **`everysync`** | `api.maproj.org`, `maproj.org` | Designed as the same PQC E2EE relay on `api.maproj.org/personal/*` + `/personal/ws` (device UUID, vault channel IDs, encrypted envelopes). **Note:** `/personal/*` routes are not yet mounted in server `9a4a8e9` (currently 404). Share link `maproj.org/es/share#...` keeps IDs in fragment. | None while `/personal/*` is unmounted (404 falls into aggregate `(unmatched)` counter). | Yes — no third-party cloud sync. |
-| **`openassistant`** | `api.maproj.org`, `data.maproj.org` (R2) | R2: Gemma 4 model downloads (`/models/gemma4/*`). Origin (only when web search/read tools fire): search query strings (`/api/search`, `/api/search/news`) and target page URLs (`/api/search/read?url=`). All LLM chat/tool reasoning runs on device. | 30 min RAM search cache, 10 min RAM page-read LRU, 30 req/10 min/IP RAM rate limit on `/read`. **Log note:** failed upstream searches emit `warn!` with `q=...` (no IP). | **Yes** — DuckDuckGo/Brave and target websites see only our origin IP, never your device IP. |
-| **`web`** | `api.maproj.org` (only when Modern Apps search is active) | Search query string (`GET /api/search?q=...`) when using Modern Apps search. Normal browsing goes directly to websites. | Same 30 min RAM search cache (no IP stored). | Shields search queries from upstream search provider when enabled; visited websites see your IP directly. |
-| **`fooddelivery`** | `api.maproj.org`, `data.maproj.org` (R2) | `/food/v1/*`: restaurant search filters & lat/lng or location string, viewed establishment/dish IDs, cart items & kitchen notes (`/checkout-sessions`), order `sessionId` polls, proxied image URLs. R2: delivery map tiles. Payment/address checkout opens externally in browser (`continueUrl`). | **No disk storage.** Short RAM caches (30 s–15 min) + 32 MiB image LRU + per-IP RAM rate limiters. | **Yes** for browse/cart/status — Bites (`mcp.withbites.com`) and restaurant image hosts see only our origin IP. Final checkout in external browser contacts the checkout host directly. |
-| **`shop`** | `api.maproj.org` | `/shop/v1/*`: product search queries, country, viewed merchant domain & product/SKU IDs, checkout cart creation/updates, proxied product image URLs, opaque order-tracking tokens (`/orders/status`). | Merchant directory + PII-free order tracking projections persisted in `shop_orders.json` (buyer name/address stripped on receipt; 120-day link TTL / 60-day post-delivery TTL); short RAM/disk caches + RAM rate limit. | **Yes** for catalog/search/images/tracking — Shopify Global Catalog and UCP merchants see only our origin IP. Embedded Checkout WebView (`continue_url`) contacts the merchant directly. |
-| **`securemail`** | `mail.maemail.org` (mail gateway), `api.maproj.org` | `mail.maemail.org` (no Cloudflare): `@maemail.org` address(es), public PGP key, sender/recipient email addresses, message size/timing, PGP/MIME ciphertext (or plaintext if user opts out of encryption / receives unencrypted external mail). `api.maproj.org/api/mail/wkd`: queried external recipient email or PGP fingerprint. | `mail_keys.json` (addresses → public keys), `mail_queue.json` (undelivered mail until drained on `SUB`), `mail_outbox.json` (outbound SMTP retry queue until delivered); 10 claims/24 h/IP RAM limiter; 15 min SHA-256-keyed RAM cache on `/wkd` (never logged). | **Yes** for `/api/mail/wkd` (external WKD hosts and `keys.openpgp.org` never see your IP). External SMTP peers see `mail.maemail.org`, not your IP. |
-| **`wallet`** | `api.maproj.org` | Opt-in boarding-pass refresh sends `GET /api/travel/flight-status?carrier=&flight=&date=&origin=&destination=`. **Note:** route is not yet mounted in server `9a4a8e9` (returns 404), though parameters still reach Cloudflare + origin if tapped. | None (unmounted 404; passes, cards, and Identity docs never leave the device). | Intended to shield flight lookups from airline/status APIs once mounted. |
-| **`globalesim`** | `static.maproj.org` (R2), `api.maproj.org` | R2: static rate card (`rates/v1/esim.json`). Origin (`/esim/v1/*`): anonymous client-minted UUIDv4 (`SIM ID`), top-up amounts, enable/disable/transfer actions, ICCID/LPA activation code. Card entry goes directly from device to `api.stripe.com`. | `esim_accounts.json` persists UUIDv4 → ICCID, LPA code, credit ledger, pending crypto invoice (no name/email/IP). | **Yes** — upstream eSIM carrier reseller receives only a server-side hash reference, never your IP or raw account ID. Stripe / NOWPayments see your IP during checkout. |
-| **`travel`** | `api.maproj.org` | `/api/travel/*` & `/api/stays/*`: flight/hotel search routes, dates, passenger counts; on booking: passenger/guest names, DOB, email, phone, loyalty numbers, booking reference. Card PAN/CVC goes directly to `api.stripe.com`. | `travel_trips.json` persists booked trips (including guest names, email, phone, booking ref); unbooked drafts purged after 24 h. 5–75 min RAM search/offer caches. | **Yes** for search (upstream travel booking provider sees our origin IP). Booked traveler PII must be forwarded to the booking provider/airline/hotel; Stripe sees your IP during card checkout. |
-| **`uniflix`** | `static.maproj.org` (R2), `api.maproj.org` | R2: static page-1 TMDB catalog (`tmdb/v1/*`). Origin (`/api/tmdb/*`): title searches, viewed movie/TV/season IDs, proxied poster/still paths. | Shared TMDB responses cached in RAM + disk (`tmdb_cache/`, no IP). | **Yes** — `api.themoviedb.org` and `image.tmdb.org` never see your IP. User-installed JS plugins contact their own hosts directly. |
-| **`rageshake`** (manual browser upload) | `git.maproj.org` | **Apps never upload (`NO INTERNET`).** Only if you manually upload a saved `rageshake.zip` at `git.maproj.org/rageshake`: zip bytes (app logs, device/OS info, optional screenshot/attachments, user description, optional reporter handle). | Stored verbatim on disk under `rageshakes/<id>.zip` + `index.json` (newest 200 kept; plaintext zip accessible to authenticated `admin.maproj.org` operators). | N/A — user-initiated upload to our operator server only. |
-| **MAOS Network Infra** | `dot.maproj.org:853`, `doh.maproj.org`, `supl.maproj.org:7275`, `rkp.maproj.org`, `wv.maproj.org`, `maproj.org`, `api.maproj.org`, `static.maproj.org` | `dot`/`doh`: queried DNS names; `supl`: A-GPS cell/network assistance payload; `rkp`/`wv`: hardware attestation / Widevine provisioning CSRs; `/generate_204`: bare connectivity/time ping; `/attest/v1/*` (manual one-time): hardware attestation cert chain; R2: PSDS & CT logs. | `doh`: ≤300 s RAM DNS cache. `attest`: ≤6 h RAM result, no IMEI/serial/IP. **`dot` & `supl`:** no payloads stored, **but container `warn!` logs record client `peer` IP:port, byte counts, and duration.** `rkp`/`wv`: zero storage, strip all IP headers. | **Yes** — shields your IP from Cloudflare `1.1.1.1` (for DoT/DoH origin leg), `supl.google.com`, `remoteprovisioning.googleapis.com`, and `www.googleapis.com` Widevine. |
-
----
-
-## 3. Detailed Breakdown by Category
-
-### A. Static R2 Datasets & Mirrors (`static.maproj.org`, `data.maproj.org`, `ota.maproj.org`, `education.maproj.org`)
-
-Every request in this category goes directly to Cloudflare R2 edge caches and **never hits `location_share_server`**. Because R2 serves pre-built static files, **no user search queries, identifiers, or POST bodies are sent**. The only metadata visible at Cloudflare's edge is your IP address, timestamp, and the requested static object path (plus HTTP `Range` offsets where used).
-
-- **`recipes` (`data.maproj.org/recipes/v1/*`):** Downloads `manifest.json` and compressed offline recipe archive chunks. All search, filtering, and personal recipe edits happen locally on device.
-- **`translate` (`data.maproj.org/models/madlad400/*`, `/models/nllb600/*`):** Downloads pinned on-device translation model weights. Translation input text never leaves the device.
-- **`photos` & `taxi` (`data.maproj.org` via `:library:map`):** Fetch vector map archives/tiles, fonts, and sprites from `data.maproj.org` (`v4.pmtiles`, `basemaps-assets/*`, `planet5.mamaps`). In `:photos`, face recognition, semantic search, OCR, and the Secure Folder are 100% on-device; `:taxi` separately calls third-party ride APIs (see `privacysecurity/supply-chain-risks.md`).
-- **`networklocation` (`data.maproj.org/geocoder/*`, `/wps/*`):** Downloads offline reverse-geocoder databases and coarse regional Wi-Fi/cell beacon shards. Your actual GPS coordinates, observed Wi-Fi BSSIDs, and cell IDs never leave the device; Cloudflare only sees which regional shard files you downloaded.
-- **`updater` (`ota.maproj.org/<device>-<channel>`):** Checks roughly every 6 hours for MAOS system updates by device codename and channel (e.g. `<codename>-stable`) and downloads OTA zips. No unique device ID, IMEI, or serial is sent.
-- **`education` (`education.maproj.org/*.mp4`):** Streams static self-hosted course video files.
-- **`watch` (`static.maproj.org/fdroid-watch/repo/*`):** Used only during one-time bare-watch setup (`BootstrapRunner`) to download and verify `:watch:wear` and the watch App Store APK before pushing them over local Wi-Fi ADB.
-- **`calculator` (`static.maproj.org/rates/v1/currency.json`):** Fetches one shared global USD exchange-rate JSON republished hourly from `open.er-api.com` directly from static R2 (no origin fallback). Your selected currencies and amounts are computed strictly on device.
-- **`weather` (`static.maproj.org/wx/v1/*`, origin fallback `api.maproj.org/wx/v1/{bundle,current}`):**
-  - Normal operation reads `latest.json` and uses HTTP `Range` requests on `geo.wxp`, `run.wxp`, and `hist/<day>.wxp`, assembling the forecast on device. Cloudflare edge sees only the byte range requested (corresponding to a coarse weather grid tile, not your exact street coordinates).
-  - Fallback to `api.maproj.org/wx/v1/bundle` or `/wx/v1/current` (used only for open-ocean points outside land tiles or legacy app versions) sends exact `lat,lon` coordinates to the origin; origin keeps only an ephemeral 60 req/min/IP rate-limit bucket in RAM.
-- **`news` (`static.maproj.org/news/v2/news.bin`, fallback `news/v1/news.json`):** There is **no news endpoint on the origin server**. A background job aggregates RSS/sitemap feeds every 12 minutes and publishes one identical feed file to R2. Note: opening an article's full text fetches the publisher's website directly from your device.
-- **`podcasts` (`static.maproj.org/podcasts/v1/*`):** Fetches shared `catalog.json`, `categories.json`, `latest.json`, and `search-manifest.json` + offline search index shards — so **podcast search queries never leave your device**. Refreshing a catalog show fetches `feeds/{id}.json` (revealing that show's catalog ID to Cloudflare edge). Episode audio downloads and user-added private RSS feeds go directly to publisher hosts.
-- **`youpipe` (`static.maproj.org/sb/v1/*`, origin `api.maproj.org/api/dearrow/thumbnail`):**
-  - SponsorBlock segments and DeArrow title/thumbnail metadata are pre-sharded into 65,536 files by the first **4 hex digits of `SHA-256(videoID)`** (`sb/v1/segments/<4hex>.json` and `sb/v1/branding/<4hex>.json`). Each shard holds ~70 videos; Cloudflare edge learns only the 1-in-65,536 hash prefix, not which specific video you are watching.
-  - When a DeArrow custom-timestamp thumbnail must be rendered on demand, the app calls `GET api.maproj.org/api/dearrow/thumbnail?videoID=<id>&time=<sec>`, which **does** reveal that exact YouTube video ID and timestamp to our origin (cached to disk at `dearrow_cache/<videoID>/<ms>.jpg` with no IP; 30 req/min/IP RAM rate limit). Legacy origin routes `/api/skipSegments` and `/api/branding` remain up for older clients and read the local `sponsorblock.db` mirror without contacting `ajay.app`. Note: actual YouTube video playback contacts YouTube directly.
-- **`appstore` (Static Repos on `static.maproj.org`):**
-  - All F-Droid-format repositories — Modern Apps (`fdroid/repo`, `fdroid-watch/repo`, `fdroid-spatial/repo`, `fdroid-tv/repo`, `watchfaces/repo`), pre-filtered third-party mirrors (`mirrors/fdroid/repo`, `mirrors/izzy/repo`, `mirrors/accrescent/repo`), and the verified proprietary mirror (`proprietary/repo`) — are served as static R2 files.
-  - Browsing and searching any static repo happens locally against the downloaded index; Cloudflare edge sees only which repo index and APK filenames your IP downloads. (Legacy origin URLs `maproj.org/{fdroid,proprietary}/repo/*` remain active with `Deprecation` headers for external F-Droid clients.)
-
----
-
-### B. End-to-End Encrypted & Blind Relays
-
-In this category, our server **cannot read message, location, passkey, document, vault, or world contents** — everything is encrypted client-side with ML-KEM-768 / ML-DSA-65 + AES-256-GCM or Noise `KNpsk0`. However, the server **does** see **transport and routing metadata** associated with your IP: which opaque IDs or channels you subscribe to, which peer IDs you publish to, when connections are open, and the timing and byte size of ciphertext frames.
-
-- **`findfamily` — Android, iOS & `/view/:id` Web Share (`wss://api.maproj.org/api/ws`, `data.maproj.org`, `maproj.org`):**
-  - **Live binary WebSocket relay (`wss://api.maproj.org/api/ws`):** All current FindFamily clients — Android, iOS, and `/view/:id` browser share pages — use `wss://api.maproj.org/api/ws` exclusively. The dead classic HTTP relay is removed completely; only the PQC HTTP endpoints (`/api/pqc/*`, `/api/location/*_pqc`, `/api/uwb/*_pqc`) and `/api/web_location` remain mounted temporarily for backward compatibility with older client builds. Clients identify by random 64-bit numeric `userid` (no phone number or email). On `SUB` / `SUB_RELIABLE` (or legacy `/api/pqc/register`), the server persists `userid → public PQC bundle` in SQLite (`ff_pqc_keys.db`; legacy classic keys remain read-only in `ff_keys.db`). On `PUB` (or legacy `publish_pqc`), the server sees your IP sending a ciphertext of `N` bytes to `recipientUserID` (and whether the `UWB` flag bit is set). If the recipient is online, it is fanned out live in RAM; if offline, the raw ciphertext is appended to a per-recipient disk queue (`queues/<queue>/<shard>/<id>`) and **deleted immediately when drained on receive**, with a server-wide wipe of all transient queues every **23 hours** (`main.rs`).
-  - **Crowd-finding trackers & powered-off finding (`WS` opcodes `0x06`–`0x0C`):** Tracker registrations store `(tracker_id → ML-KEM public bundle + beacon secret)` in RAM (`ff_trackers`), allowing the server to map 15-minute rotating `epochId`s to a tracker's public bundle for `RESOLVE` (documented linkability trade-off in `handlers/findfamily.rs`). Sighting ciphertexts (`ff_reports`) stay in RAM with a **7-day TTL** (max 256/epoch). Powered-off EID batches (`ff_pof_eids`, up to 256 20-byte EIDs + optional recovery public bundle) stay in RAM only and vanish on server restart.
-  - **Web share links (`/view/:id` over `wss://api.maproj.org/api/ws`):** Opening a temporary share link reveals the share's Base26/decimal ID and viewer IP to the server; the page connects over `wss://api.maproj.org/api/ws` (with `/api/web_location` kept temporarily only for legacy clients) and decrypts the latest encrypted location in the browser using the key in the URL fragment (`#...`), which browsers never transmit.
-  - **Invite bounce (`maproj.org/ff/share#...`):** Static HTML page that redirects to `findfamily://`; invite IDs ride strictly in the URL fragment and never reach the server.
-  - **Map tiles:** Loaded statically from `data.maproj.org` (R2).
-- **`passwords` (`wss://cable.brlyjgemzzwqb.org/cable/new/:tunnel_id`, `/cable/connect/:routing_id/:tunnel_id`):**
-  - Self-hosted FIDO CTAP 2.2 caBLE v2 blind WebSocket bridge (also mounted on `api.maproj.org` / `findfamily.cc`) for cross-device passkey QR authentication.
-  - The server sees the phone's IP opening `/cable/new/:tunnel_id`, issues a random 6-hex-char `X-caBLE-Routing-ID`, sees the desktop browser's IP claiming `/cable/connect/:routing_id/:tunnel_id`, and relays Noise `KNpsk0`-encrypted binary frames verbatim. It cannot read passkey credentials, user handles, or website origins.
-  - **Zero disk storage:** Pending tunnels live in RAM for at most **180 s** (evicted immediately on claim or phone disconnect), active bridged sessions cap at **600 s** (256 KiB max frame), and per-IP creation rate limits (30 tunnels / 10 min) live strictly in RAM.
-- **`office` & `games:voxels` (`api.maproj.org/{office,voxels}/{register,getkey,append,pull}` & `wss://api.maproj.org/{office,voxels}/ws`):**
-  - Zero-knowledge E2EE collaboration and multiplayer relays. The server sees your IP registering/looking up random device IDs (`office_keys.db`, `voxels_keys.db`) and appending/pulling opaque encrypted action blobs on opaque channels (`doc` IDs, `world:<id>`, `inbox:<dev>`, `members:<id>`) persisted indefinitely in SQLite (`office_log.db`, `voxels_log.db`).
-  - Live WebSocket `presence` (cursor/player transform) frames are broadcast in RAM only and never written to disk.
-  - Share bounce pages (`maproj.org/of/share#...`, `maproj.org/vx/share#...`) keep document/world and owner IDs strictly in the URL fragment.
-- **`everysync` (`api.maproj.org/personal/*`, `wss://api.maproj.org/personal/ws`, `maproj.org/es/share#...`):**
-  - Client implements the exact same PQC + AES-256-GCM zero-knowledge vault relay (`contacts:<vaultId>`, `calendar:<vaultId>`, `passwords:<id>`, `notes:<id>`, `inbox:<device>`, `members:<vaultId>`, `keys:<vaultId>`, `owner:<vaultId>`, `title:<vaultId>`).
-  - **Current server state (`9a4a8e9`):** `/personal/*` routes are not yet mounted in `location_share_server/src/main.rs`, so requests currently receive `404` and collapse into the aggregate `(unmatched)` metric bucket with nothing stored. Share links (`maproj.org/es/share#...`) keep vault/owner IDs in the URL fragment.
-
----
-
-### C. First-Party Privacy Proxies (`api.maproj.org`, `mail.maemail.org`, `git.maproj.org`)
-
-These endpoints exist specifically to **shield your IP address and device from third-party services** (or to provide commerce/mail functionality without third-party trackers). Because our origin performs the upstream request on your behalf, **our origin server necessarily sees the plaintext request parameters in memory while handling the request** — even though it does not log them per IP.
-
-- **`appstore` — Opt-in Google Play Proxy (`api.maproj.org/api/play/*`):**
-  - *Only active when the user enables the Play Store source.* Zero requests go from the phone to Google.
-  - **What origin sees with your IP:** `GET /api/play/charts` (generic top charts), `GET /api/play/search?q=` (search query), `GET /api/play/details/:package` (viewed package ID), `POST /api/play/updates` (batch of up to 200 installed Play package IDs), `POST /api/play/download/:package` (requested free package ID + optional ABI/locale), `GET /api/play/img?u=` (base64url Google Play artwork URL), and legacy `POST /api/play/auth` (anonymous token dispenser).
-  - **What touches disk:** `/download/:package` and `/updates` touch `./proprietary/demand.json` with `(package_id → last_requested_at, aggregate request_count)` — **no IP address** — so popular apps stay auto-mirrored in `static.maproj.org/proprietary/repo` for **60 days** (`PROPRIETARY_DEMAND_TTL_DAYS`). Verified free APKs are uploaded to R2.
-  - **RAM state:** Memory caches (20 min search, 2 h details, 6 h charts/updates, 32 MiB image LRU) and per-IP RAM rate limiters (15 uncached downloads/hour; 12 `/auth` dispenses/10 min).
-  - **Shielded from Google:** Google Play sees only our server's IP and shared burner pool (or temporary passthrough when the pool is empty).
-- **`maps` — Live Traffic & Transit Proxies (`api.maproj.org/maps/traffic`, `/api/transit/stoptimes`, `static.maproj.org/traffic/v1/*`, `data.maproj.org`):**
-  - Map data, geocoding, place search, and routing run **100% offline** against `data.maproj.org` archives (`planet5.mamaps`, `v4.pmtiles`, `v5-overlay.pmtiles`).
-  - **Live traffic:** The app first attempts static 1°×1° tiles on `static.maproj.org/traffic/v1/<lat>_<lon>.bin` (R2); on miss/stale, it calls `GET api.maproj.org/maps/traffic?min_lat=&min_lon=&max_lat=&max_lon=`, revealing your viewport bounding box to our origin (matched against HERE flow cached under `traffic_cache/` without IP). HERE sees only our server's IP.
-  - **Live transit departures:** `GET api.maproj.org/api/transit/stoptimes?stopId=&n=` reveals the requested transit stop ID to our origin (20 s RAM-only cache). Transitous (`api.transitous.org`) sees only our server's IP.
-- **`openassistant` & `web` (`api.maproj.org/api/search`, `/api/search/news`, `/api/search/read`, `data.maproj.org/models/gemma4/*`):**
-  - In `:openassistant`, all chat prompts, audio/vision inference, and local tool calls run **on-device** on Gemma 4 weights downloaded statically from `data.maproj.org/models/gemma4/*`.
-  - Only when web search or page reading is invoked does the device send `q=` (+ `type`, `safe_search`, `page`, `region`) to `GET /api/search` or `/api/search/news`, or `url=` to `GET /api/search/read` (also called by `:web` when Modern Apps search is selected).
-  - **Caching, rate limits & logging:** 30 min RAM search cache (max 5,000 entries); 10 min RAM page-read LRU (max 512 entries) + 30 req/10 min/IP RAM rate limit on `/api/search/read`. **Honest logging caveat:** `handlers/search.rs:1153` emits a `warn!` log containing `q={query:?}` (without client IP) if an upstream search fetch fails.
-  - **Shielded from third parties:** DuckDuckGo / Brave Search and read target websites see only our origin IP and rotated/generic server User-Agent.
-- **`fooddelivery` (`api.maproj.org/food/v1/*`, `data.maproj.org`):**
-  - Locked at the OS level to `api.maproj.org` and `data.maproj.org` only.
-  - **What origin sees with your IP:** `POST /food/v1/search` (cuisine/query/dietary filters + search address string or `lat`/`lng`), `GET /food/v1/establishments/:id` and `/dishes/:dishId/modifiers` (browsed restaurants/items), `POST /food/v1/checkout-sessions` (cart items, modifiers, kitchen notes, fulfillment mode — never cached), `GET /food/v1/orders/:sessionId/status` (order polling), and `GET /food/v1/image?u=` (proxied image URLs).
-  - **Storage:** Zero disk storage on our server — short RAM caches only (30 s order status, 10 min search, 15 min menu/modifiers, 32 MiB image LRU) plus per-IP RAM rate limits (60 reads / 30 checkouts / 180 images per minute).
-  - **Shielded vs. direct:** Bites (`mcp.withbites.com`) and restaurant image hosts never see your IP during browsing, cart building, or status polling. Completing payment and entering your delivery address happens when the app opens `continueUrl` in an external browser/Custom Tab, which connects directly to the checkout provider.
-- **`shop` (`api.maproj.org/shop/v1/*`):**
-  - **What origin sees with your IP:** `GET /shop/v1/search` (query, country, optional merchant domain), `GET /shop/v1/product` (merchant + product/SKU ID), `GET /shop/v1/merchant?host=` (merchant domain lookup), `GET/POST/PUT /shop/v1/checkout-sessions` (cart line items/merchant), `GET /shop/v1/image?url=` (product image URL), and `POST /shop/v1/orders/status` (opaque tracking tokens).
-  - **Storage:** Merchant directory and **PII-free order tracking projections** are persisted in `shop_orders.json` (merchant host, `checkout_id`, opaque tracking token, order status, shipment tracking numbers/carriers, totals; buyer name, email, and shipping address are **stripped on webhook receipt**; links expire after 120 days, or 60 days after `delivered`/`canceled`). Short RAM/disk caches for catalog/images + per-IP RAM rate limits.
-  - **Shielded vs. direct:** Shopify Global Catalog and UCP merchants never see your IP for search, browsing, images, or order tracking. Checking out inside the UCP Embedded Checkout WebView loads the merchant's `continue_url` directly from your device.
-- **`securemail` (`wss://mail.maemail.org/mail/ws`, `https://mail.maemail.org/.well-known/openpgpkey/*`, `api.maproj.org/api/mail/wkd`):**
-  - **Mail relay (`mail.maemail.org`, separate mail gateway over WireGuard — no Cloudflare):** Authenticates by OpenPGP detached signature over a server nonce (`SUB`), so the server sees your IP, your `@maemail.org` address(es)/aliases, your armored public PGP key, envelope `from`/`recipient` addresses, message byte sizes, and whether `FLAG_PLAIN` (explicit opt-in unencrypted mail or unencrypted external inbound mail) is set. Encrypted PGP/MIME bodies and inner subjects are unreadable to the server.
-  - **Mail storage & logs:** `mail_keys.json` (address → public key), `mail_queue.json` (queued messages per recipient, drained/deleted upon delivery to the subscriber's `SUB`), `mail_outbox.json` (outbound federated SMTP queue until handed off to the gateway), and RAM-only per-IP address-claim rate limit (`mail_claims`: 10 new addresses / 24 h / IP). **Honest logging caveat:** `handlers/mail.rs` and `handlers/federation.rs` emit `warn!` logs naming the email address (no IP, no message content) on `SUB` rejection, unauthenticated `PUB`, queue-full overflow, or outbound federation handoff.
-  - **WKD/VKS key-discovery proxy (`GET api.maproj.org/api/mail/wkd?email=&fingerprint=`):** Sees the external recipient email address or 40-hex PGP fingerprint you are composing to, and queries Advanced WKD, Direct WKD, and `keys.openpgp.org` on your behalf. Queried targets are **never logged**, cached in RAM for 15 min under `SHA-256(target)` only, and rate-limited in RAM (60 req/10 min/IP). External domains and `keys.openpgp.org` never see your IP.
-- **`wallet` (`api.maproj.org/api/travel/flight-status`):**
-  - Passes, loyalty/gift/membership cards, and biometric-gated Identity documents are 100% local and never leave the device.
-  - Only if the user explicitly triggers live flight status on a boarding pass does the app send `GET /api/travel/flight-status?carrier=&flight=&date=&origin=&destination=`.
-  - **Current server state (`9a4a8e9`):** This route is not yet mounted in `location_share_server/src/main.rs` (requests currently return `404` and collapse into `(unmatched)`), though Cloudflare and the origin still see the URL query parameters in transit.
-- **`globalesim` (`api.maproj.org/esim/v1/*`, `static.maproj.org/rates/v1/esim.json`, direct `api.stripe.com`):**
-  - Browsing rates fetches static `rates/v1/esim.json` from R2.
-  - Account actions (`/register`, `/status`, `/detail`, `/enable`, `/disable`, `/transfer-out`, `/transfer-in`, `/stripe-key`, `/stripe-intent`, `/nowpay-invoice`, `/nowpay-status`, `/nowpay-cancel`) send a client-minted anonymous UUIDv4 (`SIM ID`) and top-up amount — no name, email, or phone number.
-  - **Storage:** `esim_accounts.json` persists `account_id → { created_at, iccid, activation_code, smdp_address, payment_credits ledger, unfunded_cents, pending_invoice }` (no IP address, no PII). The raw `account_id` is never logged and never sent to the upstream eSIM carrier reseller (the server sends only an opaque hash reference).
-  - **Direct payment endpoints:** Card numbers/CVC never touch our server — the native checkout sheet posts directly to `api.stripe.com` (pinned to `TrustTier.STRIPE`). Crypto top-ups open a hosted NOWPayments checkout URL.
-- **`travel` (`api.maproj.org/api/travel/*`, `/api/stays/*`, direct `api.stripe.com`):**
-  - Flight/hotel searches (`/api/travel/flights`, `/api/stays/search`, `/api/stays/rates`) reveal your searched airports/cities, dates, and party size to our origin (cached in RAM 5–60 min); the upstream travel booking provider sees only our origin IP.
-  - Creating/confirming a booking (`/api/travel/trips*`, `/api/stays/bookings`) requires real traveler PII (names, DOB, email, phone, optional loyalty numbers), which is forwarded to the upstream booking provider/airline/hotel and **persisted on disk in `travel_trips.json`** for booked trips so booking lookups and cancellations work across restarts (unbooked drafts are purged after **24 hours**). Card PAN/CVC goes directly to `api.stripe.com` (never touches our server).
-- **`uniflix` (`static.maproj.org/tmdb/v1/*`, `api.maproj.org/api/tmdb/*`):**
-  - Page-1 trending/top/discover catalogs load from static R2 (`tmdb/v1/*`).
-  - Title search (`/api/tmdb/search?query=`), deeper pages, movie/TV/season details, recommendations, and proxied posters/stills (`/api/tmdb/image/*`) hit `api.maproj.org` (cached in RAM + disk under `tmdb_cache/` without IP). TMDB (`api.themoviedb.org`, `image.tmdb.org`) never sees your IP. User-installed JS plugins/addons contact their own third-party hosts directly.
-- **`rageshake` (`git.maproj.org/rageshake` & `POST /rageshake/upload` — manual browser upload only):**
-  - Neither `:rageshake` nor `:library:rageshake` has the `INTERNET` permission; **no app ever uploads a bug report automatically**.
-  - A report only reaches our server if the user deliberately saves `rageshake.zip` on device and uploads it in a browser to `git.maproj.org/rageshake`. Uploaded zips (≤25 MiB) are **not E2EE** — they are stored verbatim on disk at `rageshakes/<id>.zip` (newest 200 kept in `rageshakes/index.json`) so authenticated operators on `admin.maproj.org` can inspect app logs, device/OS version, screenshots, attachments, user description, and optional reporter handle.
-
----
-
-### D. MAOS Network Infrastructure
-
-MAOS routes OS-level connectivity, DNS, GNSS assistance, and provisioning requests through first-party hosts so Google/upstream providers do not see your device's IP address:
-
-| Host / Endpoint | Cloudflare-Proxied? | Upstream | What our server sees with your IP | Logged / Stored on disk? |
-| :--- | :--- | :--- | :--- | :--- |
-| **`dot.maproj.org:853`** (`src/bin/dot_proxy.rs`) | **No (DNS-only)** | `1.1.1.1:853` (`one.one.one.one`) | Direct client TCP IP, session timing/bytes, and TLS-terminated RFC 7858 DNS wire stream (relayed byte-for-byte without parsing). | **Container `warn!` logs record `peer` IP:port, byte counts, and session duration.** DNS query names and payloads are **never logged or stored**. |
-| **`doh.maproj.org/dns-query`** (`src/handlers/doh.rs`) | Yes | `https://cloudflare-dns.com/dns-query` | `CF-Connecting-IP` + RFC 8484 DNS query wire bytes (parsed for cache key). | **Never logged.** Shared RAM DNS cache only (max 10,000 entries, TTL capped at **300 s**, no IP). |
-| **`supl.maproj.org:7275`** (`src/bin/supl_proxy.rs`) | **No (DNS-only)** | `supl.google.com:7275` | Direct client TCP IP, session timing/bytes, and TLS-terminated OMA ULP SUPL stream (carries coarse cell/network info for A-GPS). | **Container `warn!` logs record `peer` IP:port, byte counts, and session duration.** SUPL payloads are **never logged or stored**. |
-| **`rkp.maproj.org/v1/*`** (`src/handlers/rkp.rs`) | Yes | `https://remoteprovisioning.googleapis.com` | `CF-Connecting-IP` + hardware attestation CSR path/body (strips all 10 client-IP headers before forwarding). | **No.** Zero disk storage; never logs bodies or headers. |
-| **`wv.maproj.org/*`** (`src/handlers/wv.rs`) | Yes | `https://www.googleapis.com` | `CF-Connecting-IP` + Widevine CDM provisioning request (strips all 10 client-IP headers before forwarding). | **No.** Zero disk storage; never logs bodies or headers. |
-| **`maproj.org/generate_204`** (`src/main.rs`) | Yes | None (local `204`) | Bare connectivity check / captive-portal / HTTPS-time request (`CF-Connecting-IP`, no IDs or body). | **No** (aggregate `hits` counter only). |
-| **`ota.maproj.org/*`** (R2) | Yes (R2 direct) | None | Device codename + channel + OTA zip download at Cloudflare edge only. | **No** (origin never sees request). |
-| **`static.maproj.org/psds/*` & `/android/certificate_transparency/*`** (R2) | Yes (R2 direct) | None | GNSS chipset PSDS file & daily CT log list at Cloudflare edge only. | **No** (origin never sees request). |
-| **`api.maproj.org/attest/v1/*` & `maproj.org/attest`** (`src/handlers/attest.rs`) | Yes | None (offline embedded Google roots) | Manual one-time hardware attestation cert chain (verified boot key, lock state, patch levels — no IMEI/serial/account). | **No disk storage.** RAM-only session (10 min TTL), nonce (5 min), short code (15 min), result (6 h TTL), and per-IP RAM rate limits. |
-
-*(Note: `dot.maproj.org:853` and `doh.maproj.org` are opt-in via Private DNS / browser DoH settings; MAOS does not force a hardcoded DNS resolver by default. On Pixel hardware, `/vendor/etc/gnss/gps.xml` also names `supl.google.com:7275` directly — turning off SUPL in Location settings disables both.)*
-
----
-
-### E. Offline, LAN-Only & Third-Party-Only Apps (`51` Android APKs — Zero Contact With Our Servers)
-
-These `51` Android app APKs (plus `:watch:wear` and all resource-only `watch-faces/*` APKs) make **zero requests** to `maproj.org`, `maemail.org`, `brlyjgemzzwqb.org`, or our R2 buckets:
-
-1. **Strictly Offline — No `INTERNET` Permission (`36` apps):**
-   `astronomy`, `books`, `calendar`, `camera` (`tools:node="remove"`), `clock`, `contacts`, `emergency`, `files`, `flashcards`, `games/arrows`, `games/logicgate`, `games/minesweeper`, `games/nonogram`, `games/pipes`, `games/solitaire`, `games/sudoku`, `games/unblockjam`, `games/wordmaker`, `health`, `keyboard`, `launcher`, `logviewer`, `measure`, `music` (`tools:node="remove"`), `notes` (`tools:node="remove"`), `parentalcontrols`, `pdf`, `rageshake`, `recorder`, `rewind` (`tools:node="remove"`), `screentime`, `setupwizard`, `speech`, `things`, `todo`, `tuner` (plus `:watch:wear` and `watch-faces/*`).
-   - Enforced at both Android manifest level (no `INTERNET` permission) and seccomp-BPF (`APP_NET_SOCKETS` syscalls blocked).
-2. **LAN / Local-Peer / VPN-Tunnel Only — `blockAllPublicHttps()` (`8` apps):**
-   `auto` (Android Auto USB/Wi-Fi head-unit projection), `cast` (LAN Cast/AirPlay/DLNA), `games/hub` (local LAN), `games/kart` (local LAN multiplayer), `home` (LAN Matter/smart-home devices), `remote` (LAN TV/media remote), `share` (local Nearby/LAN file transfer), `vpn` (raw UDP WireGuard packets to user-imported peer endpoints).
-   - Together, the **44 offline + LAN/VPN-only apps** never contact any public HTTPS server (first-party or third-party).
-3. **Third-Party / User-Configured Hosts Only — Zero First-Party Contact (`7` apps + `:communicate-dev`):**
-   `backup` (user WebDAV), `code` (user Git remotes), `communicate` / `:communicate-dev` (Signal, Google Voice, WhatsApp, carrier RCS), `email` (user IMAP/SMTP), `euicc` (carrier SM-DP+), `games/chess` (opt-in Lichess), `musichoarder` (YouTube Music). See `privacysecurity/supply-chain-risks.md` for their external hosts.
-
----
-
-## 4. Server Logging, Storage & Retention Reality Check
-
-Directly audited from `location_share_server` (`9a4a8e9`):
-
-### What is never persisted on `location_share_server`
-- **No HTTP access logs:** There is no nginx/Caddy access log and no `tower-http` trace layer recording request URLs or client IPs. `Cargo.toml` compiles `tracing` with `release_max_level_warn`, stripping all `info!`, `debug!`, and `trace!` statements out of production binaries.
-- **No per-IP analytics:** `hits::Recorder` strips path parameters (`MatchedPath`) and never reads or stores IP addresses.
-- **RAM-only state (lost on expiry or restart):**
-  - All per-IP rate-limit maps (`cable`, `dearrow`, `food`, `mail_claims`, `play_dispenser`, `play_proxy`, `shop`, `web_read`, `wkd`, `weather`, `attest`).
-  - All `cable.brlyjgemzzwqb.org` caBLE v2 tunnels (180 s pending / 600 s max session).
-  - All `fooddelivery` caches (30 s–15 min) and `openassistant`/`web` search (30 min) and page-read (10 min) caches.
-  - All `doh.maproj.org` cached answers (≤300 s) and `attest` sessions/verdicts (≤6 h).
-  - FindFamily live WebSocket fan-out buses (`ff_bus`), tracker registrations (`ff_trackers`), 7-day sighting reports (`ff_reports`), powered-off EIDs (`ff_pof_eids`), and `ActiveUsers` 24-hour gauge.
-  - `office` / `games:voxels` live presence frames.
-
-### What actually touches disk on `location_share_server`
-
-| On-Disk File / Dir | Contents | Contains IP? | Retention / TTL |
+| App | Host | Data Sent With Your IP | App Reference |
 | :--- | :--- | :--- | :--- |
-| `endpoint_stats.json`, `resource_series.json` | Aggregate hourly route counts/latency histograms; per-minute host CPU/RAM/requests | **No** | Rolling 24-hour window |
-| `country_stats.json` | Lifetime request count per 2-letter `CF-IPCountry` code (`US`, `DE`, `T1`, `XX`, …) | **No** | Indefinite (until admin clear) |
-| `ff_pqc_keys.db`, `ff_keys.db` | Random `u64` user ID → public key bundle | **No** | Persistent (last write wins) |
-| `queues/<queue>/<shard>/<id>` | FindFamily offline E2EE location/UWB ciphertext per recipient | **No** | Deleted on drain, or wiped every **23 hours** |
-| `office_keys.db`, `office_log.db`, `voxels_keys.db`, `voxels_log.db` | Device ID → public key; channel → append-only E2EE action blobs | **No** | Persistent (indefinite) |
-| `mail_keys.json` | `@maemail.org` address → armored public OpenPGP key | **No** | Persistent |
-| `mail_queue.json`, `mail_outbox.json` | Undelivered PGP/MIME (or opt-in plaintext) blobs + envelope `from`/`rcpt` | **No** | Deleted once drained on `SUB` / handed to gateway |
-| `esim_accounts.json` | Anonymous UUIDv4 → ICCID, LPA code, USD-cent credit ledger, pending crypto invoice | **No** | Persistent (no PII) |
-| `travel_trips.json` | Booked flight/hotel trips (**includes traveler names, DOB, email, phone, booking ref**) | **No** | Booked trips persistent; unbooked drafts purged after **24 hours** |
-| `shop_orders.json` | PII-free order tracking projections (merchant, tracking token, status, shipments, totals) | **No** | **120 days** (or **60 days** after `delivered`/`canceled`) |
-| `proprietary/demand.json` | Demanded Play package IDs → `last_requested_at` + aggregate `request_count` | **No** | **60 days** after last request |
-| `dearrow_cache/`, `tmdb_cache/`, `traffic_cache/`, `currency_cache/` | Shared user-independent upstream response/media caches | **No** | Overwritten / TTL-refreshed |
-| `rageshakes/<id>.zip`, `index.json` | Manually uploaded `rageshake.zip` bug reports (logs, device info, optional screenshot/reporter) | **No** | Newest **200** reports |
-| Docker container logs (`dot-proxy`, `supl-proxy` only) | `warn!` lines with direct client **`peer` IP:port**, bytes up/down, and session duration (zero payloads/query names) | **Yes (`dot` & `supl` only)** | Container log rotation |
-| Docker container logs (`server` error/warn edge cases) | `search.rs` logs `q=...` on upstream search failure; `mail.rs`/`federation.rs` log email address on `SUB` reject, unauth `PUB`, queue overflow, or outbound handoff | **No** | Container log rotation |
+| **`recipes`** | `data.maproj.org` | Static recipe archive paths (`/recipes/v1/*`). | `recipes/build.gradle.kts` |
+| **`translate`** | `data.maproj.org` | Translation model file paths (`/models/madlad400/*`, `/models/nllb600/*`). | `translate/build.gradle.kts` |
+| **`photos`** | `data.maproj.org` | Vector map tile byte ranges for the photo map. | `library/map/` |
+| **`taxi`** | `data.maproj.org` | Vector map tile byte ranges. | `library/map/` |
+| **`networklocation`** | `data.maproj.org` | Offline geocoder DB and coarse regional Wi-Fi/cell shard paths (`/geocoder/*`, `/wps/*`). | `networklocation/build.gradle.kts` |
+| **`updater`** (MAOS) | `ota.maproj.org` | Device codename, release channel (`/<device>-<channel>`), and OTA package downloads roughly every 6 hours. | `updater/build.gradle.kts` |
+| **`education`** | `education.maproj.org` | Course video paths (`/*.mp4`). | `education/build.gradle.kts` |
+| **`watch`** | `static.maproj.org` | Watch bootstrap repo index and APK paths (`/fdroid-watch/repo/*`). | `watch/build.gradle.kts` |
+| **`calculator`** | `static.maproj.org` | Shared global USD exchange-rate file (`rates/v1/currency.json`). | `calculator/src/main/java/com/vayunmathur/calculator/network/CurrencyApi.kt` |
+| **`news`** | `static.maproj.org` | Shared global news feed (`news/v2/news.bin`, `news/v1/news.json`). Tapping an article opens the publisher directly. | `news/build.gradle.kts` |
+| **`podcasts`** | `static.maproj.org` | Shared catalog, offline search index, and per-show feed JSON (`podcasts/v1/feeds/{id}.json`, showing subscribed catalog show IDs). Audio and private RSS feeds connect directly to publishers. | `podcasts/src/main/java/com/vayunmathur/podcasts/network/Networking.kt` |
 
-### Reducing IP Linkability Further
-- **Use a trusted VPN or Tor (e.g., Orbot / WireGuard via `:vpn`):** Every Modern App endpoint — including static R2 buckets, E2EE relays, and privacy proxies — works behind a VPN without requiring an account or phone verification (note that Cloudflare marks Tor exit traffic as `CF-IPCountry: T1` and may apply stricter edge rate limits on shared exit IPs).
-- **Disable optional MAOS direct-host proxies if you don't want `dot-proxy` / `supl-proxy` connection logs:** Switch Private DNS to Off/Automatic (or a third-party DoT provider), and toggle **SUPL** off in Location settings (R2 PSDS still accelerates GNSS fixes without contacting `supl.maproj.org:7275`).
-- **Keep third-party opt-ins off:** Leaving `:appstore`'s Play Store proxy, `:openassistant`'s web search, `:maps`'s live traffic/transit, and `:wallet`'s live flight status unused reduces your first-party footprint to static R2 fetches (or zero for the 44 offline/LAN apps).
+---
+
+## 3. End-to-End Encrypted Relays
+
+Payloads are encrypted on device; our server sees routing metadata and ciphertext sizes/timing.
+
+| App | Host(s) | Metadata & Payload Sent With Your IP | Stored on Server |
+| :--- | :--- | :--- | :--- |
+| **`findfamily`** (Android, iOS & `/view/:id` web share) | `wss://api.maproj.org/api/ws`, `data.maproj.org`, `maproj.org` | Encrypted location/UWB payloads plus random numeric user IDs, public keys, recipient IDs, message size, timing, optional tracker beacon secrets/epoch IDs, powered-off EIDs, and `/view/:id` share link IDs. Map tiles come from `data.maproj.org`. Older clients also use `/api/pqc/*`, `/api/location/*_pqc`, `/api/uwb/*_pqc`, and `/api/web_location`. | Public keys in SQLite (`ff_pqc_keys.db`, `ff_keys.db`); offline encrypted queues on disk (`queues/`, deleted on delivery or cleared every 23 hours); tracker registrations, 7-day sightings, and powered-off EIDs in memory. |
+| **`passwords`** | `wss://cable.brlyjgemzzwqb.org` | Cross-device passkey QR bridge (`/cable/new/:tunnel_id`, `/cable/connect/:routing_id/:tunnel_id`): phone and desktop IPs, random tunnel/routing IDs, session duration, and encrypted frame sizes/timing. | Memory only (pending tunnels up to 180 s; active sessions up to 600 s). |
+| **`office`** & **`games:voxels`** | `api.maproj.org`, `maproj.org` | Random device IDs, public keys, opaque channel IDs, encrypted action blobs, and live presence timing (`/office/*`, `/voxels/*`). | Public keys and encrypted action logs in SQLite (`office_keys.db`, `office_log.db`, `voxels_keys.db`, `voxels_log.db`); live presence in memory. |
+| **`everysync`** | `api.maproj.org`, `maproj.org` | Random device IDs, opaque vault channel IDs, and encrypted vault envelopes (`/personal/*`, `/personal/ws`; `everysync/src/main/java/com/vayunmathur/everysync/network/remote/RelaySync.kt`). | Encrypted vault relay format matching `office` / `games:voxels`. |
+
+---
+
+## 4. Privacy Proxies & Interactive Services
+
+| App | Host(s) | Data Sent With Your IP | Stored on Server |
+| :--- | :--- | :--- | :--- |
+| **`weather`** | `static.maproj.org`, `api.maproj.org` | Byte-range reads of `wx/v1/*` weather packs (revealing coarse grid tile). Open-ocean or uncovered coordinates call `api.maproj.org/wx/v1/bundle` with exact latitude and longitude (`weather/src/main/java/com/vayunmathur/weather/network/WeatherApi.kt`). | Static packs on R2; fallback handled in memory. |
+| **`youpipe`** | `static.maproj.org`, `api.maproj.org` | 4-hex-character SHA-256 prefix shards (`sb/v1/branding/<4hex>.json`, 1-in-65,536 bucket) for DeArrow metadata (`youpipe/src/main/java/com/vayunmathur/youpipe/network/Extractor.kt`). On-demand custom thumbnails call `api.maproj.org/api/dearrow/thumbnail?videoID=&time=` with the video ID and timestamp. | Rendered thumbnail JPEGs cached on disk (`dearrow_cache/<videoID>/<ms>.jpg`, without IP). |
+| **`appstore`** | `static.maproj.org`, `api.maproj.org` | Static F-Droid, mirror, watch-face, and proprietary repo indexes and APKs on `static.maproj.org`. Opt-in Play proxy (`/api/play/*`) sends search queries, viewed package IDs, installed Play package list (up to 200), requested download package IDs, and proxied icon URLs. | Requested Play package IDs and aggregate counts in `proprietary/demand.json` (60-day retention, without IP); verified free APKs cached to R2; search/detail/image caches in memory. |
+| **`maps`** | `data.maproj.org`, `static.maproj.org`, `api.maproj.org` | Offline map archives from `data.maproj.org`; 1°×1° static traffic tiles from `static.maproj.org/traffic/v1/*`; live traffic fallback (`api.maproj.org/maps/traffic`) sends viewport bounds; live transit departures (`api.maproj.org/api/transit/stoptimes`) sends transit stop ID. | Shared traffic cache on disk (`traffic_cache/`, without IP); 20 s transit cache in memory. |
+| **`openassistant`** | `data.maproj.org`, `api.maproj.org` | Model downloads (`/models/gemma4/*`) from `data.maproj.org`. When web search or page reading runs, sends search queries (`/api/search`, `/api/search/news`) or target URLs (`/api/search/read?url=`). | 30 min search cache and 10 min page-read cache in memory; failed upstream searches log the query text without IP. |
+| **`web`** | `api.maproj.org` | Search query (`GET /api/search?q=`) when Modern Apps Search is selected. | 30 min search cache in memory; failed upstream searches log the query text without IP. |
+| **`fooddelivery`** | `api.maproj.org`, `data.maproj.org` | `/food/v1/*`: restaurant search filters and location, viewed establishments/dishes, cart items and kitchen notes, order status polls, and proxied image URLs. Map tiles come from `data.maproj.org`. | Short caches in memory (30 s–15 min). |
+| **`shop`** | `api.maproj.org` | `/shop/v1/*`: product search queries, country, viewed merchant domain and product/SKU IDs, checkout cart items, proxied image URLs, and opaque order-tracking tokens. | Merchant directory and order tracking records (merchant, tracking token, status, carrier/tracking numbers, totals) in `shop_orders.json` (120-day retention, or 60 days after delivery/cancellation). |
+| **`securemail`** | `mail.maemail.org`, `api.maproj.org` | `mail.maemail.org`: `@maemail.org` address(es), public PGP key, sender/recipient email addresses, message size/timing, and PGP/MIME ciphertext (or plaintext for unencrypted mail). `api.maproj.org/api/mail/wkd`: queried recipient email or PGP fingerprint. | `mail_keys.json` (address to public key), `mail_queue.json` (undelivered mail until picked up), `mail_outbox.json` (outbound SMTP retry queue); 15 min SHA-256-keyed WKD cache in memory. Warning logs on auth, queue, or federation events include the email address without IP or message body. |
+| **`wallet`** | `api.maproj.org` | Opt-in boarding-pass refresh sends airline carrier, flight number, date, origin, and destination (`api.maproj.org/api/travel/flight-status`; `wallet/src/main/java/com/vayunmathur/wallet/network/Networking.kt`). | Transient request only; passes, cards, and IDs stay on device. |
+| **`globalesim`** | `static.maproj.org`, `api.maproj.org` | Static rate card (`rates/v1/esim.json`) from `static.maproj.org` (`globalesim/src/main/java/com/vayunmathur/globalesim/network/EsimApi.kt`). `/esim/v1/*`: anonymous client-generated UUID (`SIM ID`), top-up amounts, and eSIM status/transfer actions. | `esim_accounts.json`: anonymous UUID mapped to ICCID, activation code, credit balance ledger, and pending crypto invoice. |
+| **`travel`** | `api.maproj.org` | `/api/travel/*` and `/api/stays/*`: flight/hotel search routes, dates, and guest counts; booking requests send traveler names, date of birth, email, phone, loyalty numbers, and booking reference. | Booked trips (including traveler details and booking reference) in `travel_trips.json`; unbooked drafts cleared after 24 hours; search caches in memory. |
+| **`uniflix`** | `static.maproj.org`, `api.maproj.org` | Page-1 catalog lists (`tmdb/v1/*`) from `static.maproj.org`; page 2+ browsing, search queries, title/season details, and proxied posters from `api.maproj.org/api/tmdb/*` (`uniflix/src/main/java/com/vayunmathur/uniflix/data/TmdbApi.kt`). | Shared TMDB response and image cache on disk (`tmdb_cache/`, without IP) and in memory. |
+| **`rageshake`** (manual browser upload) | `git.maproj.org` | When you manually upload a saved `rageshake.zip` at `git.maproj.org/rageshake`: zip contents (app logs, device/OS info, description, optional screenshot, attachments, and reporter handle). | Stored verbatim on disk (`rageshakes/<id>.zip` + `index.json`, newest 200 kept). |
+
+---
+
+## 5. MAOS Network Services
+
+| Service | Host | Data Sent With Your IP | Stored / Logged |
+| :--- | :--- | :--- | :--- |
+| **DNS over TLS** (opt-in) | `dot.maproj.org:853` (direct) | Client IP, session timing/byte counts, and DNS wire stream relayed to `1.1.1.1:853`. | Container logs record client IP:port, byte counts, and duration. |
+| **DNS over HTTPS** (opt-in) | `doh.maproj.org/dns-query` | DNS query wire bytes relayed to `cloudflare-dns.com`. | Shared in-memory DNS cache (up to 300 s, without IP). |
+| **Assisted GPS (SUPL)** | `supl.maproj.org:7275` (direct) | Client IP, session timing/byte counts, and A-GPS assistance stream relayed to `supl.google.com:7275`. | Container logs record client IP:port, byte counts, and duration. |
+| **Remote Key Provisioning** | `rkp.maproj.org/v1/*` | Hardware attestation CSR forwarded to `remoteprovisioning.googleapis.com` without your IP. | Memory transit only. |
+| **Widevine Provisioning** | `wv.maproj.org/*` | Widevine CDM provisioning request forwarded to `www.googleapis.com` without your IP. | Memory transit only. |
+| **Connectivity & Time Check** | `maproj.org/generate_204` | Bare `204` connectivity/time check. | Aggregate route count only. |
+| **GNSS Assistance & CT Logs** | `static.maproj.org` (R2) | Requested `/psds/*` and `/android/certificate_transparency/*` paths at Cloudflare edge. | Static R2. |
+| **Hardware Attestation** (manual) | `api.maproj.org/attest/v1/*`, `maproj.org/attest` | Hardware attestation certificate chain (verified boot key, lock state, patch levels). | Memory only (sessions 10 min; verdicts 6 hours). |
+
+---
+
+## 6. Offline, Local-Network & Third-Party-Only Apps
+
+The remaining **52 Android APKs** (plus watch-face APKs) operate outside our first-party servers:
+
+- **37 offline APKs:** `astronomy`, `books`, `calendar`, `camera`, `clock`, `contacts`, `emergency`, `files`, `flashcards`, `games/arrows`, `games/logicgate`, `games/minesweeper`, `games/nonogram`, `games/pipes`, `games/solitaire`, `games/sudoku`, `games/unblockjam`, `games/wordmaker`, `health`, `keyboard`, `launcher`, `logviewer`, `measure`, `music`, `notes`, `parentalcontrols`, `pdf`, `rageshake`, `recorder`, `rewind`, `screentime`, `setupwizard`, `speech`, `things`, `todo`, `tuner`, and `watch:wear` (all data stays on device).
+- **8 local-network or VPN-tunnel APKs:** `auto`, `cast`, `games/hub`, `games/kart`, `home`, `remote`, `share`, and `vpn` (USB, local LAN, or user-imported WireGuard tunnel only).
+- **7 third-party-only APKs:** `backup`, `code`, `communicate` (+ `:communicate-dev`), `email`, `euicc`, `games/chess`, and `musichoarder` (see `privacysecurity/supply-chain-risks.md`).
+
+---
+
+## 7. On-Disk Server Retention Summary
+
+| On-Disk File / Dir | Stored Contents | Retention |
+| :--- | :--- | :--- |
+| `endpoint_stats.json`, `resource_series.json` | Aggregate hourly route counts/latency; per-minute host CPU/RAM/requests | 24-hour rolling window |
+| `country_stats.json` | Lifetime request count per two-letter country code | Indefinite |
+| `ff_pqc_keys.db`, `ff_keys.db` | Random FindFamily numeric ID to public key | Persistent |
+| `queues/` | Offline encrypted FindFamily location/UWB payloads | Deleted on delivery, or cleared every 23 hours |
+| `office_keys.db`, `office_log.db`, `voxels_keys.db`, `voxels_log.db` | Device IDs to public keys; encrypted collaboration/world action logs | Persistent |
+| `mail_keys.json`, `mail_queue.json`, `mail_outbox.json` | `@maemail.org` public keys; undelivered and outbound mail queues | Keys persistent; queues deleted on delivery |
+| `esim_accounts.json` | Anonymous UUID to ICCID, activation code, credit ledger, pending crypto invoice | Persistent |
+| `travel_trips.json` | Booked flight/hotel trips (traveler details and booking reference) | Booked trips persistent; unbooked drafts cleared after 24 hours |
+| `shop_orders.json` | Order tracking records (merchant, tracking token, status, shipments, totals) | 120 days (60 days after delivery/cancellation) |
+| `proprietary/demand.json` | Requested Play package IDs and aggregate counts | 60 days after last request |
+| `dearrow_cache/`, `tmdb_cache/`, `traffic_cache/` | Shared media and API response caches (without IP) | Refreshed on TTL |
+| `rageshakes/<id>.zip`, `index.json` | Manually uploaded bug reports | Newest 200 reports |
+| Container logs (`dot-proxy`, `supl-proxy`) | Direct client IP:port, bytes transferred, and session duration | Container log rotation |
+| Container logs (warning edge cases) | Failed upstream search query text; SecureMail address on auth/queue/federation warnings | Container log rotation |

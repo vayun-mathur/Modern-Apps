@@ -1,84 +1,72 @@
 # Supply Chain Risks
 
-Active external third-party servers, third-party software dependencies, and bundled third-party assets across Modern-Apps (`81` Android app APKs — `80` app modules including `:musichoarder` plus `:watch:wear` — plus `:communicate-dev` for dev builds).
+External third-party servers, third-party libraries, and bundled third-party assets across Modern Apps (81 Android app APKs — 80 app modules including `:musichoarder`, plus `:watch:wear` — and `:communicate-dev` for dev builds).
 
 ---
 
 ## 1. External Third-Party Servers
 
-Network fetches only — outbound browser/app intents, accepted deep-link hosts, XML namespaces, comments, and test fixtures are excluded.
+Android enforces each app's allowed domains and trusted Certificate Authorities at the OS level via build-generated network security configs (`build-logic/src/main/kotlin/NetworkSecurityConfigGen.kt`, root certificates in `build-logic/ca/`). Apps locked solely to our own first-party servers (`appstore`, `calculator`, `education`, `everysync`, `findfamily`, `fooddelivery`, `games/voxels`, `networklocation`, `office`, `openassistant`, `passwords`, `photos`, `recipes`, `securemail`, `translate`, `updater`, `wallet`, `watch`, `weather`) are documented in `privacysecurity/apis.md`.
 
-All TLS trust and domain allowlists are enforced at the Android OS layer via build-generated `res/xml/network_security_config.xml` (`build-logic/src/main/kotlin/NetworkSecurityConfigGen.kt`, replacing the retired code-level `TrustBundle`):
+### Always-Used Third-Party Servers
 
-- **Strict allowlisted apps** emit an empty `<base-config cleartextTrafficPermitted="false"><trust-anchors /></base-config>` (fail-closed) plus explicit `<domain-config>` entries pinned to `TrustTier.FIRST_PARTY` (ISRG Root X1/X2 + Google Trust Services Root R1–R4) and/or `TrustTier.STRIPE` (DigiCert Global Root G2).
-- **Mixed apps** combine pinned `<domain-config>` entries for first-party / Stripe hosts with a `<base-config>` fallback (`STANDARD`, `SYSTEM`, or `ESIM`).
-- Apps locked strictly to first-party hosts — including `:appstore` (`/api/play/*` proxy on `api.maproj.org` + R2 mirrors on `static.maproj.org`), `:fooddelivery` (UCP `/food/v1/*` proxy on `api.maproj.org` + `data.maproj.org`), `:openassistant` (`/api/search*` & `/api/search/read` proxy on `api.maproj.org` + `data.maproj.org`), `:passwords` (self-hosted caBLE v2 relay on `cable.brlyjgemzzwqb.org`), and `:securemail` (`mail.maemail.org` + `/api/mail/wkd` proxy on `api.maproj.org`) — make zero third-party HTTPS requests and are documented in `privacysecurity/apis.md`.
-
-### Mandatory Third-Party Servers
-
-These apps connect to third-party hosts during normal use with no per-service opt-in toggle.
-
-| App | OS `networkSecurity` Policy | Third-Party Hosts | Purpose |
+| App | Domain & CA Restriction | Third-Party Hosts | Purpose |
 | :--- | :--- | :--- | :--- |
-| **`taxi`** | `<base-config>` `STANDARD` + pinned `FIRST_PARTY` (`data.maproj.org`) & `STRIPE` (`api.stripe.com`) | `api.lyft.com`, `lyft.com`, `cn-geo1.uber.com`, `m.uber.com` (`*.uber.com` WebView auth/CDN), `api.stripe.com`, `payments.braintree-api.com` | Ride quotes, booking, Uber WebView sign-in, and Lyft card tokenization (Stripe / Braintree). |
-| **`youpipe`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY`) | `*.youtube.com` (`www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `charts.youtube.com`, `suggestqueries-clients6.youtube.com`), `youtu.be`, `*.googlevideo.com`, `youtubei.googleapis.com`, `*.ytimg.com`, `*.ggpht.com`, `*.googleusercontent.com`, `*.gstatic.com`, `suggestqueries.google.com`, `www.google.com`, `jnn-pa.googleapis.com` | Video metadata, streams, captions, search suggestions, direct YouTube `iframe_api` / `base.js` player script fetches (decoded locally in pure Rust), and BotGuard attestation (`jnn-pa.googleapis.com`). |
-| **`musichoarder`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY`) | `music.youtube.com`, `www.youtube.com`, `youtube.com`, `m.youtube.com`, `youtu.be`, `youtubei.googleapis.com`, `*.googlevideo.com`, `*.googleusercontent.com`, `*.ytimg.com`, `*.ggpht.com` | YouTube Music (`WEB_REMIX`) search, album/playlist/artist browse, lyrics, direct adaptive audio stream resolution (`ANDROID_VR`/`IOS`/`TVHTML5`/cached `base.js` `WEB`), DASH chunked downloads, and album cover art. |
+| **`taxi`** | Map tiles (`data.maproj.org`) pinned to our 6 roots; Stripe (`api.stripe.com`) pinned to DigiCert G2; Uber/Lyft web hosts use a trimmed 15-CA list (`taxi/build.gradle.kts`). | `api.lyft.com`, `lyft.com`, `cn-geo1.uber.com`, `m.uber.com` (`*.uber.com` WebView auth/CDN), `api.stripe.com`, `payments.braintree-api.com` | Ride quotes, booking, Uber sign-in, and Lyft card tokenization. |
+| **`youpipe`** | Locked to our servers and the listed YouTube/Google domains, trusting only our 6 Let's Encrypt & Google Trust Services roots (`youpipe/build.gradle.kts`). | `*.youtube.com`, `youtu.be`, `*.googlevideo.com`, `youtubei.googleapis.com`, `*.ytimg.com`, `*.ggpht.com`, `*.googleusercontent.com`, `*.gstatic.com`, `suggestqueries.google.com`, `www.google.com`, `jnn-pa.googleapis.com` | Video metadata, streams, captions, search suggestions, player script fetches, and BotGuard attestation. |
+| **`musichoarder`** | Locked to the listed YouTube Music/Google domains, trusting only our 6 Let's Encrypt & Google Trust Services roots (`musichoarder/build.gradle.kts`). | `music.youtube.com`, `www.youtube.com`, `youtube.com`, `m.youtube.com`, `youtu.be`, `youtubei.googleapis.com`, `*.googlevideo.com`, `*.googleusercontent.com`, `*.ytimg.com`, `*.ggpht.com` | YouTube Music search, browse, lyrics, audio streams, downloads, and cover art. |
 
-### Optional and User-Configured Third-Party Servers
+### Optional & User-Configured Third-Party Servers
 
-External requests from these apps occur only after the user enables an opt-in source/toggle, signs into an account, initiates a card payment/checkout, opens a publisher URL, or configures a remote/plugin/peer.
-
-| App | OS `networkSecurity` Policy | Trigger | Third-Party Hosts |
+| App | Domain & CA Restriction | When Used | Third-Party Hosts |
 | :--- | :--- | :--- | :--- |
-| **`maps`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY`) | Opt-in Google Services toggle (OFF by default with first-launch consent dialog) | `www.google.com` (place enrichment, reviews, photometa), `maps.googleapis.com`, `streetviewpixels-pa.googleapis.com` (Street View), `*.googleusercontent.com` (place photos). |
-| **`communicate` / `communicate-dev`** | `<base-config>` `SYSTEM` | Registering or signing into a messaging/calling line (Google Voice in release; Signal, WhatsApp, and carrier RCS in dev via `:communicate-dev`) | **Google Voice:** `clients6.google.com`, `voice.google.com`, `wss://web.voice.telephony.goog/websocket`<br>**Signal (`:communicate-dev`):** `chat.signal.org` / `wss://grpc.chat.signal.org`, `cdsi.signal.org`, `cdn.signal.org` / `cdn*.signal.org`, `storage.signal.org`, `sfu.voip.signal.org`, `signalcaptchas.org`<br>**WhatsApp (`:communicate-dev`):** `g.whatsapp.net` (Noise/TCP), `v.whatsapp.net`, `graph.whatsapp.com`, `mmg.whatsapp.net` / `mmg-fallback.whatsapp.net`, `web.whatsapp.com`<br>**RCS (`:communicate-dev`):** Carrier IMS PDN P-CSCF / MSRP endpoints when carrier RCS is enabled |
-| **`email`** | `<base-config>` `SYSTEM` | Adding an IMAP/SMTP account | Preset providers: `imap.gmail.com`/`smtp.gmail.com`, `outlook.office365.com`/`smtp-mail.outlook.com` (`smtp.office365.com`), `imap.mail.yahoo.com`/`smtp.mail.yahoo.com`, `imap.aol.com`/`smtp.aol.com`, `imap.mail.me.com`/`smtp.mail.me.com`, `imap.fastmail.com`/`smtp.fastmail.com`; Microsoft OAuth (`login.microsoftonline.com`, `outlook.office.com`); or any user-entered IMAP/SMTP host. |
-| **`games/chess`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY`) | Signing into Lichess | `lichess.org` (OAuth + Board API). |
-| **`web`** | Manual `network_security_config.xml` (`system` + `user` CAs, cleartext gated by `LanPolicy`) | User navigation or search | User-navigated websites and selected third-party search engine (`duckduckgo.com` default; selectable: `google.com`, `bing.com`, `search.brave.com`, `startpage.com`, `ecosia.org`, `qwant.com`; first-party MA Search on `api.maproj.org/api/search` is also selectable). |
-| **`travel`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY` for `api.maproj.org`; `STRIPE` for `api.stripe.com`) | Paying for a booking in the in-app card sheet | `api.stripe.com` via `:library:ui`'s Compose card sheet and `:library:network`'s `StripeClient` (3DS challenge WebView only mounts if Stripe returns `next_action.redirect_to_url`). |
-| **`globalesim`** | Empty `<base-config>` + explicit `<domain-config>` (`FIRST_PARTY` for `api.maproj.org`, `static.maproj.org`; `STRIPE` for `api.stripe.com`) | Topping up eSIM credit by card | `api.stripe.com` via `:library:ui`'s Compose card sheet and `:library:network`'s `StripeClient` (3DS challenge WebView only mounts if Stripe returns `next_action.redirect_to_url`; crypto top-ups open a hosted checkout link externally in the browser). |
-| **`shop`** | `<base-config>` `SYSTEM` + pinned `FIRST_PARTY` (`api.maproj.org`) | Initiating merchant checkout | UCP Embedded Checkout WebView loading the merchant's `continue_url` (and `shop.app` where applicable). |
-| **`uniflix`** | `<base-config>` `SYSTEM` + pinned `FIRST_PARTY` (`api.maproj.org`, `static.maproj.org`) | Installing/invoking user JS plugins/addons or solving provider Arkose challenges | User-installed plugin/addon hosts (SSRF-guarded in `JsPluginEngine`) and provider-supplied Arkose hosts in `ArkoseChallengeDialog` WebView. |
-| **`podcasts`** | `<base-config>` `SYSTEM` + pinned `FIRST_PARTY` (`api.maproj.org`, `static.maproj.org`) | Playing/downloading episode media, fetching external chapters/artwork, or subscribing to a private RSS/Atom URL | User/publisher audio, chapter JSON, artwork, and private RSS/Atom feed hosts. |
-| **`news`** | `<base-config>` `SYSTEM` + pinned `FIRST_PARTY` (`static.maproj.org`) | Opening an article to read its full body | Publisher article host fetched directly on device (`Networking.fetchText`). |
-| **`code`** | `<base-config>` `SYSTEM` | User Git clone / fetch / pull / push | User-configured HTTPS/HTTP Git remotes (e.g., GitHub, GitLab, Codeberg, self-hosted) over `libcode_git.so` + `NativeHttpBridge`. |
-| **`backup`** | `<base-config>` `SYSTEM` | Configuring and running a remote WebDAV backup | User-configured WebDAV server URL. |
-| **`euicc`** | `<base-config>` `ESIM` (`system` + GSMA RSP2 Root CI1) | Scanning/installing an eSIM LPA activation code | Carrier SM-DP+ server (GSMA RSP2 ES9+) specified in the activation code. |
-| **`vpn`** | `blockAllPublicHttps()` (empty `<base-config>`) | Activating a user-imported WireGuard tunnel | Raw UDP packets to the user-imported WireGuard peer endpoint(s). |
+| **`maps`** | Locked to our servers and the listed Google domains, trusting only our 6 Let's Encrypt & Google Trust Services roots (`maps/build.gradle.kts`). | Turning on the opt-in Google Services toggle | `www.google.com`, `maps.googleapis.com`, `streetviewpixels-pa.googleapis.com`, `*.googleusercontent.com` (place details, reviews, photos, Street View). |
+| **`communicate` / `communicate-dev`** | Any host using Android system CAs (`communicate/build.gradle.kts`). | Signing into a messaging or calling line (Google Voice in release; Signal, WhatsApp, and carrier RCS in `:communicate-dev`) | **Google Voice:** `clients6.google.com`, `voice.google.com`, `wss://web.voice.telephony.goog/websocket`<br>**Signal (`:communicate-dev`):** `chat.signal.org`, `wss://grpc.chat.signal.org`, `cdsi.signal.org`, `cdn*.signal.org`, `storage.signal.org`, `sfu.voip.signal.org`, `signalcaptchas.org`<br>**WhatsApp (`:communicate-dev`):** `g.whatsapp.net`, `v.whatsapp.net`, `graph.whatsapp.com`, `mmg.whatsapp.net`, `mmg-fallback.whatsapp.net`, `web.whatsapp.com`<br>**RCS (`:communicate-dev`):** Carrier IMS/MSRP endpoints. |
+| **`email`** | Any host using Android system CAs (`email/build.gradle.kts`). | Adding an IMAP/SMTP account | Preset providers (Gmail, Outlook/Office 365 + Microsoft OAuth `login.microsoftonline.com` / `outlook.office.com`, Yahoo, AOL, iCloud, Fastmail) or any user-entered mail server. |
+| **`games/chess`** | Locked to `lichess.org`, trusting only our 6 Let's Encrypt & Google Trust Services roots (`games/chess/build.gradle.kts`). | Signing into Lichess | `lichess.org` (OAuth and Board API). |
+| **`web`** | Any host using Android system and user CAs; public cleartext HTTP blocked by `web/src/main/java/com/vayunmathur/web/domain/LanPolicy.kt` (`web/src/main/res/xml/network_security_config.xml`). | Browsing or searching | Visited websites and selected search engine (`duckduckgo.com`, `google.com`, `bing.com`, `search.brave.com`, `startpage.com`, `ecosia.org`, `qwant.com`, or first-party Modern Apps Search). |
+| **`travel`** | Locked to `api.maproj.org` (our 6 roots) and `api.stripe.com` (DigiCert G2) (`travel/build.gradle.kts`). | Paying by card in the checkout sheet | `api.stripe.com` (plus bank 3DS challenge URL in a temporary WebView when requested by the card issuer). |
+| **`globalesim`** | Locked to `api.maproj.org` and `static.maproj.org` (our 6 roots) and `api.stripe.com` (DigiCert G2) (`globalesim/build.gradle.kts`). | Topping up eSIM credit by card | `api.stripe.com` (plus bank 3DS challenge URL when requested; crypto top-ups open a hosted checkout link in the browser). |
+| **`shop`** | `api.maproj.org` pinned to our 6 roots; merchant checkout uses Android system CAs (`shop/build.gradle.kts`). | Starting merchant checkout | Merchant checkout URL (and `shop.app` where used) in the embedded checkout WebView. |
+| **`uniflix`** | `api.maproj.org` and `static.maproj.org` pinned to our 6 roots; plugins use Android system CAs (`uniflix/build.gradle.kts`). | Running user-installed addons/plugins or provider sign-in checks | User-installed plugin/addon hosts and provider Arkose challenge hosts. |
+| **`podcasts`** | `api.maproj.org` and `static.maproj.org` pinned to our 6 roots; media/RSS hosts use Android system CAs (`podcasts/build.gradle.kts`). | Playing/downloading episodes, loading external chapters/artwork, or adding private RSS feeds | Publisher audio, chapter JSON, artwork, and private RSS/Atom hosts. |
+| **`news`** | `static.maproj.org` pinned to our 6 roots; article hosts use Android system CAs (`news/build.gradle.kts`). | Opening a full article | Publisher article website. |
+| **`code`** | Any host using Android system CAs (`code/build.gradle.kts`). | Cloning, fetching, pulling, or pushing a Git repo | User-configured Git remote hosts. |
+| **`backup`** | Any host using Android system CAs (`backup/build.gradle.kts`). | Running a remote WebDAV backup | User-configured WebDAV server. |
+| **`euicc`** | Any host using Android system CAs plus GSMA RSP2 Root CI1 (`euicc/build.gradle.kts`). | Installing an eSIM activation code | Carrier SM-DP+ server specified in the activation code. |
+| **`vpn`** | Public HTTPS blocked by Android (`vpn/build.gradle.kts`). | Activating a WireGuard tunnel | Raw UDP packets to user-imported WireGuard peer endpoints. |
 
 ---
 
-## 2. Third-Party Software Dependencies and Bundled Assets
+## 2. Third-Party Software & Bundled Assets
 
-### Non-Google / Android / JetBrains JVM & Android Dependencies
+### Third-Party Android Libraries
 
-Outside Google (`com.android.*`, `androidx.*`, `com.google.*` — protobuf, ZXing, libphonenumber, Brotli, `apksig`) and JetBrains (`org.jetbrains.kotlin*`, `org.jetbrains.kotlinx*`):
+Outside Google (`com.android.*`, `androidx.*`, `com.google.*`) and JetBrains (`org.jetbrains.kotlin*`), declared in `gradle/libs.versions.toml`:
 
-- **Runtime Android libraries (`:communicate` and `:communicate-dev` only):**
-  - **`org.signal:libsignal-android`** (`0.101.2`, dev variant via `:communicate-dev` only) — Signal protocol implementation and compiled-in CDSI enclave identity (`MRENCLAVE`). Resolved from `https://build-artifacts.signal.org/libraries/maven/` scoped to `includeGroup("org.signal")`. Crypto/protocol ops run in `SignalCryptoIsolatedService` (`android:isolatedProcess="true"`) under `IsolatedWorker` seccomp, while CDSI networking runs in `SignalNetProcessService` (`android:process=":signal_net"`).
-  - **`org.signal:ringrtc-android`** (`2.72.1`, `:communicate` + `:communicate-dev`) — Signal's native WebRTC calling engine for Google Voice, WhatsApp, and Signal call interoperability. Runs in a dedicated `android:process=":webrtc"` process (`WebRtcProcessService`).
-- **Test-only and build-time-only tools (host JVM only):**
-  - **`org.robolectric:robolectric`** (`4.18.1`), **`org.mockito:mockito-core`** (`5.25.0`) — unit tests.
-  - **`dev.detekt`** (`2.0.0-alpha.6`), **`org.jlleitschuh.gradle.ktlint`** (`14.2.0`), **`com.github.ben-manes.versions`** (`0.66.0`) — Gradle build plugins.
+- **Shipped in `:communicate` and `:communicate-dev`:**
+  - `org.signal:ringrtc-android` (`2.72.1`, release and dev) — Signal's native WebRTC calling engine, isolated in a dedicated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`).
+  - `org.signal:libsignal-android` (`0.101.2`, `:communicate-dev` only, scoped to Signal's Maven repo in `settings.gradle.kts`) — Signal protocol and CDSI library; crypto runs in an isolated process (`communicate-dev/src/main/java/com/vayunmathur/communicate/service/SignalCryptoIsolatedService.kt`) and CDSI networking runs in `:signal_net` (`communicate-dev/src/main/java/com/vayunmathur/communicate/service/SignalNetProcessService.kt`).
+- **Host-only test and build tools:** `robolectric` (`4.18.1`), `mockito-core` (`5.25.0`), `detekt` (`2.0.0-alpha.6`), `ktlint` (`14.2.0`), `com.github.ben-manes.versions` (`0.66.0`).
 
 ### Third-Party Rust Crates
 
-Workspace `Cargo.lock` is audited with `deny.toml` (`cargo deny --config deny.toml check advisories bans licenses sources`) against RustSec, explicit TLS-library bans (`openssl`, `openssl-sys`, `native-tls`), crates.io-only source enforcement, and an explicit SPDX license allowlist (`Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `IJG`, `ISC`, `MIT`, `MPL-2.0`, `Unicode-3.0`, `Zlib`). Notable shipped crate families by risk, size, or licensing:
+Audited with `cargo deny` (`deny.toml`, `Cargo.lock`) against RustSec advisories, crates.io-only sources, explicit bans on C TLS libraries (`openssl`, `openssl-sys`, `native-tls`), and an explicit SPDX license allowlist:
 
-- **Hardware FFI / OS / JNI:** `ash` (Vulkan), `glow` (GLES), `libc`, `jni`/`jni-sys`, `glam`.
-- **Cryptography & E2EE protocols:** `fips203` (ML-KEM), `fips204` (ML-DSA), `openmls*` (RFC 9420 MLS for RCS in `:communicate-dev`), `pgp` (rPGP OpenPGP RFC 9580 in `:library:e2ee-openpgp` for `:securemail`), `keepass` (KDBX4 for `:passwords`), RustCrypto primitives (`aes`, `aes-gcm`, `aes-gcm-siv`, `chacha20poly1305`, `sha2`, `sha3`, `hmac`, `hkdf`, `curve25519-dalek`, `x25519-dalek`, `ed25519-dalek`, `p256`, `subtle`), and vendored Apache-2.0 `third_party/betocore` (Nearby/Quick Share crypto).
-- **Content filtering & document/media codecs:** `adblock` (Brave Shields engine in `:web`, MPL-2.0 file-level copyleft), `lopdf`, `hayro`, `hayro-jbig2`, `hayro-jpeg2000`, `ttf-parser`, `fax`, `jpeg-decoder`, `jpeg-encoder`, `png`, `tiff`, `flate2` (pure-Rust `miniz_oxide` backend), `ruzstd`, `zstd`, `quick-xml`.
-- **Host-only tooling:** `ureq` (`scripts/networklocation/wps_harvest`) and `mimalloc` (`scripts/maps/mamaps_build`, `scripts/networklocation/geodb_build`) are used exclusively in host-side build/harvest scripts.
+- **Graphics & OS bindings:** `ash` (Vulkan), `glow` (GLES), `libc`, `jni`/`jni-sys`, `glam`.
+- **Cryptography & E2EE:** `fips203` (ML-KEM), `fips204` (ML-DSA), `openmls*` (MLS for RCS in `:communicate-dev`), `pgp` (OpenPGP in `:library:e2ee-openpgp`), `keepass` (KDBX4 in `:passwords`), RustCrypto primitives (`aes`, `aes-gcm`, `aes-gcm-siv`, `chacha20poly1305`, `sha2`, `sha3`, `hmac`, `hkdf`, `curve25519-dalek`, `x25519-dalek`, `ed25519-dalek`, `p256`, `subtle`), and vendored `third_party/betocore` (Nearby Share crypto).
+- **Filtering, documents & media:** `adblock` (Brave Shields engine in `:web`), `lopdf`, `hayro`, `hayro-jbig2`, `hayro-jpeg2000`, `ttf-parser`, `fax`, `jpeg-decoder`, `jpeg-encoder`, `png`, `tiff`, `flate2` (`miniz_oxide`), `ruzstd`, `zstd`, `quick-xml`.
+- **Host-only build scripts:** `ureq`, `mimalloc`.
 
 ### Bundled Third-Party Assets
 
-- **On-device ML weights** (`photos`, `camera`, `library/ocr`, `rewind`, `speech`, `translate`, `openassistant`, `games/chess`, `youpipe`): Pinned by upstream revision and SHA-256 via `scripts/ml/fetch_*.py` and `scripts/ml/fetch_and_convert.sh` (provenance in each module's `src/main/assets/**/README.md`). `:speech` bundles **Supertonic 3** under an **OpenRAIL** use-restricted license.
-- **Android Auto GAL credential** (`auto/protocol/src/main/assets/gal/`): Embedded Google GAL leaf/key/root for head-unit projection interoperability (`GalCredential.kt`); expires `2027-03-31` and cannot be renewed.
+- **On-device ML weights** (`photos`, `camera`, `library/ocr`, `rewind`, `speech`, `translate`, `openassistant`, `games/chess`, `youpipe`): Pinned by upstream revision and SHA-256 (`scripts/ml/fetch_*.py`, provenance in each module's `src/main/assets/**/README.md`). `:speech` bundles Supertonic 3 under an OpenRAIL license.
+- **Android Auto head-unit credential** (`auto/protocol/src/main/assets/gal/`, `auto/protocol/src/main/java/com/vayunmathur/auto/protocol/GalCredential.kt`): Google GAL certificate/key for head-unit projection interoperability; expires `2027-03-31`.
 
 ---
 
-## 3. Guardrails for New External Hosts or Dependencies
+## 3. Guardrails for Dependencies & External Hosts
 
-1. **Maven & catalog scope:** `settings.gradle.kts` enforces `FAIL_ON_PROJECT_REPOS`; third-party Maven repositories must be content-scoped (`includeGroup(...)`), and all Gradle artifacts must be declared in `gradle/libs.versions.toml` under `GOOGLE / ANDROID / JETBRAINS` or `THIRD PARTY`.
-2. **Rust crate bar:** Shipped Android Rust dependencies must build as pure Rust, comply with workspace `Cargo.toml` lints (`unsafe_code = "deny"`, `unwrap_used = "deny"`, `expect_used = "deny"`, `panic = "deny"`, `indexing_slicing = "deny"`), pass `cargo deny --config deny.toml check advisories bans licenses sources`, and pass `python3 scripts/verify_seccomp_binaries.py`.
-3. **External server bar:** Every networked app must route HTTP/WS traffic through a single public `network.Networking` entry point over `:library:network`'s `NetworkClient` with the narrowest `networkSecurity { ... }` OS-level `network_security_config.xml` allowlist, gate optional external services behind explicit user opt-in, and document every external host in Section 1 in the same commit.
+- **Gradle dependencies:** `settings.gradle.kts` locks repositories to the root allowlist with content-scoped third-party repos, and all artifacts are declared in `gradle/libs.versions.toml`.
+- **Rust crates:** Workspace `Cargo.toml` denies `unsafe`, panics, unwraps, and unchecked indexing by default; CI checks `deny.toml` and `scripts/verify_seccomp_binaries.py`.
+- **App networking:** Every networked app routes HTTP and WebSocket traffic through one `network.Networking` entry point over `:library:network`'s `NetworkClient` (`library/network/`), uses the narrowest per-app domain and CA policy (`build-logic/src/main/kotlin/NetworkSecurityConfigGen.kt`), gates optional third-party services behind user opt-in, and lists every external host in Section 1.
