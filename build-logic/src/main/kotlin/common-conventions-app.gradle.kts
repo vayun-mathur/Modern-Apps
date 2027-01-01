@@ -232,6 +232,8 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             GenerateHardeningManifestTask::class.java,
         ) {
             memtagMode.set("sync")
+            nativeHeapZeroInitialized.set(true)
+            allowCrossUidActivitySwitchFromBelow.set(false)
             if (!hasManualNetworkSecurityConfig) {
                 networkSecurityConfig.set("@xml/network_security_config")
             }
