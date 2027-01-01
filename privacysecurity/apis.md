@@ -27,6 +27,7 @@ What our own servers (`maproj.org`, `maemail.org`, `brlyjgemzzwqb.org`, and Clou
 | **`podcasts`** | `static.maproj.org` | That your IP uses this app (shared catalog and offline search index) and which catalog podcast show IDs you open or refresh. |
 | **`photos`** | `data.maproj.org` | That your IP uses this app and which geographic map areas you load on the photo map. |
 | **`taxi`** | `data.maproj.org` | That your IP uses this app and which geographic map areas you load. |
+| **`weather`** | `static.maproj.org`, `data.maproj.org` | That your IP uses this app and which geographic weather grid areas and map areas you load. |
 
 ---
 
@@ -46,7 +47,6 @@ Payloads are encrypted on device; our server directly receives routing metadata,
 
 | App | Host | What the server directly receives from your IP |
 | :--- | :--- | :--- |
-| **`weather`** | `static.maproj.org`, `data.maproj.org`, `api.maproj.org` | Which geographic weather grid areas and map areas you load; exact latitude and longitude when querying uncovered coordinates such as open ocean. |
 | **`youpipe`** | `static.maproj.org`, `api.maproj.org` | 4-hex-character SHA-256 video ID prefix buckets for DeArrow thumbnail metadata; video ID and timestamp when fetching a custom thumbnail. |
 | **`appstore`** | `static.maproj.org`, `api.maproj.org` | Which open-source, mirror, watch-face, or proprietary repository indexes and APKs you download; with the opt-in Play proxy enabled, your search queries, viewed package IDs, installed Play package IDs (up to 200), requested download package IDs, and proxied icon URLs. |
 | **`maps`** | `data.maproj.org`, `static.maproj.org`, `api.maproj.org` | That your IP uses this app (shared offline map archive and updates); which 1°×1° geographic traffic areas you load, viewport coordinates for live traffic fallback, and transit stop IDs you check for live departures. |

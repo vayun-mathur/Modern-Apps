@@ -82,7 +82,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/weather/domain/map/OmColorize.kt
 - com/vayunmathur/weather/domain/map/OmTilesNative.kt — Rust tile bridge (`weather/src/main/rust/src/om/`, pure-Rust `#![forbid(unsafe_code)]` `.om` v3 decoder)
 ### network/ — static R2 reads + DTOs
-- com/vayunmathur/weather/network/WeatherApi.kt — one entry point: bundles/temperatures/time zone via `WxStatic`, place search via the on-device catalogue; the only origin read left is the flagged `WxStatic.NotCovered` (no land tile, e.g. open ocean) bundle fallback to `api.maproj.org/wx/v1`, which stays up for older clients
+- com/vayunmathur/weather/network/WeatherApi.kt — one entry point: bundles/temperatures/time zone solely via `WxStatic` (`static.maproj.org/wx/v1/`, all global tiles), place search via the on-device catalogue; `:weather` contacts only `static.maproj.org` and `data.maproj.org`
 - com/vayunmathur/weather/network/WxStatic.kt — R2 pack reader over pooled HTTP/2 `NetworkClient.execute` (concurrent per-key coalesced Range fetches + disk cache, run `next_check` staleness), manifest (`latest.json` `generated_at`), geo-block time zone, parallel search-row temperatures, and map metadata/region sampling from the run tiles (nearest 0.125° cell)
 - com/vayunmathur/weather/network/WxStaticSampling.kt — pure tile variable/derived-metric sampling and ISO hour/bbox helpers for `WxStatic`
 - com/vayunmathur/weather/network/OpenMeteoDto.kt

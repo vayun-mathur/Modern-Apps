@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** WeatherApi behaviour that does not need the live network: blank/short-circuit paths and the dead-server fallback. */
+/** WeatherApi behaviour that does not need the live network: blank/short-circuit paths and static-disabled failures. */
 @RunWith(AndroidJUnit4::class)
 class WeatherApiBehaviourTest {
 
@@ -21,14 +21,12 @@ class WeatherApiBehaviourTest {
 
     @BeforeTest fun setUp() {
         GeoDatabase.init(ctx)
-        // Hermetic failure path: static path disabled (NotCovered) and the
-        // flagged fallback pointed at a dead loopback port.
+        // Hermetic failure path: disable static R2 packs so every bundle read
+        // fails directly with NotCovered without touching the network.
         WxStatic.enabled = false
-        WeatherApi.bundleBaseOverride = "https://127.0.0.1:9/wx/v1"
     }
 
     @AfterTest fun tearDown() {
-        WeatherApi.bundleBaseOverride = null
         WxStatic.enabled = true
     }
 
@@ -49,9 +47,10 @@ class WeatherApiBehaviourTest {
     }
 
     @Test fun bundleDerivedCallsFailWithoutStaticCoverage() = runTest {
-        assertFailsWith<Exception> { WeatherApi.forecast(52.0, 13.0) }
-        assertFailsWith<Exception> { WeatherApi.airQuality(52.0, 13.0) }
-        assertFailsWith<Exception> { WeatherApi.timezoneAt(52.0, 13.0) }
+        assertFailsWith<WxStatic.NotCovered> { WeatherApi.bundle(52.0, 13.0) }
+        assertFailsWith<WxStatic.NotCovered> { WeatherApi.forecast(52.0, 13.0) }
+        assertFailsWith<WxStatic.NotCovered> { WeatherApi.airQuality(52.0, 13.0) }
+        assertFailsWith<WxStatic.NotCovered> { WeatherApi.timezoneAt(52.0, 13.0) }
         // Per-point reads degrade to absent/null instead of throwing.
         assertEquals(null, WeatherApi.currentTemperature(52.0, 13.0))
         assertEquals(emptyMap(), WeatherApi.currentTemperatures(listOf(52.0 to 13.0)))

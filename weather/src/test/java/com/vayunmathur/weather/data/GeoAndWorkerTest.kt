@@ -65,22 +65,19 @@ class GeoAndWorkerTest {
 
     @JUnitTest(timeout = 60_000)
     fun apiBundleFailsWithoutNetwork() = runTest {
-        // Hermetic: disable the static path (NotCovered) and point the
-        // flagged fallback at a dead loopback port, so the failure happens
-        // on internet-connected boxes too.
+        // Hermetic: disable the static path so bundle() throws NotCovered
+        // immediately with no network call on internet-connected boxes too.
         com.vayunmathur.weather.network.WxStatic.enabled = false
-        com.vayunmathur.weather.network.WeatherApi.bundleBaseOverride = "https://127.0.0.1:9/wx/v1"
         try {
             try {
                 WeatherApi.bundle(52.0, 13.0)
-                fail("expected network failure")
-            } catch (e: Exception) {
-                assertTrue(e.message != null || e is RuntimeException)
+                fail("expected NotCovered failure")
+            } catch (e: com.vayunmathur.weather.network.WxStatic.NotCovered) {
+                assertTrue(e.message != null)
             }
             // Batch temperatures degrade to an empty map, never a throw.
             assertTrue(WeatherApi.currentTemperatures(listOf(52.0 to 13.0)).isEmpty())
         } finally {
-            com.vayunmathur.weather.network.WeatherApi.bundleBaseOverride = null
             com.vayunmathur.weather.network.WxStatic.enabled = true
         }
     }

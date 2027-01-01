@@ -11,7 +11,7 @@ launcherIcon {
 }
 
 networkSecurity {
-    allowFirstParty("api.maproj.org", "data.maproj.org", "static.maproj.org")
+    allowFirstParty("data.maproj.org", "static.maproj.org")
 }
 
 // Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
@@ -90,6 +90,13 @@ rustNativeTests {
             // failed exactly that way once batch composition shifted).
             // forkEvery = 1 keeps the leak inside its own JVM.
             "com.vayunmathur.weather.network.WxStaticDiskCacheTest",
+            // These three tests call GeoDatabase.prepare(), mutating the
+            // process-wide GeoDatabase._status singleton to Ready/Failed;
+            // keep each in its own JVM so WeatherDaoTest.geoDatabaseAbsentSearch
+            // never sees leftover state when batch composition shifts.
+            "com.vayunmathur.weather.data.GeoAndWorkerTest",
+            "com.vayunmathur.weather.data.GeoDatabasePrepareShadowTest",
+            "com.vayunmathur.weather.data.GeoDatabaseRealSearchTest",
             "com.vayunmathur.weather.platform.ViewModelAddLocationTest",
             "com.vayunmathur.weather.platform.ViewModelDeviceFixTest",
             "com.vayunmathur.weather.platform.ViewModelFetchTest",

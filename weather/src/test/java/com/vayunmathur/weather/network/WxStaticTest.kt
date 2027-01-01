@@ -31,8 +31,8 @@ import java.util.zip.GZIPInputStream
  * tile + the finished days + the geo block (header, entry, block); the same
  * run later costs nothing until `next_check`, then one entry GET; a new run
  * costs entry + tile; a run replaced between the two GETs is caught by
- * If-Match; an ocean tile is a clean [WxStatic.NotCovered] (the flagged
- * no-land-tile case) and is not re-checked for 6 h.
+ * If-Match; an absent tile is a clean [WxStatic.NotCovered] and is not
+ * re-checked for 6 h.
  */
 class WxStaticTest {
     private val json = Json { ignoreUnknownKeys = true }

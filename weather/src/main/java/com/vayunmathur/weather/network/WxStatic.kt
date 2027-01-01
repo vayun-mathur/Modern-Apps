@@ -34,9 +34,8 @@ import java.io.File
  * tile (If-Match the entry's ETag, so a run replaced in between is caught)
  * plus one per new finished day (`hist/<day>.wxp`). The location's geo block
  * (elevation + time zone) is fetched once ever. Everything is cached on
- * disk. Any failure throws; callers fall back to their Room cache. The one
- * exception is [NotCovered] (a point with no land tile, e.g. open ocean),
- * where [WeatherApi] keeps a flagged origin fallback — see its doc.
+ * disk. Any failure (including [NotCovered] when a coordinate has no tile
+ * or pack entry) throws; callers fall back to their Room cache.
  */
 object WxStatic {
     private const val TAG = "WxStatic"
@@ -395,7 +394,7 @@ object WxStatic {
 
     /**
      * The full bundle for (lat, lon) at [nowEpoch] from R2. Throws on any
-     * failure ([NotCovered] for points without a tile, e.g. open ocean).
+     * failure ([NotCovered] when a coordinate has no tile or pack entry).
      */
     @Suppress("ThrowsCount")
     suspend fun bundle(

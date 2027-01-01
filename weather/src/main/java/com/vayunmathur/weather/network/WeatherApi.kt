@@ -1,63 +1,29 @@
 package com.vayunmathur.weather.network
 
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.weather.data.GeoDatabase
 
 /**
- * The weather app's one network entry point. Every read is served from
- * the static packs on Cloudflare R2 (`static.maproj.org/wx/v1/`, written
- * by the server's `wx export` — see [WxStatic]) or, for place search,
- * from the on-device catalogue ([GeoDatabase]). The origin bundle API
- * (`api.maproj.org/wx/v1`) stays up for released/older clients, but this
- * app no longer reads it for any normal read.
- *
- * FLAGGED EXCEPTION (the one read that is not fully moved): a point with
- * no land tile — open ocean, or a tile whose history days are not yet in
- * the packs — throws [WxStatic.NotCovered] from the static path. The
- * generator emits land tiles only; emitting every ocean tile would
- * multiply the run pack several-fold for coordinates the place catalogue
- * never returns. For that case only, [bundle] falls back to the origin
- * bundle so a user standing on a ferry still gets weather instead of an
- * error. Every other read (current, batch temperatures, time zone, map)
- * is R2/on-device only and simply degrades (absent row / null) there.
+ * The weather app's one network entry point. Every weather read is served
+ * solely from the static packs on Cloudflare R2 (`static.maproj.org/wx/v1/`,
+ * written by the server's `wx export` covering all global tiles — see
+ * [WxStatic]); place search runs from the on-device catalogue ([GeoDatabase]).
  *
  * Everything is in metric units; the UI converts at display time so
  * toggling °C/°F doesn't trigger another fetch.
  */
 object WeatherApi {
-    private const val BUNDLE_BASE = "https://api.maproj.org/wx/v1"
     private const val TAG = "WeatherApi"
-
-    // Test seam for the flagged NotCovered fallback only: point it at an
-    // unroutable address so failure-path tests stay hermetic.
-    @androidx.annotation.VisibleForTesting
-    internal var bundleBaseOverride: String? = null
-
-    private val bundleBase: String get() = bundleBaseOverride ?: BUNDLE_BASE
 
     /**
      * Fetch the full bundle (current + hourly + daily + 15-min + AQ) for a
      * single coordinate from R2. Throws on network / parse failure —
-     * callers wrap in try/catch and fall back to cache. See the class doc
-     * for the flagged [WxStatic.NotCovered] origin fallback.
+     * callers wrap in try/catch and fall back to cache.
      */
     suspend fun bundle(
         latitude: Double,
         longitude: Double,
-    ): WxBundle {
-        try {
-            return WxStatic.bundle(latitude, longitude)
-        } catch (e: WxStatic.NotCovered) {
-            if (bundleBaseOverride != null) throw e
-            Log.status(
-                TAG,
-                "static weather does not cover ($latitude,$longitude): ${e.message}; using flagged origin fallback",
-            )
-            val url = "$bundleBase/bundle?lat=$latitude&lon=$longitude&fields=all"
-            return NetworkClient.getJson(url)
-        }
-    }
+    ): WxBundle = WxStatic.bundle(latitude, longitude)
 
     /**
      * Fetch the current conditions + 24h hourly + 7-day daily forecast for a

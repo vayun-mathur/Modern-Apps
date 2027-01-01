@@ -12,7 +12,6 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import com.vayunmathur.library.util.databases
 import com.vayunmathur.weather.domain.roundCoord
 import com.vayunmathur.weather.network.ForecastResponse
-import com.vayunmathur.weather.network.WeatherApi
 import com.vayunmathur.weather.network.WxStatic
 import com.vayunmathur.weather.widget.loadWeatherSnapshot
 import kotlinx.coroutines.test.runTest
@@ -28,9 +27,9 @@ import kotlin.test.assertTrue
 /**
  * [WeatherRefreshWorker.doWork] and the widget snapshot loader against a
  * real [WeatherRepository] backed by an in-memory database (injected via
- * the `databases` cache, as in [WeatherRepositoryRealTest]). The network is
- * pointed at a dead loopback port so per-location refresh fails hermetically
- * and the worker's failure-isolation and success paths are deterministic.
+ * the `databases` cache, as in [WeatherRepositoryRealTest]). [WxStatic] is
+ * disabled so per-location refresh fails hermetically and the worker's
+ * failure-isolation and success paths are deterministic.
  */
 @RunWith(AndroidJUnit4::class)
 class WeatherWorkerAndWidgetTest {
@@ -47,12 +46,10 @@ class WeatherWorkerAndWidgetTest {
         WorkManagerTestInitHelper.initializeTestWorkManager(
             ctx, Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
         )
-        WeatherApi.bundleBaseOverride = "https://127.0.0.1:9/wx/v1"
         WxStatic.enabled = false
     }
 
     @AfterTest fun tearDown() {
-        WeatherApi.bundleBaseOverride = null
         WxStatic.enabled = true
         synchronized(databases) { databases.remove(WeatherDatabase::class) }
         db.close()
@@ -75,7 +72,7 @@ class WeatherWorkerAndWidgetTest {
         repo.insertLocation(loc("Berlin"))
         repo.insertLocation(loc("Paris", lat = 48.85, lon = 2.35))
         val worker = TestListenableWorkerBuilder<WeatherRefreshWorker>(ctx).build()
-        // Both bundles fail (dead loopback); each failure is logged and
+        // Both bundles fail (WxStatic disabled); each failure is logged and
         // skipped, the widget update still runs, and the worker succeeds
         // rather than retrying the whole batch.
         assertTrue(worker.doWork() is ListenableWorker.Result.Success)
