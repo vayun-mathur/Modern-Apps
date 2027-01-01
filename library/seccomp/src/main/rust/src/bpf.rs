@@ -15,6 +15,51 @@ compile_error!("ma_seccomp requires a little-endian target");
 /// Maximum number of instructions permitted in a single classic BPF program by Linux.
 pub const BPF_MAXINSNS: usize = 4096;
 
+/// Fixed compile-time capacity for compiled `ma_seccomp` programs (well above the ~350-instruction
+/// ceiling across all supported architectures and capability profiles).
+pub(crate) const MAX_COMPILED_INSNS: usize = 1024;
+
+/// Fixed-capacity, stack-allocated buffer for `Copy` items (`#![forbid(unsafe_code)]`, zero heap).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct FixedBuf<T: Copy, const N: usize> {
+    data: [T; N],
+    len: usize,
+}
+
+impl<T: Copy, const N: usize> FixedBuf<T, N> {
+    pub(crate) const fn new(fill: T) -> Self {
+        Self { data: [fill; N], len: 0 }
+    }
+
+    pub(crate) fn push(&mut self, value: T) -> bool {
+        if let Some(slot) = self.data.get_mut(self.len) {
+            *slot = value;
+            self.len += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(crate) fn as_slice(&self) -> &[T] {
+        self.data.get(..self.len).unwrap_or(&[])
+    }
+
+    pub(crate) fn as_mut_slice(&mut self) -> &mut [T] {
+        self.data.get_mut(..self.len).unwrap_or(&mut [])
+    }
+
+    pub(crate) fn last_mut(&mut self) -> Option<&mut T> {
+        let idx = self.len.checked_sub(1)?;
+        self.data.get_mut(idx)
+    }
+
+    #[cfg(all(target_os = "android", not(test)))]
+    pub(crate) const fn len(&self) -> usize {
+        self.len
+    }
+}
+
 /// Size in bytes of `struct seccomp_data` passed to seccomp-BPF filters.
 pub const SECCOMP_DATA_SIZE: u32 = 64;
 

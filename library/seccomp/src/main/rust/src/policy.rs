@@ -3,7 +3,7 @@
 //! the `App` profile, socket domain allowlists, and argument masks.
 
 use crate::bpf::{
-    AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, SECCOMP_RET_KILL_PROCESS,
+    FixedBuf, AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, SECCOMP_RET_KILL_PROCESS,
     SECCOMP_RET_TRAP,
 };
 use crate::{syscalls_aarch64, syscalls_arm, syscalls_x86_64};
@@ -409,22 +409,29 @@ impl PolicyFlags {
         }
     }
 
-    /// Exact list of permitted `socket(domain, ...)` families for these flags.
+    /// Fixed-capacity stack list of permitted `socket(domain, ...)` families for these flags.
     #[must_use]
-    pub fn allowed_socket_domains(self) -> Vec<u32> {
-        let mut domains = Vec::with_capacity(5);
-        domains.push(AF_UNIX);
+    pub(crate) fn allowed_socket_domains_buf(self) -> FixedBuf<u32, 5> {
+        let mut domains = FixedBuf::new(0);
+        let _ = domains.push(AF_UNIX);
         if self.allows_net() {
-            domains.push(AF_INET);
-            domains.push(AF_INET6);
+            let _ = domains.push(AF_INET);
+            let _ = domains.push(AF_INET6);
         }
         if self.allows_netlink() {
-            domains.push(AF_NETLINK);
+            let _ = domains.push(AF_NETLINK);
         }
         if self.allows_bluetooth() {
-            domains.push(AF_BLUETOOTH);
+            let _ = domains.push(AF_BLUETOOTH);
         }
         domains
+    }
+
+    /// Exact list of permitted `socket(domain, ...)` families for these flags.
+    #[cfg(not(all(target_os = "android", not(test))))]
+    #[must_use]
+    pub fn allowed_socket_domains(self) -> Vec<u32> {
+        self.allowed_socket_domains_buf().as_slice().to_vec()
     }
 }
 

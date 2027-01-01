@@ -13,6 +13,7 @@
 //! the low 32 bits only — matching kernel truncation and also blocking upper-32-bit
 //! smuggling of exact commands like `TIOCSTI`.
 
+use crate::bpf::FixedBuf;
 use crate::policy::PolicyFlags;
 
 /// Bitmask extracting `_IOC_TYPE` (bits `8..=15`) from a Linux `ioctl` request code.
@@ -95,6 +96,50 @@ const RANGE_F2FS_ADMIN_HI: (u32, u32) = (0xF51A, 0xF5FF);
 /// Device-mapper `DM_*` (`0xFD`, `<linux/dm-ioctl.h>`).
 const RANGE_DM: (u32, u32) = (0xFD00, 0xFDFF);
 
+/// Build the sorted, coalesced stack list of inclusive `(cmd & 0xFFFF)` ranges denied with
+/// `SECCOMP_RET_ERRNO(ENOTTY)` by the `App` profile for `flags`.
+#[must_use]
+pub(crate) fn app_denied_cmd16_ranges_buf(flags: PolicyFlags) -> FixedBuf<(u32, u32), 16> {
+    let mut raw: FixedBuf<(u32, u32), 16> = FixedBuf::new((0, 0));
+    let _ = raw.push(RANGE_FLOPPY);
+    let _ = raw.push(RANGE_BLK);
+    let _ = raw.push(RANGE_SG);
+    let _ = raw.push(RANGE_LOOP);
+    let _ = raw.push(RANGE_CDROM);
+    if !flags.allows_vpn() {
+        let _ = raw.push((IOCTL_TUN_CMD16_LO, IOCTL_TUN_CMD16_HI));
+    }
+    if !flags.allows_usb() {
+        let _ = raw.push(IOCTL_USBDEVFS_CMD16_RANGE);
+    }
+    if !flags.allows_camera() {
+        let _ = raw.push(IOCTL_VIDIOC_CMD16_RANGE);
+    }
+    let _ = raw.push(RANGE_FS_SHUTDOWN);
+    let _ = raw.push(RANGE_FS_EXT4_ADMIN);
+    let _ = raw.push(RANGE_PPP);
+    let _ = raw.push(RANGE_KVM_VHOST);
+    let _ = raw.push(RANGE_F2FS_ADMIN_LO);
+    let _ = raw.push(RANGE_F2FS_ADMIN_MID);
+    let _ = raw.push(RANGE_F2FS_ADMIN_HI);
+    let _ = raw.push(RANGE_DM);
+
+    let mut coalesced: FixedBuf<(u32, u32), 16> = FixedBuf::new((0, 0));
+    for &(lo, hi) in raw.as_slice() {
+        match coalesced.last_mut() {
+            Some((_, prev_hi)) if lo <= prev_hi.saturating_add(1) => {
+                if hi > *prev_hi {
+                    *prev_hi = hi;
+                }
+            }
+            _ => {
+                let _ = coalesced.push((lo, hi));
+            }
+        }
+    }
+    coalesced
+}
+
 /// Build the sorted, coalesced list of inclusive `(cmd & 0xFFFF)` ranges denied with
 /// `SECCOMP_RET_ERRNO(ENOTTY)` by the `App` profile for `flags`.
 ///
@@ -103,44 +148,10 @@ const RANGE_DM: (u32, u32) = (0xFD00, 0xFDFF);
 /// `UFFDIO` (`0xAA`), `SIOC*` (`0x89`), benign TTY (`0x5401..=0x5460` excluding
 /// `TIOCSTI`/`TIOCLINUX`), `FS_IOC_GETFLAGS`, `FS_IOC_*_VERITY*`, and Android `libsqlite.so`
 /// F2FS feature-probe/atomic-write ioctls unconditionally allowed.
+#[cfg(not(all(target_os = "android", not(test))))]
 #[must_use]
 pub fn app_denied_cmd16_ranges(flags: PolicyFlags) -> Vec<(u32, u32)> {
-    let mut raw = Vec::with_capacity(16);
-    raw.push(RANGE_FLOPPY);
-    raw.push(RANGE_BLK);
-    raw.push(RANGE_SG);
-    raw.push(RANGE_LOOP);
-    raw.push(RANGE_CDROM);
-    if !flags.allows_vpn() {
-        raw.push((IOCTL_TUN_CMD16_LO, IOCTL_TUN_CMD16_HI));
-    }
-    if !flags.allows_usb() {
-        raw.push(IOCTL_USBDEVFS_CMD16_RANGE);
-    }
-    if !flags.allows_camera() {
-        raw.push(IOCTL_VIDIOC_CMD16_RANGE);
-    }
-    raw.push(RANGE_FS_SHUTDOWN);
-    raw.push(RANGE_FS_EXT4_ADMIN);
-    raw.push(RANGE_PPP);
-    raw.push(RANGE_KVM_VHOST);
-    raw.push(RANGE_F2FS_ADMIN_LO);
-    raw.push(RANGE_F2FS_ADMIN_MID);
-    raw.push(RANGE_F2FS_ADMIN_HI);
-    raw.push(RANGE_DM);
-
-    let mut coalesced: Vec<(u32, u32)> = Vec::with_capacity(raw.len());
-    for (lo, hi) in raw {
-        match coalesced.last_mut() {
-            Some((_, prev_hi)) if lo <= prev_hi.saturating_add(1) => {
-                if hi > *prev_hi {
-                    *prev_hi = hi;
-                }
-            }
-            _ => coalesced.push((lo, hi)),
-        }
-    }
-    coalesced
+    app_denied_cmd16_ranges_buf(flags).as_slice().to_vec()
 }
 
 /// Reference oracle matching the compiled `App` profile `ioctl` BPF filter for `cmd` (low 32 bits).
@@ -150,5 +161,8 @@ pub fn is_app_ioctl_allowed(cmd: u32, flags: PolicyFlags) -> bool {
         return false;
     }
     let cmd16 = cmd & IOCTL_CMD16_MASK;
-    !app_denied_cmd16_ranges(flags).iter().any(|&(lo, hi)| cmd16 >= lo && cmd16 <= hi)
+    !app_denied_cmd16_ranges_buf(flags)
+        .as_slice()
+        .iter()
+        .any(|&(lo, hi)| cmd16 >= lo && cmd16 <= hi)
 }

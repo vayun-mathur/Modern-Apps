@@ -11,8 +11,9 @@
 //! filter so `landlock_*` syscalls run during startup and remain disallowed
 //! (`ENOSYS`) by seccomp for the rest of the process lifetime.
 
-use std::ffi::CString;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use crate::bpf::FixedBuf;
+use crate::install::last_errno;
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// Linux `landlock_create_ruleset(2)` syscall number (`aarch64`, `arm`, `x86_64`).
 pub const SYS_LANDLOCK_CREATE_RULESET: libc::c_long = 444;
@@ -236,6 +237,35 @@ pub const fn clamp_rule_access(requested: u64, handled: u64, is_dir: bool) -> u6
     }
 }
 
+const MAX_ANDROID_RULES: usize = 128;
+
+fn build_android_rules_buf<'a>(
+    writable_paths: impl Iterator<Item = &'a str>,
+    allow_shared_storage: bool,
+) -> FixedBuf<LandlockRule<'a>, MAX_ANDROID_RULES> {
+    let mut rules = FixedBuf::new(LandlockRule { path: "", access: 0 });
+    for &path in ANDROID_READ_ONLY_PATHS {
+        let _ = rules.push(LandlockRule { path, access: ACCESS_RO_EXEC });
+    }
+    for &path in ANDROID_DEV_PATHS {
+        let _ = rules.push(LandlockRule { path, access: ACCESS_DEV_RW });
+    }
+    let mut seen: FixedBuf<&'a str, MAX_ANDROID_RULES> = FixedBuf::new("");
+    for raw in writable_paths {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && !seen.as_slice().contains(&trimmed) {
+            let _ = seen.push(trimmed);
+            let _ = rules.push(LandlockRule { path: trimmed, access: ACCESS_RW_DIR });
+        }
+    }
+    if allow_shared_storage {
+        for &path in ANDROID_SHARED_STORAGE_PATHS {
+            let _ = rules.push(LandlockRule { path, access: ACCESS_RW_DIR });
+        }
+    }
+    rules
+}
+
 /// Build the ordered Android Landlock filesystem rules for an application process.
 ///
 /// - System/runtime paths receive [`ACCESS_RO_EXEC`].
@@ -243,37 +273,15 @@ pub const fn clamp_rule_access(requested: u64, handled: u64, is_dir: bool) -> u6
 /// - Non-empty deduplicated `writable_paths` receive [`ACCESS_RW_DIR`].
 /// - `/storage`, `/sdcard`, and `/mnt` receive [`ACCESS_RW_DIR`] only when
 ///   `allow_shared_storage` is `true`.
+#[cfg(not(all(target_os = "android", not(test))))]
 #[must_use]
 pub fn build_android_rules<'a>(
     writable_paths: &'a [String],
     allow_shared_storage: bool,
 ) -> Vec<LandlockRule<'a>> {
-    let mut rules = Vec::with_capacity(
-        ANDROID_READ_ONLY_PATHS.len()
-            + ANDROID_DEV_PATHS.len()
-            + writable_paths.len()
-            + usize::from(allow_shared_storage) * ANDROID_SHARED_STORAGE_PATHS.len(),
-    );
-    for &path in ANDROID_READ_ONLY_PATHS {
-        rules.push(LandlockRule { path, access: ACCESS_RO_EXEC });
-    }
-    for &path in ANDROID_DEV_PATHS {
-        rules.push(LandlockRule { path, access: ACCESS_DEV_RW });
-    }
-    let mut seen: Vec<&str> = Vec::with_capacity(writable_paths.len());
-    for raw in writable_paths {
-        let trimmed = raw.trim();
-        if !trimmed.is_empty() && !seen.contains(&trimmed) {
-            seen.push(trimmed);
-            rules.push(LandlockRule { path: trimmed, access: ACCESS_RW_DIR });
-        }
-    }
-    if allow_shared_storage {
-        for &path in ANDROID_SHARED_STORAGE_PATHS {
-            rules.push(LandlockRule { path, access: ACCESS_RW_DIR });
-        }
-    }
-    rules
+    build_android_rules_buf(writable_paths.iter().map(String::as_str), allow_shared_storage)
+        .as_slice()
+        .to_vec()
 }
 
 /// Probe the running kernel's highest supported Landlock ABI version.
@@ -355,10 +363,11 @@ pub fn enforce_rules(rules: &[LandlockRule<'_>]) -> LandlockStatus {
     LandlockStatus::Enforced { abi, rules_added }
 }
 
-/// Enforce the Android application Landlock policy once per process and record diagnostics.
+/// Enforce the Android application Landlock policy once per process from an iterator of
+/// writable paths (zero heap allocations).
 #[must_use]
-pub fn install_android_once(
-    writable_paths: &[String],
+pub(crate) fn install_android_once_iter<'a>(
+    writable_paths: impl Iterator<Item = &'a str>,
     allow_shared_storage: bool,
 ) -> LandlockStatus {
     if LANDLOCK_DONE.load(Ordering::Acquire) {
@@ -370,24 +379,27 @@ pub fn install_android_once(
         };
     }
 
-    let rules = build_android_rules(writable_paths, allow_shared_storage);
-    let status = enforce_rules(&rules);
-    match status {
-        LandlockStatus::Enforced { abi, .. } => {
-            LANDLOCK_ABI.store(abi, Ordering::Release);
-            LANDLOCK_ENFORCED.store(true, Ordering::Release);
-        }
-        LandlockStatus::Unsupported => {
-            LANDLOCK_ABI.store(0, Ordering::Release);
-            LANDLOCK_ENFORCED.store(false, Ordering::Release);
-        }
-        LandlockStatus::Failed { abi, .. } => {
-            LANDLOCK_ABI.store(abi, Ordering::Release);
-            LANDLOCK_ENFORCED.store(false, Ordering::Release);
-        }
-    }
+    let rules = build_android_rules_buf(writable_paths, allow_shared_storage);
+    let status = enforce_rules(rules.as_slice());
+    let (abi, enforced) = match status {
+        LandlockStatus::Enforced { abi, .. } => (abi, true),
+        LandlockStatus::Unsupported => (0, false),
+        LandlockStatus::Failed { abi, .. } => (abi, false),
+    };
+    LANDLOCK_ABI.store(abi, Ordering::Release);
+    LANDLOCK_ENFORCED.store(enforced, Ordering::Release);
     LANDLOCK_DONE.store(true, Ordering::Release);
     status
+}
+
+/// Enforce the Android application Landlock policy once per process and record diagnostics.
+#[cfg(not(all(target_os = "android", not(test))))]
+#[must_use]
+pub fn install_android_once(
+    writable_paths: &[String],
+    allow_shared_storage: bool,
+) -> LandlockStatus {
+    install_android_once_iter(writable_paths.iter().map(String::as_str), allow_shared_storage)
 }
 
 /// Probed Landlock kernel ABI version recorded during startup (`0` if unsupported/not run).
@@ -403,13 +415,26 @@ pub fn is_enforced() -> bool {
 }
 
 fn add_path_rule(ruleset_fd: libc::c_int, path: &str, requested_access: u64, handled: u64) -> bool {
-    let Ok(cpath) = CString::new(path) else {
+    const MAX_PATH_BUF: usize = 4096;
+    let bytes = path.as_bytes();
+    if bytes.is_empty() || bytes.len() >= MAX_PATH_BUF || bytes.contains(&0) {
+        return false;
+    }
+    let mut cpath = [0u8; MAX_PATH_BUF];
+    let Some(dst) = cpath.get_mut(..bytes.len()) else {
         return false;
     };
+    dst.copy_from_slice(bytes);
     // SAFETY: `cpath` is a valid NUL-terminated path; `O_PATH | O_CLOEXEC` opens an inode handle
     // without requiring read/write permissions on the target or traversing contents.
-    let raw_fd =
-        unsafe { libc::openat(libc::AT_FDCWD, cpath.as_ptr(), libc::O_PATH | libc::O_CLOEXEC, 0) };
+    let raw_fd = unsafe {
+        libc::openat(
+            libc::AT_FDCWD,
+            cpath.as_ptr().cast::<libc::c_char>(),
+            libc::O_PATH | libc::O_CLOEXEC,
+            0,
+        )
+    };
     if raw_fd < 0 {
         return false;
     }
@@ -458,10 +483,6 @@ fn syscall_fd_to_c_int(raw: libc::c_long) -> Option<libc::c_int> {
 #[cfg(target_pointer_width = "32")]
 const fn syscall_fd_to_c_int(raw: libc::c_long) -> Option<libc::c_int> {
     Some(raw)
-}
-
-fn last_errno() -> i32 {
-    std::io::Error::last_os_error().raw_os_error().unwrap_or(-1)
 }
 
 #[cfg(test)]

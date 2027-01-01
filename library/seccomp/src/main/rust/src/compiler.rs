@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 //! Pure-Rust seccomp-BPF bytecode compiler.
 //!
-//! Compiles a [`SeccompArch`] + [`SeccompProfile`] into a validated, compact
-//! `Vec<SockFilter>` using:
+//! Compiles a [`SeccompArch`] + [`SeccompProfile`] into validated, compact classic BPF
+//! bytecode using fixed-capacity stack buffers (zero heap allocations):
 //! 1. Single-architecture lock (`AUDIT_ARCH_*` mismatch -> `SECCOMP_RET_KILL_PROCESS`).
 //! 2. Inline argument-filtered handlers (`socket`, `socketpair`, `clone`, `prctl`, `ioctl`,
 //!    and offline `sendto`/`recvfrom` for `App`).
@@ -11,28 +11,71 @@
 //! 4. Post-emission static verification via [`crate::bpf::validate_program`].
 
 use crate::bpf::{
-    offset_arg_hi, offset_arg_lo, FilterError, SockFilter, OFFSET_ARCH, OFFSET_NR,
-    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EACCES, SECCOMP_RET_ERRNO_EAFNOSUPPORT,
-    SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_ERRNO_ENOTTY,
-    SECCOMP_RET_KILL_PROCESS,
+    offset_arg_hi, offset_arg_lo, FilterError, FixedBuf, SockFilter, MAX_COMPILED_INSNS,
+    OFFSET_ARCH, OFFSET_NR, SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EACCES,
+    SECCOMP_RET_ERRNO_EAFNOSUPPORT, SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS,
+    SECCOMP_RET_ERRNO_ENOTTY, SECCOMP_RET_KILL_PROCESS,
 };
-use crate::ioctl::{app_denied_cmd16_ranges, APP_DENIED_EXACT_IOCTLS, IOCTL_CMD16_MASK};
+use crate::ioctl::{app_denied_cmd16_ranges_buf, APP_DENIED_EXACT_IOCTLS, IOCTL_CMD16_MASK};
 use crate::ir::{Builder, LabelId, Target};
 use crate::policy::{
     PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NAMESPACE_MASK,
 };
 
-/// Coalesce a sorted, strictly increasing slice of syscall numbers into inclusive `[lo, hi]` runs.
-fn coalesce_ranges(syscalls: &[u32]) -> Result<Vec<(u32, u32)>, FilterError> {
-    let mut sorted = syscalls.to_vec();
-    sorted.sort_unstable();
+const MAX_SYSCALLS: usize = 512;
+const MAX_RANGES: usize = 256;
 
-    let mut ranges: Vec<(u32, u32)> = Vec::new();
-    for nr in sorted {
+/// Sort a small slice of syscall numbers in place without pulling `core::slice::sort` (driftsort).
+/// Input tables are already sorted with at most 9 capability-gated syscalls appended, so insertion
+/// sort runs in near-linear time.
+fn insertion_sort_u32(slice: &mut [u32]) {
+    let mut i = 1usize;
+    while i < slice.len() {
+        let Some(&key) = slice.get(i) else {
+            break;
+        };
+        let mut j = i;
+        while j > 0 {
+            let Some(&prev) = slice.get(j - 1) else {
+                break;
+            };
+            if prev <= key {
+                break;
+            }
+            if let Some(dst) = slice.get_mut(j) {
+                *dst = prev;
+            }
+            j -= 1;
+        }
+        if let Some(dst) = slice.get_mut(j) {
+            *dst = key;
+        }
+        i += 1;
+    }
+}
+
+/// Coalesce a slice of syscall numbers into sorted, strictly increasing inclusive `[lo, hi]` runs.
+fn coalesce_ranges<const R: usize>(
+    syscalls: &[u32],
+) -> Result<FixedBuf<(u32, u32), R>, FilterError> {
+    let mut sorted: FixedBuf<u32, MAX_SYSCALLS> = FixedBuf::new(0);
+    for &nr in syscalls {
+        if !sorted.push(nr) {
+            return Err(FilterError::TooManyInstructions(MAX_SYSCALLS));
+        }
+    }
+    insertion_sort_u32(sorted.as_mut_slice());
+
+    let mut ranges: FixedBuf<(u32, u32), R> = FixedBuf::new((0, 0));
+    for &nr in sorted.as_slice() {
         match ranges.last_mut() {
             Some((_, hi)) if nr == *hi => return Err(FilterError::DuplicateSyscall(nr)),
             Some((_, hi)) if nr == hi.saturating_add(1) => *hi = nr,
-            _ => ranges.push((nr, nr)),
+            _ => {
+                if !ranges.push((nr, nr)) {
+                    return Err(FilterError::TooManyInstructions(R));
+                }
+            }
         }
     }
     Ok(ranges)
@@ -115,7 +158,7 @@ fn emit_clone_namespace_check(b: &mut Builder, arch: SeccompArch, allow: LabelId
 /// Filter `prctl(option, ...)` to [`APP_ALLOWED_PRCTL_OPS`]; unlisted options
 /// return `SECCOMP_RET_ERRNO(EINVAL)` without executing the kernel handler.
 fn emit_prctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId) -> Result<(), FilterError> {
-    let prctl_ranges = coalesce_ranges(APP_ALLOWED_PRCTL_OPS)?;
+    let prctl_ranges = coalesce_ranges::<32>(APP_ALLOWED_PRCTL_OPS)?;
     let skip = b.new_label();
     let einval = b.new_label();
     b.jeq(arch.prctl_nr(), Target::Next, Target::Label(skip));
@@ -124,7 +167,7 @@ fn emit_prctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId) -> Resul
         b.jeq(0, Target::Next, Target::Label(einval));
     }
     b.ld_abs(offset_arg_lo(0));
-    emit_range_bst(b, &prctl_ranges, allow, einval);
+    emit_range_bst(b, prctl_ranges.as_slice(), allow, einval);
     b.bind(einval);
     b.ret_k(SECCOMP_RET_ERRNO_EINVAL);
     b.bind(skip);
@@ -164,27 +207,19 @@ fn emit_app_ioctl_check(b: &mut Builder, arch: SeccompArch, flags: PolicyFlags, 
         b.jeq(cmd, Target::Label(enotty), Target::Next);
     }
     b.alu_and_k(IOCTL_CMD16_MASK);
-    let denied_ranges = app_denied_cmd16_ranges(flags);
-    emit_range_bst(b, &denied_ranges, enotty, allow);
+    let denied_ranges = app_denied_cmd16_ranges_buf(flags);
+    emit_range_bst(b, denied_ranges.as_slice(), enotty, allow);
     b.bind(enotty);
     b.ret_k(SECCOMP_RET_ERRNO_ENOTTY);
     b.bind(skip);
 }
 
-/// Compile a seccomp-BPF program for the given architecture and profile.
-///
-/// The returned program is guaranteed to pass [`validate_program`] and enforce:
-/// - Rule 1: `AUDIT_ARCH` mismatch -> `SECCOMP_RET_KILL_PROCESS`
-/// - Rule 2: Explicit syscall allowlist (`App`: `APP_HARD_DENY` and `x86_64` x32 ABI ->
-///   `profile.deny_action()`, every other unlisted syscall -> `SECCOMP_RET_ERRNO(ENOSYS)`)
-/// - Rule 3: `App`: `socket(domain, ...)` restricted to profile's allowed domains;
-///   `socketpair(domain, ...)` restricted to `AF_UNIX`
-/// - Rule 4: `App`: `clone(flags, ...)` rejects all `CLONE_NEW*` namespace bits;
-///   `prctl(option, ...)` restricted to `APP_ALLOWED_PRCTL_OPS`; `ioctl` filtered by command/caps
-pub fn compile_filter(
+/// Compile a seccomp-BPF program into a fixed-capacity stack buffer (zero heap allocations).
+pub(crate) fn compile_filter_into(
     arch: SeccompArch,
     profile: SeccompProfile,
-) -> Result<Vec<SockFilter>, FilterError> {
+    out: &mut FixedBuf<SockFilter, MAX_COMPILED_INSNS>,
+) -> Result<(), FilterError> {
     let mut b = Builder::new();
     let allow = b.new_label();
     let deny = b.new_label();
@@ -211,7 +246,27 @@ pub fn compile_filter(
     b.bind(deny);
     b.ret_k(profile.deny_action().seccomp_ret());
 
-    b.finish()
+    b.finish_into(out)
+}
+
+/// Compile a seccomp-BPF program for the given architecture and profile.
+///
+/// The returned program is guaranteed to pass [`validate_program`] and enforce:
+/// - Rule 1: `AUDIT_ARCH` mismatch -> `SECCOMP_RET_KILL_PROCESS`
+/// - Rule 2: Explicit syscall allowlist (`App`: `APP_HARD_DENY` and `x86_64` x32 ABI ->
+///   `profile.deny_action()`, every other unlisted syscall -> `SECCOMP_RET_ERRNO(ENOSYS)`)
+/// - Rule 3: `App`: `socket(domain, ...)` restricted to profile's allowed domains;
+///   `socketpair(domain, ...)` restricted to `AF_UNIX`
+/// - Rule 4: `App`: `clone(flags, ...)` rejects all `CLONE_NEW*` namespace bits;
+///   `prctl(option, ...)` restricted to `APP_ALLOWED_PRCTL_OPS`; `ioctl` filtered by command/caps
+#[cfg(not(all(target_os = "android", not(test))))]
+pub fn compile_filter(
+    arch: SeccompArch,
+    profile: SeccompProfile,
+) -> Result<Vec<SockFilter>, FilterError> {
+    let mut buf = FixedBuf::new(SockFilter::stmt(0, 0));
+    compile_filter_into(arch, profile, &mut buf)?;
+    Ok(buf.as_slice().to_vec())
 }
 
 fn range_contains(ranges: &[(u32, u32)], nr: u32) -> bool {
@@ -252,39 +307,58 @@ fn emit_app_policy(
     // Build effective unconditional allowlist from base + capability-gated tables.
     let base = arch.app_unconditional_syscalls();
     let net_socks = arch.app_net_socket_syscalls();
-    let mut allow_nrs = Vec::with_capacity(base.len() + net_socks.len() + 2);
-    allow_nrs.extend_from_slice(base);
+    let mut allow_nrs: FixedBuf<u32, MAX_SYSCALLS> = FixedBuf::new(0);
+    for &nr in base {
+        if !allow_nrs.push(nr) {
+            return Err(FilterError::TooManyInstructions(MAX_SYSCALLS));
+        }
+    }
     if flags.allows_network_sockets() {
-        allow_nrs.extend_from_slice(net_socks);
-        allow_nrs.push(arch.sendto_nr());
-        allow_nrs.push(arch.recvfrom_nr());
+        for &nr in net_socks {
+            if !allow_nrs.push(nr) {
+                return Err(FilterError::TooManyInstructions(MAX_SYSCALLS));
+            }
+        }
+        if !allow_nrs.push(arch.sendto_nr()) || !allow_nrs.push(arch.recvfrom_nr()) {
+            return Err(FilterError::TooManyInstructions(MAX_SYSCALLS));
+        }
     }
 
-    let allow_ranges = coalesce_ranges(&allow_nrs)?;
-    let hard_deny_ranges = coalesce_ranges(arch.app_hard_deny_syscalls())?;
-    let offline_net_ranges =
-        if flags.allows_network_sockets() { Vec::new() } else { coalesce_ranges(net_socks)? };
-    let mut conditional = vec![
-        arch.ioctl_nr(),
-        arch.socket_nr(),
-        arch.socketpair_nr(),
-        arch.clone_nr(),
-        arch.prctl_nr(),
-    ];
+    let allow_ranges = coalesce_ranges::<MAX_RANGES>(allow_nrs.as_slice())?;
+    let hard_deny_ranges = coalesce_ranges::<128>(arch.app_hard_deny_syscalls())?;
+    let offline_net_ranges = if flags.allows_network_sockets() {
+        FixedBuf::new((0, 0))
+    } else {
+        coalesce_ranges::<32>(net_socks)?
+    };
+    let mut conditional: FixedBuf<u32, 16> = FixedBuf::new(0);
+    let _ = conditional.push(arch.ioctl_nr());
+    let _ = conditional.push(arch.socket_nr());
+    let _ = conditional.push(arch.socketpair_nr());
+    let _ = conditional.push(arch.clone_nr());
+    let _ = conditional.push(arch.prctl_nr());
     if !flags.allows_network_sockets() {
-        conditional.push(arch.sendto_nr());
-        conditional.push(arch.recvfrom_nr());
+        let _ = conditional.push(arch.sendto_nr());
+        let _ = conditional.push(arch.recvfrom_nr());
     }
-    check_disjoint_ranges(&allow_ranges, &hard_deny_ranges, &conditional)?;
-    check_disjoint_ranges(&allow_ranges, &offline_net_ranges, &conditional)?;
-    check_disjoint_ranges(&hard_deny_ranges, &offline_net_ranges, &[])?;
+    check_disjoint_ranges(
+        allow_ranges.as_slice(),
+        hard_deny_ranges.as_slice(),
+        conditional.as_slice(),
+    )?;
+    check_disjoint_ranges(
+        allow_ranges.as_slice(),
+        offline_net_ranges.as_slice(),
+        conditional.as_slice(),
+    )?;
+    check_disjoint_ranges(hard_deny_ranges.as_slice(), offline_net_ranges.as_slice(), &[])?;
 
     // Rule 2: Hot-path balanced range BST over effective unconditional allowlist.
     // Emit a local ALLOW return right after the allow-BST so every BST branch delta
     // stays well below classic BPF's u8::MAX (255) conditional jump limit.
     let allow_hot = b.new_label();
     let cond_check = b.new_label();
-    emit_range_bst(b, &allow_ranges, allow_hot, cond_check);
+    emit_range_bst(b, allow_ranges.as_slice(), allow_hot, cond_check);
     b.bind(allow_hot);
     b.ret_k(SECCOMP_RET_ALLOW);
 
@@ -292,8 +366,8 @@ fn emit_app_policy(
     b.bind(cond_check);
     emit_app_ioctl_check(b, arch, flags, allow);
     let eafnosupport = b.new_label();
-    let domains = flags.allowed_socket_domains();
-    emit_socket_check(b, arch, arch.socket_nr(), &domains, allow, eafnosupport);
+    let domains = flags.allowed_socket_domains_buf();
+    emit_socket_check(b, arch, arch.socket_nr(), domains.as_slice(), allow, eafnosupport);
     emit_socket_check(b, arch, arch.socketpair_nr(), &[AF_UNIX], allow, eafnosupport);
     emit_clone_namespace_check(b, arch, allow, deny);
     emit_prctl_check(b, arch, allow)?;
@@ -302,7 +376,7 @@ fn emit_app_policy(
         let after_offline_net = b.new_label();
         emit_null_addr_socket_check(b, arch, arch.sendto_nr(), allow, eacces);
         emit_null_addr_socket_check(b, arch, arch.recvfrom_nr(), allow, eacces);
-        emit_range_bst(b, &offline_net_ranges, eacces, after_offline_net);
+        emit_range_bst(b, offline_net_ranges.as_slice(), eacces, after_offline_net);
         b.bind(eacces);
         b.ret_k(SECCOMP_RET_ERRNO_EACCES);
         b.bind(after_offline_net);
@@ -315,7 +389,7 @@ fn emit_app_policy(
         b.jge(X32_SYSCALL_BIT, Target::Label(deny), Target::Next);
     }
     let enosys = b.new_label();
-    emit_range_bst(b, &hard_deny_ranges, deny, enosys);
+    emit_range_bst(b, hard_deny_ranges.as_slice(), deny, enosys);
 
     b.bind(eafnosupport);
     b.ret_k(SECCOMP_RET_ERRNO_EAFNOSUPPORT);

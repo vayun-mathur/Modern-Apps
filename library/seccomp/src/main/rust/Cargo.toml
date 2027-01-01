@@ -13,6 +13,8 @@ crate-type = ["cdylib", "rlib"]
 workspace = true
 
 [dependencies]
+libc = { version = "0.2.190", default-features = false }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
 jni.workspace = true
 jni_bridge = { path = "../../../../jni-bridge/src/main/rust" }
-libc.workspace = true

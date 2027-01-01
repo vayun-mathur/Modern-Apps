@@ -1,3 +1,4 @@
+#![cfg_attr(all(target_os = "android", not(test)), no_std)]
 #![deny(unsafe_code)]
 //! Pure-Rust seccomp-BPF explicit syscall allowlist for Modern-Apps.
 //!
@@ -5,10 +6,15 @@
 //! dependencies and installs it across all process threads atomically via
 //! `seccomp(SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, ...)`.
 //!
+//! Android release builds compile as `#![no_std]` with pure `core` + fixed-capacity
+//! stack buffers (zero `libstd`, zero `alloc`, zero heap allocations, zero unwinder)
+//! and a minimal raw `JNIEnv` vtable shim.
+//!
 //! All bytecode construction, syscall tables, policy rules, static validation,
 //! and the reference cBPF VM simulator are `#![forbid(unsafe_code)]`. Only
-//! [`install`], [`landlock`], and [`trap`] use `unsafe` for the `prctl(2)`/
-//! `seccomp(2)`, `landlock_*(2)`, and `sigaction(2)`/`SIGSYS` kernel boundaries.
+//! [`install`], [`landlock`], [`trap`], and the Android `no_std` FFI shim in
+//! [`jni`] use `unsafe` for the `prctl(2)`/`seccomp(2)`, `landlock_*(2)`,
+//! `sigaction(2)`/`SIGSYS`, and raw JNI kernel/runtime boundaries.
 
 pub mod bpf;
 pub mod compiler;
@@ -25,12 +31,16 @@ pub mod trap;
 pub mod vm;
 
 pub use bpf::{validate_program, FilterError, SockFilter, BPF_MAXINSNS};
+#[cfg(not(all(target_os = "android", not(test))))]
 pub use compiler::compile_filter;
 pub use install::{install_once, install_program_unchecked_once, InstallError, InstallOutcome};
 pub use landlock::{LandlockRule, LandlockStatus};
 pub use policy::{DenyAction, PolicyFlags, SeccompArch, SeccompProfile};
 
+use bpf::{FixedBuf, MAX_COMPILED_INSNS};
+
 /// App-private writable directories and shared-storage gate for Landlock installation.
+#[cfg(not(all(target_os = "android", not(test))))]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LandlockConfig {
     /// App-private writable directories (`dataDir`, `cacheDir`, `codeCacheDir`, etc.).
@@ -52,7 +62,7 @@ pub fn install_current_process_with_trap(
     profile: SeccompProfile,
     trap_path: Option<&str>,
 ) -> Result<InstallOutcome, InstallError> {
-    install_current_process_with_landlock_and_trap(profile, trap_path, None)
+    install_current_process_iter(profile, trap_path, None::<(core::iter::Empty<&str>, bool)>)
 }
 
 /// Enforce optional Linux Landlock filesystem restrictions **before** registering the
@@ -61,21 +71,37 @@ pub fn install_current_process_with_trap(
 ///
 /// Running Landlock first ensures `landlock_*` syscalls complete before seccomp locks
 /// down the process (so seccomp never has to allow `landlock_*` afterward).
+#[cfg(not(all(target_os = "android", not(test))))]
 pub fn install_current_process_with_landlock_and_trap(
     profile: SeccompProfile,
     trap_path: Option<&str>,
     landlock_cfg: Option<&LandlockConfig>,
 ) -> Result<InstallOutcome, InstallError> {
+    let landlock_iter = landlock_cfg
+        .map(|cfg| (cfg.writable_paths.iter().map(String::as_str), cfg.allow_shared_storage));
+    install_current_process_iter(profile, trap_path, landlock_iter)
+}
+
+/// Zero-allocation shared core for installing optional Landlock + `SIGSYS` forensic trap
+/// recorder + compiled seccomp-BPF filter across all threads.
+pub(crate) fn install_current_process_iter<'a>(
+    profile: SeccompProfile,
+    trap_path: Option<&str>,
+    landlock_cfg: Option<(impl Iterator<Item = &'a str>, bool)>,
+) -> Result<InstallOutcome, InstallError> {
     if install::is_installed() {
         return Ok(InstallOutcome::AlreadyInstalled);
     }
     let arch = SeccompArch::current_target().ok_or(InstallError::UnsupportedArchitecture)?;
-    let program = compile_filter(arch, profile).map_err(InstallError::InvalidProgram)?;
-    if let (SeccompProfile::App(_), Some(cfg)) = (profile, landlock_cfg) {
-        let _ = landlock::install_android_once(&cfg.writable_paths, cfg.allow_shared_storage);
+    let mut program: FixedBuf<SockFilter, MAX_COMPILED_INSNS> =
+        FixedBuf::new(SockFilter::stmt(0, 0));
+    compiler::compile_filter_into(arch, profile, &mut program)
+        .map_err(InstallError::InvalidProgram)?;
+    if let (SeccompProfile::App(_), Some((paths, allow_shared))) = (profile, landlock_cfg) {
+        let _ = landlock::install_android_once_iter(paths, allow_shared);
     }
     maybe_install_trap_handler(profile, trap_path);
-    install_once(&program)
+    install_once(program.as_slice())
 }
 
 /// Compile and install `profile` (with optional `SIGSYS` forensic recorder at `trap_path`)
@@ -85,9 +111,12 @@ pub fn install_program_with_trap_unchecked(
     trap_path: Option<&str>,
 ) -> Result<(), InstallError> {
     let arch = SeccompArch::current_target().ok_or(InstallError::UnsupportedArchitecture)?;
-    let program = compile_filter(arch, profile).map_err(InstallError::InvalidProgram)?;
+    let mut program: FixedBuf<SockFilter, MAX_COMPILED_INSNS> =
+        FixedBuf::new(SockFilter::stmt(0, 0));
+    compiler::compile_filter_into(arch, profile, &mut program)
+        .map_err(InstallError::InvalidProgram)?;
     maybe_install_trap_handler(profile, trap_path);
-    install_program_unchecked_once(&program)
+    install_program_unchecked_once(program.as_slice())
 }
 
 fn maybe_install_trap_handler(profile: SeccompProfile, trap_path: Option<&str>) {
