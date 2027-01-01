@@ -3,6 +3,10 @@ package com.vayunmathur.maps.platform
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.map.MapBody
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.security.MessageDigest
+import java.util.zip.DeflaterOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import kotlin.test.Test
@@ -83,5 +87,70 @@ class BodyAssetLoaderTest {
             assertEquals(1234f, spec.demMetres(spec.demPacked(1234f)), "$body dem round trip")
             assertEquals(-5000f, spec.demMetres(spec.demPacked(-5000f)), "$body dem negative")
         }
+    }
+
+    @Test
+    fun `rocky dems decode bit-for-bit losslessly`() = runBlocking {
+        val expectedSha256 = mapOf(
+            MapBody.Mercury to "f15b83fc6bbc4fbf057fe8d49675cf5c20bab8b7180872f578e17dd6815e088a",
+            MapBody.Moon to "9c610d5a6c0fca07123292281843d4186411c09e6ff26412f6d88af06af4d90a",
+            MapBody.Mars to "a615e3f92650cd1dd8d581441569a42b7af7cd88a4ba131c0b18dd1caa82bc57",
+        )
+        for ((body, expected) in expectedSha256) {
+            val textures = BodyAssetLoader.load(app, body)
+            assertNotNull(textures, "$body")
+            val digest = MessageDigest.getInstance("SHA-256").digest(textures.demRg)
+            val hex = digest.joinToString("") { "%02x".format(it) }
+            assertEquals(expected, hex, "$body DEM SHA-256 mismatch")
+        }
+    }
+
+    @Test
+    fun `decoded jpeg colour textures keep rgba channel order and full opacity`() = runBlocking {
+        val mars = BodyAssetLoader.load(app, MapBody.Mars)
+        assertNotNull(mars)
+        val (marsR, _, marsB, marsA) = meanRgba(mars.colorRgba)
+        assertTrue(marsR > marsB + 20.0, "Mars must be red-dominant (R=$marsR, B=$marsB)")
+        assertEquals(255.0, marsA, "Mars alpha must be opaque")
+
+        val neptune = BodyAssetLoader.load(app, MapBody.Neptune)
+        assertNotNull(neptune)
+        val (nepR, _, nepB, nepA) = meanRgba(neptune.colorRgba)
+        assertTrue(nepB > nepR + 60.0, "Neptune must be blue-dominant (R=$nepR, B=$nepB)")
+        assertEquals(255.0, nepA, "Neptune alpha must be opaque")
+    }
+
+    @Test
+    fun `dem decoder rejects truncated and overlong streams`() {
+        fun zlibOf(bytes: ByteArray): ByteArray {
+            val out = ByteArrayOutputStream()
+            DeflaterOutputStream(out).use { it.write(bytes) }
+            return out.toByteArray()
+        }
+        assertNull(BodyAssetLoader.decodeDemRgz(ByteArrayInputStream(zlibOf(ByteArray(6))), 2, 2))
+        assertNull(BodyAssetLoader.decodeDemRgz(ByteArrayInputStream(zlibOf(ByteArray(10))), 2, 2))
+        assertNotNull(BodyAssetLoader.decodeDemRgz(ByteArrayInputStream(zlibOf(ByteArray(8))), 2, 2))
+    }
+
+    private fun meanRgba(rgba: ByteArray): DoubleArray {
+        val pixels = rgba.size / 4
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        var a = 0L
+        var i = 0
+        while (i < rgba.size) {
+            r += rgba[i].toInt() and 0xFF
+            g += rgba[i + 1].toInt() and 0xFF
+            b += rgba[i + 2].toInt() and 0xFF
+            a += rgba[i + 3].toInt() and 0xFF
+            i += 4
+        }
+        return doubleArrayOf(
+            r.toDouble() / pixels,
+            g.toDouble() / pixels,
+            b.toDouble() / pixels,
+            a.toDouble() / pixels,
+        )
     }
 }

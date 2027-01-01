@@ -1,7 +1,7 @@
 {
   "width": 2048,
   "height": 1024,
-  "format": "RGBA8",
+  "format": "JPEG (jpegli q=88, 4:2:0, decoded to RGBA8)",
   "projection": "equirectangular",
   "lon_range": [
     -180,

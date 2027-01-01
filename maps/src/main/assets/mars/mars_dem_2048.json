@@ -1,7 +1,7 @@
 {
   "width": 2048,
   "height": 1024,
-  "format": "RG8 packed uint16",
+  "format": "RG8 packed uint16 (zlib MED-zigzag plane-split)",
   "units": "half-metres + 20000 (i.e. metres = (v - 20000) / 2)",
   "radius_km": 3396.0,
   "projection": "equirectangular",

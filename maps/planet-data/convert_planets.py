@@ -2,11 +2,12 @@
 """Convert published planetary mosaics into the maps app's bundled raster sets.
 
 Same offline pipeline as the Moon pair (NASA SVS 4720, converted by the
-earlier `analysis/convert_moon.py`): every body ships as raw equirectangular
+earlier `analysis/convert_moon.py`): every body ships as compressed equirectangular
 assets under `maps/src/main/assets/<body>/` —
 
-  <body>_color_<W>.rgba   RGBA8 colour, lon -180..180 / lat 90..-90
-  <body>_dem_<W>.rg       RG8 packed uint16 DEM (rocky bodies only):
+  <body>_color_<W>.jpg    JPEG (4:2:0) colour, lon -180..180 / lat 90..-90
+  <body>_dem_<W>.rgz      Lossless zlib-compressed MED-predicted zigzag plane-split
+                          uint16 DEM (rocky bodies only), decoded to RG8:
                           R = high byte, G = low byte of
                           packed = metres / 0.5 + 20000 (clamped 0..65535)
   <body>_ring_1024.rgba   1024x1 RGBA radial ring strip (ringed giants only),
@@ -24,6 +25,7 @@ Requires: numpy, Pillow, tifffile (build-time only).
 import argparse
 import json
 import pathlib
+import zlib
 
 import numpy as np
 from PIL import Image
@@ -38,36 +40,49 @@ def write_sidecar(path: pathlib.Path, **fields):
     path.write_text(json.dumps(fields, indent=2) + "\n")
 
 
-def save_rgba(img: Image.Image, out: pathlib.Path, source: str, w: int, h: int):
-    img = img.convert("RGBA")
+def save_jpeg(img: Image.Image, out: pathlib.Path, source: str, w: int, h: int, quality: int = 90):
+    img = img.convert("RGB")
     if img.size != (w, h):
         img = img.resize((w, h), Image.LANCZOS)
-    img.save(out.with_suffix(".tmp.png"))  # placeholder replaced below
-    out.with_suffix(".tmp.png").unlink()
-    out.write_bytes(img.tobytes())
+    img.save(out, format="JPEG", quality=quality, subsampling="4:2:0", optimize=True)
     write_sidecar(
         out.with_suffix(".json"),
-        width=w, height=h, format="RGBA8", projection="equirectangular",
+        width=w, height=h, format=f"JPEG (q={quality}, 4:2:0, decoded to RGBA8)",
+        projection="equirectangular",
         lon_range=[-180, 180], lat_range=[-90, 90], source=source,
     )
-    print(f"{out.name}: {w}x{h} {out.stat().st_size / 1e6:.1f} MB")
+    print(f"{out.name}: {w}x{h} {out.stat().st_size / 1e6:.3f} MB")
 
 
 def save_dem(metres: np.ndarray, out: pathlib.Path, source: str, radius_km: float):
     h, w = metres.shape
     packed = np.clip(metres / DEM_UNIT + DEM_OFFSET, 0, 65535).round().astype(np.uint16)
-    rg = np.empty((h, w, 2), dtype=np.uint8)
-    rg[..., 0] = (packed >> 8).astype(np.uint8)
-    rg[..., 1] = (packed & 0xFF).astype(np.uint8)
-    out.write_bytes(rg.tobytes())
+    hi = bytearray(w * h)
+    lo = bytearray(w * h)
+    for y in range(h):
+        row = y * w
+        for x in range(w):
+            v = int(packed[y, x])
+            a = int(packed[y, x - 1]) if x > 0 else 0
+            b = int(packed[y - 1, x]) if y > 0 else 0
+            c = int(packed[y - 1, x - 1]) if (x > 0 and y > 0) else 0
+            mn = a if a < b else b
+            mx = b if a < b else a
+            pred = mn if c >= mx else (mx if c <= mn else a + b - c)
+            diff = (v - pred) & 0xFFFF
+            s = diff if diff < 32768 else diff - 65536
+            zz = ((s << 1) ^ (s >> 15)) & 0xFFFF
+            hi[row + x] = zz >> 8
+            lo[row + x] = zz & 0xFF
+    out.write_bytes(zlib.compress(bytes(hi) + bytes(lo), 9))
     write_sidecar(
         out.with_suffix(".json"),
-        width=w, height=h, format="RG8 packed uint16",
+        width=w, height=h, format="RG8 packed uint16 (zlib MED-zigzag plane-split)",
         units="half-metres + 20000 (i.e. metres = (v - 20000) / 2)",
         radius_km=radius_km, projection="equirectangular",
         lon_range=[-180, 180], lat_range=[-90, 90], source=source,
     )
-    print(f"{out.name}: {w}x{h} {out.stat().st_size / 1e6:.1f} MB "
+    print(f"{out.name}: {w}x{h} {out.stat().st_size / 1e6:.3f} MB "
           f"(elev {metres.min():.0f}..{metres.max():.0f} m)")
 
 
@@ -159,25 +174,25 @@ def main():
     # stereo), public domain (USGS/NASA). Colour 4096 wide like the Moon.
     mercury = ASSETS / "mercury"
     mercury.mkdir(parents=True, exist_ok=True)
-    save_rgba(
+    save_jpeg(
         load_colour_tif(raw / "Mercury_MESSENGER_MDIS_Basemap_EnhancedColor_Mosaic_Global_665m.tif", 4096, 2048),
-        mercury / "mercury_color_4096.rgba",
+        mercury / "mercury_color_4096.jpg",
         "USGS MESSENGER MDIS Basemap EnhancedColor Mosaic Global 665m (PDS/ASC S3)", 4096, 2048)
     save_dem(
         load_dem_tif(raw / "Mercury_Messenger_USGS_DEM_Global_665m_v2.tif", 2048, 1024),
-        mercury / "mercury_dem_2048.rg",
+        mercury / "mercury_dem_2048.rgz",
         "USGS Mercury MESSENGER DEM Global 665m v2 (MLA + stereo, rel 2439.4 km sphere)", 2439.4)
 
     # Mars: USGS Viking colour mosaic + MGS MOLA DEM, public domain.
     mars = ASSETS / "mars"
     mars.mkdir(parents=True, exist_ok=True)
-    save_rgba(
+    save_jpeg(
         load_colour_tif(raw / "Mars_Viking_ClrMosaic_global_925m.tif", 4096, 2048),
-        mars / "mars_color_4096.rgba",
+        mars / "mars_color_4096.jpg",
         "USGS Mars Viking ClrMosaic global 925m (PDS/ASC S3)", 4096, 2048)
     save_dem(
         load_dem_tif(raw / "Mars_MGS_MOLA_DEM_mosaic_global_463m.tif", 2048, 1024),
-        mars / "mars_dem_2048.rg",
+        mars / "mars_dem_2048.rgz",
         "USGS Mars MGS MOLA DEM mosaic global 463m (rel areoid)", 3396.0)
 
     # Gas/ice giants + Venus: colour spheres only (thick atmospheres, no
@@ -192,7 +207,7 @@ def main():
     ]:
         dest = ASSETS / body
         dest.mkdir(parents=True, exist_ok=True)
-        save_rgba(load_colour_jpg(raw / jpg, 2048, 1024), dest / f"{body}_color_2048.rgba", source, 2048, 1024)
+        save_jpeg(load_colour_jpg(raw / jpg, 2048, 1024), dest / f"{body}_color_2048.jpg", source, 2048, 1024)
 
     # Rings. Saturn: real radial profile from the SSS ring texture, mapped
     # onto 1.24..2.27 radii (C ring inner edge to A ring outer edge).
