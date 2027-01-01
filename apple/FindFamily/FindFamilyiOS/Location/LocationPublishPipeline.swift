@@ -92,14 +92,9 @@ final class LocationPublishPipeline {
             Database.shared.deleteLocationValuesOlderThan(now.addingTimeInterval(-Self.historyRetentionSeconds))
         }
 
-        // 7. HTTP safety-net drain when relay WebSocket is not subscribed.
+        // 7. Ensure relay WebSocket is awake so queued inbound location/UWB frames drain over WS.
         if !RelaySocket.shared.isSubscribed {
-            if let incoming = await Networking.shared.receiveLocations(), !incoming.isEmpty {
-                await LocationInboundPipeline.shared.handleIncomingLocations(incoming)
-            }
-            if let envelopes = await Networking.shared.receiveUwbMessages(), !envelopes.isEmpty {
-                LocationInboundPipeline.shared.handleIncomingUwb(envelopes)
-            }
+            RelaySocket.shared.wake()
         }
 
         let activeUsers = Database.shared.usersSubject.value.filter {

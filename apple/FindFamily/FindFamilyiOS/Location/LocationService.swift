@@ -618,7 +618,7 @@ final class LocationService: NSObject, ObservableObject {
         refreshWifiAnchorBssid(usesWifi: usesWifi)
         let effects = engine.onConnectivityChanged(isReachable: isReachable, now: Date())
         if isReachable && engine.isSharing {
-            RelaySocket.shared.wake()
+            RelaySocket.shared.wake(reconnectIfBackingOff: true)
         }
         applyEffects(effects)
     }
@@ -664,10 +664,10 @@ final class LocationService: NSObject, ObservableObject {
             return
         }
         scheduleBackgroundAppRefresh(after: LocationPolicy.bgAppRefreshIntervalSeconds)
-        RelaySocket.shared.wake()
 
         let work = Task { @MainActor [weak self] in
             guard let self else { return }
+            let subscribed = await RelaySocket.shared.ensureSubscribed(timeout: 5)
             let burstEffects = self.engine.requestOnDemandBurst(
                 nowMonotonic: Self.monotonicNow(),
                 reason: .activeCheckCeiling
@@ -675,9 +675,26 @@ final class LocationService: NSObject, ObservableObject {
             self.applyEffects(burstEffects)
             await self.runHeartbeatTick(forcePublish: false)
             await self.flushOutboxNow()
+            if subscribed {
+                await RelaySocket.shared.drainPendingInbound(timeout: 3)
+            }
+            if UIApplication.shared.applicationState == .background {
+                if !self.isTrackingActive || self.appliedPlan.mode == .stationaryBackground {
+                    await RelaySocket.shared.flushAndClose(timeout: 2)
+                } else {
+                    _ = await RelaySocket.shared.flushPendingWrites(timeout: 2)
+                }
+            }
         }
-        task.expirationHandler = {
+        task.expirationHandler = { [weak self] in
             work.cancel()
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if UIApplication.shared.applicationState == .background &&
+                    (!self.isTrackingActive || self.appliedPlan.mode == .stationaryBackground) {
+                    RelaySocket.shared.stop()
+                }
+            }
         }
         await work.value
         task.setTaskCompleted(success: !work.isCancelled)

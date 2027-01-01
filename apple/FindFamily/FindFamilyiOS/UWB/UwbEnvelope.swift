@@ -1,7 +1,7 @@
 import Foundation
 
-/// Wire format for UWB session-setup messages sent through the existing
-/// E2E-encrypted `/api/uwb/*` channel.
+/// Wire format for UWB session-setup messages sent through the E2E-encrypted
+/// relay WebSocket UWB channel (`wss://api.maproj.org/api/ws`, `flags = 0x01`).
 ///
 /// Mirrors `UwbEnvelope.kt` on Modern-Apps Android. JSON-encoded inside an
 /// encrypted blob; only the small handshake (request / ack / config / cancel)

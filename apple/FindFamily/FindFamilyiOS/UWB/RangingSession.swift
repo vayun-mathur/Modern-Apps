@@ -274,7 +274,7 @@ final class RangingSession: NSObject, ObservableObject, NISessionDelegate {
     // `NINearbyAccessoryConfiguration(accessoryData:)`, runs the session, and
     // receives a "shareableConfigurationData" blob via the delegate, which we
     // return to the accessory so it can configure its own UWB. Transport is
-    // the same encrypted /api/uwb/* channel as same-platform.
+    // the same encrypted relay WebSocket UWB channel as same-platform.
 
     private func beginCrossPlatformAsController(peer: User, sessionId: String) {
         let s = session

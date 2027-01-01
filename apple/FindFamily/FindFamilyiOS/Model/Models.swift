@@ -140,7 +140,8 @@ struct LocationValue: Identifiable, Codable, Hashable, Equatable {
     }
 }
 
-/// JSON wire format for /api/location/* (mirrors `LocationValueCompatible` in Modern-Apps).
+/// JSON wire format for encrypted location payloads over `wss://api.maproj.org/api/ws`
+/// (mirrors `LocationValueCompatible` in Modern-Apps).
 /// The Modern-Apps Kotlin model has a NESTED `coord` object (the Room `@Embedded` flattens
 /// to DB columns, but kotlinx.serialization keeps the field nested in JSON).
 ///

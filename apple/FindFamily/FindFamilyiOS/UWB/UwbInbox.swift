@@ -3,9 +3,8 @@ import Combine
 
 /// Process-global UWB envelope inbox.
 ///
-/// Producer: [LocationInboundPipeline.handleIncomingUwb], fed by relay-socket pushes
-///   ([RelaySocket]) and by the HTTP `/api/uwb/receive_pqc` drain (once per wake,
-///   and every heartbeat tick while the socket is down).
+/// Producer: [LocationInboundPipeline.handleIncomingUwb], fed by relay WebSocket pushes
+///   ([RelaySocket] over `wss://api.maproj.org/api/ws`).
 ///
 /// Consumer: [RangingSession] subscribes while the Precision Finding screen
 ///   is open to drive the WaitingForPeer handshake. When the view isn't alive

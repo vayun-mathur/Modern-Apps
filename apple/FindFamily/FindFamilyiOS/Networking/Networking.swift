@@ -3,71 +3,35 @@ import OSLog
 
 private let netLog = Logger(subsystem: "cc.findfamily.ios.swift", category: "Networking")
 
-enum NetworkError: Error {
-    case invalidURL
-    case badStatus(Int)
-    case badBody
-}
-
-/// Thin URLSession wrapper for JSON POST endpoints.
-final class NetworkClient {
-    let baseURL: URL? = URL(string: "https://api.maproj.org")
-    private let session: URLSession
-
-    init() {
-        let cfg = URLSessionConfiguration.default
-        cfg.timeoutIntervalForRequest = 60
-        cfg.timeoutIntervalForResource = 120
-        cfg.waitsForConnectivity = true
-        cfg.httpMaximumConnectionsPerHost = 4
-        cfg.tlsMinimumSupportedProtocolVersion = .TLSv12
-        self.session = URLSession(configuration: cfg)
-    }
-
-    func postJSON(path: String, jsonBody: Data) async throws -> (Data, HTTPURLResponse) {
-        guard let baseURL, baseURL.scheme == "https" else {
-            throw NetworkError.invalidURL
-        }
-        var req = URLRequest(url: baseURL.appendingPathComponent(path))
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = jsonBody
-        let (data, resp) = try await session.data(for: req)
-        guard let http = resp as? HTTPURLResponse else { throw NetworkError.badBody }
-        return (data, http)
-    }
-}
-
 // MARK: - Networking singleton
 
-/// Mirrors `Networking.kt` from Modern-Apps. Owns identity (userid, RSA + PQC key pairs),
-/// registration with the server, and the encrypted publish/receive flows.
+/// Mirrors `Networking.kt` from Modern-Apps — **WebSocket only**.
 ///
-/// PQC support mirrors Office's Android `PqcIdentity.loadOrCreate` system:
-///   - Device PQC identity uses `PQCKeyManager` which stores `ff_pqcKemPub/Priv`, `ff_pqcDsaPub/Priv`
-///     (same as Android's `ff_pqc` prefix) in Keychain, with bundle format [4B kemLen][kemPub][dsaPub]
-///     and sealed layout [4B encapLen][encap][aes] (aes = [12B iv][ct||tag]), KDF SHA256(BE32(1)||Z).
-///   - Server parallel endpoints `/api/pqc/*` store PQC bundles separately from RSA.
+/// Owns identity (`userid`, PQC key pair), key lookup/registration, and the encrypted
+/// location & UWB publish/decode flows. Every server interaction (register on `SUB_RELIABLE`/`SUB`,
+/// peer key lookup via `GETKEY`, location/UWB publish via `PUB`, and inbound backlog/live delivery
+/// via `MSG_SEQ`+`ACK`/`MSG`) rides `wss://api.maproj.org/api/ws` through `RelaySocket` and
+/// `RelayKeyLookup`. There are deliberately zero HTTP API requests and zero HTTP fallbacks.
 ///
-/// This app is **post-quantum only**: it publishes to and receives from the `_pqc` queues
-/// exclusively and never touches the classic RSA location/UWB queues, and it registers only a
-/// PQC bundle. Publish, receive and peer key lookup ride the relay socket (`RelaySocket`)
-/// when it is up; the HTTP `_pqc` endpoints here remain the fallback. Android keeps its classic fallback for other peers, but it always prefers PQC
-/// when the peer has a bundle registered — which this app does on every launch.
+/// PQC support mirrors Office/FindFamily Android's `PqcIdentity.loadOrCreate` system:
+///   - Device PQC identity uses `PQCKeyManager` (`ff_pqcKemPub/Priv`, `ff_pqcDsaPub/Priv`
+///     in Keychain), with bundle format `[4B kemLen][kemPub][dsaPub]` and sealed layout
+///     `[4B encapLen][encap][aes]` (`aes = [12B iv][ct||tag]`), KDF `SHA256(BE32(1)||Z)`.
+///   - This app is **post-quantum only**: there is no classic RSA identity or queue.
 @MainActor
 final class Networking: ObservableObject {
     static let shared = Networking()
 
-    private let client = NetworkClient()
+    /// Base for generated browser share links (`\(shareBase)/<base26-id>#s=<seed>`).
+    /// User-shared URL, not an app API call.
+    static let shareBase = "https://api.maproj.org/view"
+
     private(set) var userid: Int64 = 0
     // PQC identity — mirrors Office/FF Android ff_pqc prefix. FindFamily is post-quantum only.
-    private var pqcPublicBundleB64: String = ""
     private var pqcIdentity: PQCIdentity?
     var pqcAvailable: Bool { pqcIdentity != nil }
-    /// Our public PQC bundle, sent with every relay-socket SUB (which doubles as registration).
+    /// Our public PQC bundle, sent with every relay-socket SUB_RELIABLE/SUB (which doubles as registration).
     var pqcPublicBundle: Data? { pqcIdentity?.publicBundle }
-
-    private var networkIsDown = false
 
     /// Local platform tag included in outgoing heartbeat payloads so peers learn we're on iOS.
     static let platformTag = "ios"
@@ -96,12 +60,10 @@ final class Networking: ObservableObject {
                 try PQCKeyManager.shared.identity()
             }.value
             pqcIdentity = id
-            pqcPublicBundleB64 = id.publicBundle.base64EncodedString()
             netLog.info("PQC identity ready (bundleLen=\(id.publicBundle.count))")
         } catch {
             netLog.error("PQC unavailable: \(error.localizedDescription)")
             pqcIdentity = nil
-            pqcPublicBundleB64 = ""
         }
 
         isReady = true
@@ -109,7 +71,6 @@ final class Networking: ObservableObject {
         // Apply any auto-toggle timers that fell due while the app was not running
         // (mirrors Android's cold-start applyDueAutoToggles in the ViewModel init).
         Database.shared.applyDueAutoToggles(now: Date())
-        _ = await ensureUserExists()
     }
 
     /// Ensure there's a "Me" entry in the users table representing the device owner.
@@ -132,26 +93,23 @@ final class Networking: ObservableObject {
         }
     }
 
-    // MARK: - Endpoints
+    // MARK: - Registration & Key Lookup (WebSocket only)
 
+    /// Registers our PQC public bundle on the relay via `SUB_RELIABLE`/`SUB`.
     func registerPqc() async -> Bool {
-        guard !pqcPublicBundleB64.isEmpty else { return false }
-        let body = encodeJSON([
-            "userid": .uint64(UInt64(bitPattern: userid)),
-            "key": .string(pqcPublicBundleB64),
-        ])
-        let ok = await postBool("/api/pqc/register", body: body)
-        netLog.info("registerPqc ok=\(ok) bundleLen=\(self.pqcIdentity?.publicBundle.count ?? -1)")
+        guard pqcAvailable, let bundle = pqcIdentity?.publicBundle, !bundle.isEmpty else { return false }
+        let ok = await RelaySocket.shared.registerPqcBundle()
+        netLog.info("registerPqc via ws ok=\(ok) bundleLen=\(bundle.count)")
         return ok
     }
 
+    /// Verifies our PQC bundle on the relay via `GETKEY` and re-registers via `SUB_RELIABLE`
+    /// if absent or mismatched.
     func ensureUserExists() async -> Bool {
-        // PQC-only: register/self-heal the post-quantum bundle. Without PQC there is nothing to
-        // register and the app cannot share until the native lib is present.
-        guard pqcAvailable else { return false }
+        guard pqcAvailable, let myBundle = pqcIdentity?.publicBundle, !myBundle.isEmpty else { return false }
         if let serverBundle = await getPqcKeyRaw(forUserid: userid) {
-            if serverBundle.base64EncodedString() != pqcPublicBundleB64 {
-                netLog.notice("Server PQC bundle mismatch for self; re-registering")
+            if serverBundle != myBundle {
+                netLog.notice("Server PQC bundle mismatch for self; re-registering over ws")
                 return await registerPqc()
             }
             return true
@@ -176,7 +134,7 @@ final class Networking: ObservableObject {
         let verifiedBundleB64: String?
     }
 
-    /// Checks a peer's PQC capability "when connecting", over the relay socket. A PQC
+    /// Checks a peer's PQC capability "when connecting", over the relay WebSocket. A PQC
     /// bundle → `.pqc`; only a classic key → `.needsUpdate` (show the update prompt);
     /// neither, or the lookup failed → `.unknown`.
     ///
@@ -221,7 +179,7 @@ final class Networking: ObservableObject {
     }
 
     /// Computes the quantum-safe verification "security code" (safety number) for a connection:
-    /// a fingerprint of both this device's and [user]'s PQC bundles, identical on both peers.
+    /// a fingerprint of both this device's and `user`'s PQC bundles, identical on both peers.
     /// Returns nil if PQC is unavailable locally or the peer has no PQC bundle. The heavy
     /// SHA-256 ×4000 runs off the main actor.
     func securityCode(for user: User) async -> String? {
@@ -232,52 +190,32 @@ final class Networking: ObservableObject {
         }.value
     }
 
-    /// Raw PQC bundle Data fetch (base64 decoded), for registration self-heal check.
+    /// Raw PQC bundle fetch over WebSocket (`GETKEY` on live socket, else ephemeral WS).
     func getPqcKeyRaw(forUserid id: Int64) async -> Data? {
         guard pqcAvailable else { return nil }
-        let body = Data(#"{"userid": \#(UInt64(bitPattern: id))}"#.utf8)
-        do {
-            let (data, http) = try await client.postJSON(path: "/api/pqc/getkey", jsonBody: body)
-            networkIsDown = false
-            guard http.statusCode == 200 else { return nil }
-            guard let b64 = String(data: data, encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .trimmingCharacters(in: CharacterSet(charactersIn: "\"")),
-                  let bundleData = Data(base64Encoded: b64),
-                  !bundleData.isEmpty
-                else { return nil }
-            return bundleData
-        } catch {
-            checkNetworkDown(error)
+        guard let res = await RelayKeyLookup.getKey(userId: id),
+              res.status == .pqc,
+              let bundle = res.bundle,
+              !bundle.isEmpty else {
             return nil
         }
+        return bundle
     }
 
-    /// Fetches peer PQC bundle, caches to DB, returns Data.
+    /// Fetches peer PQC bundle over WebSocket, caches to DB, and returns raw bundle Data.
     func getPqcBundle(forUserid id: Int64) async -> Data? {
-        guard pqcAvailable else { return nil }
-        // GETKEY on the live relay socket when it is up (no extra connection); otherwise
-        // the HTTP lookup as before.
-        var fetched: Data? = nil
-        if let live = await RelaySocket.shared.getKey(userId: id), live.status == .pqc,
-           let bundle = live.bundle, !bundle.isEmpty {
-            fetched = bundle
+        guard let data = await getPqcKeyRaw(forUserid: id) else { return nil }
+        // Overwrite rather than fill-only-if-empty, matching Android: this is only
+        // reached when there was no cached bundle to prefer, and a stale value here
+        // would keep us encrypting to a key the peer has already replaced. Written on
+        // its own so the other columns (sharingAutoToggleAt etc.) aren't clobbered.
+        if Database.shared.user(id: id) != nil {
+            Database.shared.setPqcEncryptionKey(id: id, pqcEncryptionKey: data.base64EncodedString())
         }
-        if fetched == nil { fetched = await getPqcKeyRaw(forUserid: id) }
-        if let data = fetched {
-            // Overwrite rather than fill-only-if-empty, matching Android: this is only
-            // reached when there was no cached bundle to prefer, and a stale value here
-            // would keep us encrypting to a key the peer has already replaced. Written on
-            // its own so the other columns (sharingAutoToggleAt etc.) aren't clobbered.
-            if Database.shared.user(id: id) != nil {
-                Database.shared.setPqcEncryptionKey(id: id, pqcEncryptionKey: data.base64EncodedString())
-            }
-            return data
-        }
-        return nil
+        return data
     }
 
-    // MARK: - Publish Location (post-quantum only)
+    // MARK: - Publish Location (post-quantum, WebSocket only)
 
     func publishLocation(_ location: LocationValue, toUser user: User) async -> Bool {
         var loc = location; loc.pairId = user.outboundPairId
@@ -293,7 +231,7 @@ final class Networking: ObservableObject {
         if let b64 = user.pqcEncryptionKey, let data = Data(base64Encoded: b64), !data.isEmpty {
             return data
         }
-        // Opportunistic fetch from server.
+        // Opportunistic fetch from server over WebSocket.
         if let data = await getPqcBundle(forUserid: user.id) {
             return data
         }
@@ -316,17 +254,8 @@ final class Networking: ObservableObject {
                 let json = try JSONEncoder().encode(compatible)
                 return try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
             }.value
-            // Relay socket first (PUB); HTTP when the socket is down or not fresh.
-            if await RelaySocket.shared.publish(recipient: recipientID, isUwb: false, sealed: sealed) {
-                netLog.debug("publishEncryptedPqc via ws (encLen=\(sealed.count))")
-                return true
-            }
-            let body = encodeJSON([
-                "recipientUserID": .uint64(UInt64(bitPattern: recipientID)),
-                "encryptedLocation": .string(sealed.base64EncodedString()),
-            ])
-            let ok = await postBool("/api/location/publish_pqc", body: body)
-            netLog.debug("publishEncryptedPqc via http ok=\(ok) (encLen=\(sealed.count))")
+            let ok = await RelaySocket.shared.publish(recipient: recipientID, isUwb: false, sealed: sealed)
+            netLog.debug("publishEncryptedPqc via ws ok=\(ok) (encLen=\(sealed.count))")
             return ok
         } catch {
             netLog.error("publishEncryptedPqc failed: \(error.localizedDescription)")
@@ -334,48 +263,10 @@ final class Networking: ObservableObject {
         }
     }
 
-    // MARK: - Receive (post-quantum only)
+    // MARK: - Inbound Decryption (called by RelaySocket)
 
-    /// Drains the post-quantum queue. The classic RSA queue is deliberately not read:
-    /// this app publishes and receives post-quantum only, so anything sitting in the
-    /// classic queue was sent by a peer that hasn't picked up our PQC key yet.
-    func receiveLocations() async -> [LocationValue]? {
-        return await receiveLocationsPqc()
-    }
-
-    private func receiveLocationsPqc() async -> [LocationValue]? {
-        guard pqcAvailable else { return [] }
-        let body = Data(#"{"userid": \#(UInt64(bitPattern: userid))}"#.utf8)
-        do {
-            let (data, http) = try await client.postJSON(path: "/api/location/receive_pqc", jsonBody: body)
-            networkIsDown = false
-            if http.statusCode == 204 || data.isEmpty { return [] }
-            guard http.statusCode == 200 else {
-                netLog.warning("receiveLocationsPqc: HTTP \(http.statusCode)")
-                return nil
-            }
-            let arr = try JSONDecoder().decode([String].self, from: data)
-            var out: [LocationValue] = []
-            for b64 in arr {
-                guard let sealed = Data(base64Encoded: b64) else {
-                    netLog.debug("receiveLocationsPqc: skipped non-base64 entry")
-                    continue
-                }
-                // Already taken from the relay socket (a requeued un-ACKed frame).
-                if RelayDedup.shared.contains(sealed) { continue }
-                RelayDedup.shared.insert(sealed)
-                if let loc = await decodeLocation(sealed: sealed) { out.append(loc) }
-            }
-            netLog.debug("receiveLocationsPqc decoded \(out.count) location(s)")
-            return out
-        } catch {
-            checkNetworkDown(error)
-            return nil
-        }
-    }
-
-    /// Decrypts one sealed location off the main actor (HTTP drain or relay-socket push) and
-    /// records the sender's platform tag. Nil on decrypt/parse failure.
+    /// Decrypts one sealed location off the main actor and records the sender's platform tag.
+    /// Nil on decrypt/parse failure.
     func decodeLocation(sealed: Data) async -> LocationValue? {
         do {
             let comp: LocationValueCompatible = try await Task.detached(priority: .userInitiated) {
@@ -396,7 +287,7 @@ final class Networking: ObservableObject {
         }
     }
 
-    /// Decrypts one sealed UWB envelope off the main actor (HTTP drain or relay-socket push).
+    /// Decrypts one sealed UWB envelope off the main actor.
     func decodeUwb(sealed: Data) async -> UwbEnvelope? {
         do {
             return try await Task.detached(priority: .userInitiated) {
@@ -409,10 +300,11 @@ final class Networking: ObservableObject {
         }
     }
 
-    // MARK: - UWB session-setup channel (post-quantum only)
+    // MARK: - UWB session-setup channel (post-quantum, WebSocket only)
 
-    /// Publishes [envelope] to [recipientID] via the peer's PQC bundle. Returns false if the peer
-    /// has no PQC bundle (they are on an outdated app).
+    /// Publishes `envelope` to `recipientID` via the peer's PQC bundle over WebSocket.
+    /// Returns false if the peer has no PQC bundle (they are on an outdated app) or the
+    /// relay is unreachable.
     func publishUwbMessage(_ envelope: UwbEnvelope, to recipientID: Int64) async -> Bool {
         guard pqcAvailable else { return false }
         var pqcBundle: Data? = nil
@@ -437,124 +329,12 @@ final class Networking: ObservableObject {
                 let json = try JSONEncoder().encode(envelope)
                 return try PQCKeyManager.shared.encryptTo(bundle: bundle, plaintext: json)
             }.value
-            if await RelaySocket.shared.publish(recipient: recipientID, isUwb: true, sealed: sealed) {
-                netLog.debug("publishUwbMessagePqc sent via ws")
-                return true
-            }
-            let body = encodeJSON([
-                "recipientUserID": .uint64(UInt64(bitPattern: recipientID)),
-                "encryptedLocation": .string(sealed.base64EncodedString()),
-            ])
-            let ok = await postBool("/api/uwb/publish_pqc", body: body)
-            netLog.debug("publishUwbMessagePqc sent via http ok=\(ok)")
+            let ok = await RelaySocket.shared.publish(recipient: recipientID, isUwb: true, sealed: sealed)
+            netLog.debug("publishUwbMessagePqc via ws ok=\(ok)")
             return ok
         } catch {
             netLog.error("publishUwbMessagePqc encrypt failed: \(error.localizedDescription)")
             return nil
         }
     }
-
-    /// Drains incoming UWB envelopes from the PQC queue (post-quantum only).
-    func receiveUwbMessages() async -> [UwbEnvelope]? {
-        return await receiveUwbMessagesPqc()
-    }
-
-    private func receiveUwbMessagesPqc() async -> [UwbEnvelope]? {
-        guard pqcAvailable else { return [] }
-        let body = Data(#"{"userid": \#(UInt64(bitPattern: userid))}"#.utf8)
-        do {
-            let (data, http) = try await client.postJSON(path: "/api/uwb/receive_pqc", jsonBody: body)
-            networkIsDown = false
-            if http.statusCode == 204 || data.isEmpty { return [] }
-            guard http.statusCode == 200 else { return nil }
-            let arr = try JSONDecoder().decode([String].self, from: data)
-            var out: [UwbEnvelope] = []
-            for b64 in arr {
-                guard let sealed = Data(base64Encoded: b64) else { continue }
-                if RelayDedup.shared.contains(sealed) { continue }
-                RelayDedup.shared.insert(sealed)
-                if let env = await decodeUwb(sealed: sealed) { out.append(env) }
-            }
-            return out
-        } catch {
-            checkNetworkDown(error)
-            return nil
-        }
-    }
-
-    // MARK: - Helpers
-
-    private func postBool(_ path: String, body: Data) async -> Bool {
-        do {
-            let (_, http) = try await client.postJSON(path: path, jsonBody: body)
-            networkIsDown = false
-            // Server returns 200 *or* 204 No Content on success for register/publish.
-            return (200..<300).contains(http.statusCode)
-        } catch {
-            checkNetworkDown(error)
-            return false
-        }
-    }
-
-    private func checkNetworkDown(_ error: Error) {
-        if !networkIsDown {
-            netLog.warning("Network error: \(error.localizedDescription)")
-        }
-        networkIsDown = true
-    }
-}
-
-// MARK: - Minimal JSON encoder that preserves UInt64 unquoted
-
-/// We need numeric values for `userid` etc. to remain unquoted JSON numbers, even when they
-/// exceed `Int64.max` (since the Android side encodes them as `ULong`). JSONEncoder handles
-/// `UInt64` as a number for values that fit, so this is a simple wrapper that keeps the
-/// per-key types explicit.
-private enum JSONValue {
-    case string(String)
-    case uint64(UInt64)
-    case int64(Int64)
-    case double(Double)
-    case bool(Bool)
-}
-
-private func encodeJSON(_ dict: [String: JSONValue]) -> Data {
-    var parts: [String] = []
-    // Preserve insertion order by iterating over keys array — Swift dictionary literals
-    // don't preserve order, but the server is fine with any ordering.
-    for (k, v) in dict {
-        parts.append("\(quote(k)):\(serialize(v))")
-    }
-    return Data("{\(parts.joined(separator: ","))}".utf8)
-}
-
-private func serialize(_ value: JSONValue) -> String {
-    switch value {
-    case .string(let s): return quote(s)
-    case .uint64(let n): return String(n)
-    case .int64(let n): return String(n)
-    case .double(let d): return String(d)
-    case .bool(let b): return b ? "true" : "false"
-    }
-}
-
-private func quote(_ s: String) -> String {
-    var out = "\""
-    for ch in s.unicodeScalars {
-        switch ch {
-        case "\"": out += "\\\""
-        case "\\": out += "\\\\"
-        case "\n": out += "\\n"
-        case "\r": out += "\\r"
-        case "\t": out += "\\t"
-        default:
-            if ch.value < 0x20 {
-                out += String(format: "\\u%04x", ch.value)
-            } else {
-                out.unicodeScalars.append(ch)
-            }
-        }
-    }
-    out += "\""
-    return out
 }
