@@ -19,6 +19,11 @@ class MainActivity : MaActivity() {
         NetworkClient.init(this, TrustBundle.STANDARD)
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshActiveNetwork()
+    }
+
     @Composable
     override fun Content() {
         Navigation(viewModel)

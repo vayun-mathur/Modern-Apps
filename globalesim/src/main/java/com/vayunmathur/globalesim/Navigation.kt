@@ -1,5 +1,6 @@
 package com.vayunmathur.globalesim
 
+import android.Manifest
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -16,6 +17,7 @@ import com.vayunmathur.library.ui.IconSim
 import com.vayunmathur.library.ui.RouteTab
 import com.vayunmathur.library.ui.TabbedPagerScaffold
 import com.vayunmathur.library.ui.rememberMessenger
+import com.vayunmathur.library.ui.rememberPermissionRequest
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.SiblingPage
@@ -39,6 +41,10 @@ fun Navigation(viewModel: EsimViewModel) {
     val context = LocalContext.current
     val messenger = rememberMessenger()
     val noAppFound = stringResource(R.string.no_app_found)
+    val requestSimPermission =
+        rememberPermissionRequest(Manifest.permission.READ_PHONE_STATE) {
+            viewModel.refreshActiveNetwork()
+        }
     val message = viewModel.state.message
     LaunchedEffect(message) {
         if (message != null) {
@@ -73,6 +79,7 @@ fun Navigation(viewModel: EsimViewModel) {
                     onCardPaymentCanceled = { viewModel.finishCardPurchase(false) },
                     onCardPaymentFailed = viewModel::finishCardPurchaseWithError,
                     onAbandonCardPurchase = { viewModel.finishCardPurchase(false) },
+                    onRequestSimPermission = requestSimPermission,
                 )
             }
             entry<Route.Pricing>(metadata = SiblingPage()) {

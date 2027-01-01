@@ -16,6 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.globalesim.R
+import com.vayunmathur.globalesim.domain.ActiveNetworkInfo
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.network.NetworkDto
 import com.vayunmathur.globalesim.network.ProfileDto
@@ -326,6 +327,74 @@ class TranslatePreviews {
                             ApnSetupCard(initialExpanded = false)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "98c-data-remaining-states", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98cDataRemainingStates() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.purchase_title)) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    DataRemainingCard(
+                        walletBalanceCents = 600L,
+                        rates = demoRates,
+                        activeNetwork =
+                            ActiveNetworkInfo(
+                                countryIso = "US",
+                                operatorName = "T-Mobile US 5G",
+                                mccMnc = "310260",
+                                isMultiSim = true,
+                                hasPhoneStatePermission = false,
+                            ),
+                        onRequestSimPermission = {},
+                    )
+                    DataRemainingCard(
+                        walletBalanceCents = 700L,
+                        rates = demoRates,
+                        activeNetwork = ActiveNetworkInfo(countryIso = "US", operatorName = "Unknown Carrier"),
+                    )
+                    DataRemainingCard(
+                        walletBalanceCents = 0L,
+                        rates = demoRates,
+                        activeNetwork = ActiveNetworkInfo(countryIso = "FR"),
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "98d-data-remaining-fallbacks", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98dDataRemainingFallbacks() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.purchase_title)) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    DataRemainingCard(
+                        walletBalanceCents = 700L,
+                        rates = demoRates,
+                        activeNetwork = ActiveNetworkInfo(fallbackCountryIso = "US"),
+                    )
+                    DataRemainingCard(
+                        walletBalanceCents = 700L,
+                        rates = demoRates,
+                        activeNetwork = ActiveNetworkInfo(),
+                    )
+                    DataRemainingCard(
+                        walletBalanceCents = 700L,
+                        rates = emptyList(),
+                        activeNetwork = ActiveNetworkInfo(countryIso = "US"),
+                    )
                 }
             }
         }

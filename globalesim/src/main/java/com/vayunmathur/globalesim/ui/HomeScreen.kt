@@ -75,6 +75,8 @@ fun HomeScreen(
     onPresentPaymentSheet: ((secret: String) -> Unit)? = null,
     /** Clear a pending card secret that nothing can confirm anymore. */
     onAbandonCardPurchase: () -> Unit = {},
+    /** Optional action to request READ_PHONE_STATE for secondary eSIM detection on multi-SIM phones. */
+    onRequestSimPermission: (() -> Unit)? = null,
 ) {
     val messenger = rememberMessenger()
     val context = LocalContext.current
@@ -131,6 +133,11 @@ fun HomeScreen(
                     .padding(16.dp),
             ) {
                 if (state.statusLoaded) {
+                    val trackerProfile =
+                        state.profile?.takeUnless {
+                            state.balanceStale && it.status == "unknown" && it.walletUsdCents == 0L
+                        }
+                    val showDataRemaining = trackerProfile != null && state.rates.isNotEmpty()
                     if (expanded) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -138,6 +145,15 @@ fun HomeScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 ProfileStatusCard(state)
+                                if (showDataRemaining) {
+                                    DataRemainingCard(
+                                        walletBalanceCents = trackerProfile.walletUsdCents,
+                                        rates = state.rates,
+                                        activeNetwork = state.activeNetwork,
+                                        modifier = Modifier.padding(top = 12.dp),
+                                        onRequestSimPermission = onRequestSimPermission,
+                                    )
+                                }
                                 state.profile?.let { profile ->
                                     ProfileActionButtons(
                                         profile = profile,
@@ -161,6 +177,15 @@ fun HomeScreen(
                         }
                     } else {
                         ProfileStatusCard(state)
+                        if (showDataRemaining) {
+                            DataRemainingCard(
+                                walletBalanceCents = trackerProfile.walletUsdCents,
+                                rates = state.rates,
+                                activeNetwork = state.activeNetwork,
+                                modifier = Modifier.padding(top = 12.dp),
+                                onRequestSimPermission = onRequestSimPermission,
+                            )
+                        }
                         PurchaseActionsSection(
                             state = state,
                             onBuyWithCard = { cents -> sheetAmountCents = cents },

@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.data.GlobalEsimPrefs
+import com.vayunmathur.globalesim.domain.ActiveNetworkInfo
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.domain.sanitizeCheckoutUrl
 import com.vayunmathur.globalesim.network.EsimApi
@@ -49,6 +50,8 @@ data class EsimUiState(
     val pendingCreditCents: Long = 0,
     /** The balance shown is last-known; the server couldn't read it live. */
     val balanceStale: Boolean = false,
+    /** On-device detected cellular network for live remaining-data estimation. */
+    val activeNetwork: ActiveNetworkInfo = ActiveNetworkInfo(),
     /** One-shot snackbar text, consumed by the tab host. */
     val message: String? = null,
 ) {
@@ -59,7 +62,7 @@ data class EsimUiState(
             "pendingClientSecret=${if (pendingClientSecret != null) "[REDACTED]" else null}, " +
             "pendingInvoiceUrl=${if (pendingInvoiceUrl != null) "[REDACTED]" else null}, " +
             "pendingCreditCents=$pendingCreditCents, balanceStale=$balanceStale, " +
-            "hasMessage=${message != null})"
+            "activeNetworkCountry=${activeNetwork.countryIso}, hasMessage=${message != null})"
 }
 
 /** Esim View Model: storefront state, top-ups, credit polling, and SIM ID claim. */
@@ -68,6 +71,8 @@ class EsimViewModel
     constructor(
         app: Application,
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        private val networkDetector: (provisionedIccid: String?) -> ActiveNetworkInfo =
+            ActiveNetworkDetector(app.applicationContext)::detect,
     ) : AndroidViewModel(app) {
         private val prefs = GlobalEsimPrefs(app.applicationContext)
 
@@ -87,6 +92,7 @@ class EsimViewModel
         private var creditWatch: Job? = null
         private var statusJob: Job? = null
         private var ratesJob: Job? = null
+        private var networkJob: Job? = null
         private var creditBaselineCents: Long = 0
         private var watchingCrypto = false
 
@@ -105,24 +111,12 @@ class EsimViewModel
                 } finally {
                     _hasLoaded.value = true
                 }
+                refreshActiveNetwork()
                 refreshRates()
                 launch { loadStatus() }
                 prefetchStripeKey()
             }
         }
-
-        private suspend inline fun <T> runSuspendCatching(block: suspend () -> T): Result<T> =
-            try {
-                Result.success(block())
-            } catch (e: IOException) {
-                Result.failure(e)
-            } catch (e: SerializationException) {
-                Result.failure(e)
-            } catch (e: IllegalArgumentException) {
-                Result.failure(e)
-            } catch (e: IllegalStateException) {
-                Result.failure(e)
-            }
 
         /**
          * Fetch + cache the publishable key at startup (silent on failure — the
@@ -151,7 +145,31 @@ class EsimViewModel
             state = state.copy(message = text)
         }
 
+        /** Re-read the currently registered cellular network from the device. */
+        fun refreshActiveNetwork(provisionedIccid: String? = state.profile?.iccid) {
+            networkJob?.cancel()
+            networkJob =
+                viewModelScope.launch {
+                    val detected =
+                        withContext(ioDispatcher) {
+                            try {
+                                networkDetector(provisionedIccid)
+                            } catch (expected: SecurityException) {
+                                Log.debug(TAG, "Network detection denied: ${expected::class.simpleName}")
+                                null
+                            } catch (expected: IllegalStateException) {
+                                Log.debug(TAG, "Network detection unavailable: ${expected::class.simpleName}")
+                                null
+                            }
+                        }
+                    if (detected != null && detected != state.activeNetwork) {
+                        state = state.copy(activeNetwork = detected)
+                    }
+                }
+        }
+
         fun refreshStatus() {
+            refreshActiveNetwork()
             statusJob?.cancel()
             statusJob =
                 viewModelScope.launch {
@@ -168,6 +186,7 @@ class EsimViewModel
 
         /** Pull-to-refresh: reload status + balance without the full-card spinner. */
         fun refresh() {
+            refreshActiveNetwork()
             statusJob?.cancel()
             statusJob =
                 viewModelScope.launch {
@@ -199,6 +218,7 @@ class EsimViewModel
          * payment watch has nothing left to wait for.
          */
         private fun applyStatus(status: StatusResponse): Boolean {
+            val previousIccid = state.profile?.iccid
             val profile = status.profile
             val landed =
                 profile != null &&
@@ -212,6 +232,9 @@ class EsimViewModel
                     pendingCreditCents = status.pendingCreditCents,
                     balanceStale = status.balanceStale,
                 )
+            if (profile?.iccid != previousIccid) {
+                refreshActiveNetwork(profile?.iccid)
+            }
             val stillOwed = status.pendingCreditCents > 0
             if ((serverPending != null || stillOwed) && creditWatch?.isActive != true) {
                 captureCreditBaseline()
@@ -453,12 +476,6 @@ class EsimViewModel
             Log.error(TAG, "$action failed: ${failureSummary(t)}")
         }
 
-        private fun failureSummary(t: Throwable): String =
-            when (t) {
-                is EsimApi.ApiError -> "HTTP ${t.statusCode}"
-                else -> t::class.simpleName ?: "UnknownError"
-            }
-
         private fun friendly(t: Throwable): String = getApplication<Application>().friendlyError(t)
 
         private fun text(
@@ -477,4 +494,23 @@ class EsimViewModel
             // Crypto settlement waits on block confirmations.
             val CREDIT_WATCH_TIMEOUT = 45.minutes
         }
+    }
+
+private suspend inline fun <T> runSuspendCatching(block: suspend () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (e: IOException) {
+        Result.failure(e)
+    } catch (e: SerializationException) {
+        Result.failure(e)
+    } catch (e: IllegalArgumentException) {
+        Result.failure(e)
+    } catch (e: IllegalStateException) {
+        Result.failure(e)
+    }
+
+private fun failureSummary(t: Throwable): String =
+    when (t) {
+        is EsimApi.ApiError -> "HTTP ${t.statusCode}"
+        else -> t::class.simpleName ?: "UnknownError"
     }

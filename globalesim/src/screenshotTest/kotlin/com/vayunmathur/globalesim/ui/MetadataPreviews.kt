@@ -3,6 +3,7 @@ package com.vayunmathur.globalesim.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
+import com.vayunmathur.globalesim.domain.ActiveNetworkInfo
 import com.vayunmathur.globalesim.network.NetworkDto
 import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.network.RateDto
@@ -60,7 +61,20 @@ class MetadataPreviews {
     fun Preview1Purchase() {
         DynamicTheme(darkTheme = true) {
             HomeScreen(
-                state = EsimUiState(statusLoaded = true, simId = "demo", profile = demoProfile),
+                state =
+                    EsimUiState(
+                        statusLoaded = true,
+                        simId = "demo",
+                        profile = demoProfile,
+                        rates = demoRates,
+                        activeNetwork =
+                            ActiveNetworkInfo(
+                                countryIso = "US",
+                                operatorName = "T-Mobile",
+                                mccMnc = "310260",
+                                isExactEsimMatch = true,
+                            ),
+                    ),
                 onStartCardPurchase = { _, _, _ -> },
                 onStartCryptoPurchase = {},
                 onClearCryptoInvoice = {},

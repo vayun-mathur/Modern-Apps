@@ -1,80 +1,80 @@
 {
   "apn_copy_failed": [
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
   ],
   "apn_copy_field": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [858, 563, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [858, 563, 126, 126], "img_size": [1079, 2339]}
   ],
   "apn_field_apn": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 750, 67, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 750, 67, 42], "img_size": [1079, 2339]}
   ],
   "apn_field_name": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 579, 88, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 579, 88, 42], "img_size": [1079, 2339]}
   ],
   "apn_field_network_type": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 1356, 200, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 1356, 200, 42], "img_size": [1079, 2339]}
   ],
   "apn_field_protocol": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 1076, 202, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 1076, 202, 42], "img_size": [1079, 2339]}
   ],
   "apn_field_roaming_protocol": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 1216, 336, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 1216, 336, 42], "img_size": [1079, 2339]}
   ],
   "apn_field_type": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 921, 141, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 921, 141, 42], "img_size": [1079, 2339]}
   ],
   "apn_open_settings": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [418, 1541, 311, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [418, 1541, 311, 53], "img_size": [1079, 2339]}
   ],
   "apn_settings_unavailable": [
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
   ],
   "apn_setup_collapse": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [42, 210, 995, 1789], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [42, 210, 995, 1789], "img_size": [1079, 2339]}
   ],
   "apn_setup_collapsed": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [42, 2031, 995, 147], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [42, 2031, 995, 147], "img_size": [1079, 2339]}
   ],
   "apn_setup_expand": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [42, 2031, 995, 147], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [42, 2031, 995, 147], "img_size": [1079, 2339]}
   ],
   "apn_setup_expanded": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [42, 210, 995, 1789], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [42, 210, 995, 1789], "img_size": [1079, 2339]}
   ],
   "apn_setup_intro": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [84, 404, 911, 106], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [84, 404, 911, 106], "img_size": [1079, 2339]}
   ],
   "apn_setup_subtitle": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1637, 587, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [189, 1716, 587, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [189, 1215, 587, 42], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [189, 289, 587, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [189, 289, 587, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [189, 1247, 587, 42], "img_size": [1079, 2339]}
   ],
   "apn_setup_title": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1584, 403, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [189, 1663, 403, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [189, 1162, 403, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [189, 236, 403, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [189, 236, 403, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [189, 1194, 403, 53], "img_size": [1079, 2339]}
   ],
   "apn_tip_credit": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 1873, 879, 84], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 1873, 879, 84], "img_size": [1079, 2339]}
   ],
   "apn_tip_roaming": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [116, 1731, 879, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [116, 1731, 879, 126], "img_size": [1079, 2339]}
   ],
   "apn_tips_title": [
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [84, 1662, 257, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [84, 1662, 257, 53], "img_size": [1079, 2339]}
   ],
   "apn_value_copied": [
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
   ],
   "balance_unavailable": [
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [84, 1328, 57, 95], "img_size": [1079, 2339]}
@@ -83,9 +83,9 @@
     {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [84, 664, 328, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [84, 347, 264, 53], "img_size": [1079, 2339]}
   ],
   "balance_with_status_last_known": [
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [84, 347, 473, 53], "img_size": [1079, 2339]}
@@ -94,34 +94,15 @@
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [716, 868, 113, 53], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [716, 1856, 113, 53], "img_size": [1079, 2339]}
   ],
-  "card_cvc_invalid": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [592, 769, 244, 42], "img_size": [1079, 2339]}
-  ],
-  "card_expiry_expired": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 1623, 194, 42], "img_size": [1079, 2339]}
-  ],
-  "card_expiry_format": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 769, 181, 42], "img_size": [1079, 2339]}
-  ],
-  "card_number_digits_only": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 527, 164, 42], "img_size": [1079, 2339]}
-  ],
-  "card_number_invalid": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 1381, 299, 42], "img_size": [1079, 2339]}
-  ],
-  "card_number_label": [
-    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [84, 1824, 255, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 348, 190, 42], "img_size": [1079, 2339]}
-  ],
   "card_topup": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [268, 1132, 78, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [268, 864, 78, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [268, 721, 78, 53], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [268, 531, 78, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [268, 742, 78, 53], "img_size": [1079, 2339]}
   ],
   "carrier_breakdown_unavailable": [
     {"shot": "translate/5.png", "preview": "94-pricing-expanded", "box": [74, 1146, 440, 63], "img_size": [1079, 2339]}
@@ -132,16 +113,13 @@
   "claim_title": [
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [84, 1174, 372, 53], "img_size": [1079, 2339]}
   ],
-  "confirming": [
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [436, 1734, 207, 53], "img_size": [1079, 2339]}
-  ],
   "copy_sim_id": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [693, 1437, 201, 53], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [693, 1608, 201, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [693, 1047, 201, 53], "img_size": [1079, 2339]}
   ],
   "creating_esim": [
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [84, 326, 338, 53], "img_size": [1079, 2339]}
@@ -150,57 +128,89 @@
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [42, 210, 995, 557], "img_size": [1079, 2339]}
   ],
   "crypto_checkout_reopened": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
   ],
   "crypto_payment_in_progress": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
   ],
   "crypto_topup": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [718, 1132, 110, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [718, 864, 110, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [718, 721, 110, 53], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [718, 531, 110, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [718, 742, 110, 53], "img_size": [1079, 2339]}
   ],
-  "cvc_label": [
-    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [592, 2013, 85, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [592, 590, 63, 42], "img_size": [1079, 2339]}
+  "data_remaining_allow_sim_access": [
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [173, 584, 289, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_approx": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 590, 566, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 326, 530, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 326, 660, 84], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_exact": [
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 1253, 447, 84], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_gauge_description": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 695, 911, 21], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 431, 911, 21], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 431, 911, 21], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_in_country_range": [
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 1010, 584, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_in_country_single": [
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 1400, 357, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_locale_fallback": [
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 473, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_no_network_hint": [
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 874, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_no_rates_hint": [
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 1275, 809, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_on_carrier": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 737, 559, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [84, 473, 559, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_title": [
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [147, 516, 416, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [147, 252, 416, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [147, 252, 416, 53], "img_size": [1079, 2339]}
+  ],
+  "data_remaining_unavailable": [
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [84, 769, 586, 84], "img_size": [1079, 2339]}
   ],
   "esim_already_on_phone": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
   ],
   "esim_claimed": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 1798, 931, 53], "img_size": [1079, 2339]}
-  ],
-  "expiry_label": [
-    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [84, 1950, 91, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [126, 590, 91, 42], "img_size": [1079, 2339]}
-  ],
-  "expiry_placeholder": [
-    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [42, 1950, 487, 168], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 1798, 931, 53], "img_size": [1079, 2339]}
   ],
   "install_esim": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [189, 1437, 193, 53], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [189, 1608, 193, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [189, 1047, 193, 53], "img_size": [1079, 2339]}
   ],
   "install_esim_not_ready": [
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [42, 1539, 995, 158], "img_size": [1079, 2339]}
   ],
   "invalid_sim_id": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 1936, 931, 53], "img_size": [1079, 2339]}
   ],
   "no_app_found": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
   ],
   "no_esim_installer": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 1384, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 1384, 931, 53], "img_size": [1079, 2339]}
   ],
   "no_matches": [
     {"shot": "translate/7.png", "preview": "96-pricing-no-matches", "box": [423, 1259, 234, 63], "img_size": [1079, 2339]}
@@ -212,20 +222,19 @@
     {"shot": "translate/6.png", "preview": "95-pricing-empty", "box": [422, 1180, 235, 63], "img_size": [1079, 2339]}
   ],
   "pay_amount": [
-    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [42, 1655, 283, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [84, 242, 283, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "97-card-payment", "box": [74, 2212, 931, 53], "img_size": [1079, 2339]}
   ],
   "payment_amount_bounds": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 1798, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 1798, 931, 53], "img_size": [1079, 2339]}
   ],
   "payment_complete": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 1384, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 1384, 931, 53], "img_size": [1079, 2339]}
   ],
   "payment_failed": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 1522, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 1522, 931, 53], "img_size": [1079, 2339]}
   ],
   "payment_not_detected": [
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [74, 1660, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [74, 1660, 931, 53], "img_size": [1079, 2339]}
   ],
   "payment_received": [
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [84, 252, 348, 63], "img_size": [1079, 2339]}
@@ -267,11 +276,12 @@
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-card-payment-errors", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "98b-apn-setup", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98b-apn-setup", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "98c-data-remaining-states", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "98d-data-remaining-fallbacks", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [43, 47, 237, 74], "img_size": [1079, 2339]}
   ],
   "rates_load_failed": [
     {"shot": "translate/6.png", "preview": "95-pricing-empty", "box": [380, 1275, 320, 53], "img_size": [1079, 2339]}
@@ -304,13 +314,13 @@
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [126, 1311, 130, 63], "img_size": [1079, 2339]}
   ],
   "sim_id_copied": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 1522, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 1522, 931, 53], "img_size": [1079, 2339]}
   ],
   "sim_id_copy_failed": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 1660, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 1660, 931, 53], "img_size": [1079, 2339]}
   ],
   "sim_id_not_found": [
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [74, 2074, 931, 53], "img_size": [1079, 2339]}
   ],
   "status_activating": [
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [42, 527, 995, 232], "img_size": [1079, 2339]}
@@ -328,14 +338,14 @@
     {"shot": "translate/3.png", "preview": "92-profile-statuses", "box": [42, 1033, 995, 232], "img_size": [1079, 2339]}
   ],
   "topup_amount_label": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [126, 969, 426, 63], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [126, 701, 426, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [126, 558, 426, 63], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [126, 252, 317, 42], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [126, 579, 426, 63], "img_size": [1079, 2339]}
   ],
   "topup_invalid_amount": [
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [84, 431, 314, 42], "img_size": [1079, 2339]}
@@ -347,13 +357,13 @@
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [84, 1020, 256, 42], "img_size": [1079, 2339]}
   ],
   "topup_network_balance_note": [
-    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-purchase", "box": [84, 1242, 911, 84], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-setup-and-claim", "box": [84, 974, 911, 84], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-provisioning-crypto", "box": [84, 978, 911, 84], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-topup-errors", "box": [84, 641, 911, 84], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-card-payment", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99a-payment-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "99b-account-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
-    {"shot": "translate/13.png", "preview": "99c-apn-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "99a-payment-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99b-account-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99c-apn-snackbars", "box": [84, 852, 911, 84], "img_size": [1079, 2339]}
   ]
 }

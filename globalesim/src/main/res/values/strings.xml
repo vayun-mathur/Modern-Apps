@@ -190,4 +190,30 @@
     <!-- ApnSetupCard: Accessibility action label to collapse the Connection & APN setup card. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="apn_setup_collapse">Hide connection setup</string>
+
+    <!-- DataRemainingCard: Overline heading for the live remaining-data tracker card on the Purchase tab. Noun phrase. "title" here means a heading/title text, not a job title or title deed. -->
+    <string name="data_remaining_title">Estimated data remaining</string>
+    <!-- DataRemainingCard: Approximate remaining data headline (exact carrier or range). {amount} is formatted data such as 4.8 GB, 640 MB, or 4.2–5.6 GB. -->
+    <string name="data_remaining_approx">~<xliff:g id="amount" example="4.8 GB">%1$s</xliff:g> remaining</string>
+    <!-- DataRemainingCard: Exact zero remaining data headline. {amount} is 0 MB. -->
+    <string name="data_remaining_exact"><xliff:g id="amount" example="0 MB">%1$s</xliff:g> remaining</string>
+    <!-- DataRemainingCard: Headline when remaining data cannot be estimated because no matching network or rate catalog is available. -->
+    <string name="data_remaining_unavailable">Estimate unavailable</string>
+    <!-- DataRemainingCard: Subtitle when an exact cellular carrier matched the rate catalog. {carrier} is the carrier name, {country_code} is the 2-letter ISO country code, {rate} is the formatted USD price per GB. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="data_remaining_on_carrier">On <xliff:g id="carrier" example="T-Mobile USA">%1$s</xliff:g> (<xliff:g id="country_code" example="US">%2$s</xliff:g>) · <xliff:g id="rate" example="$1.25">%3$s</xliff:g> / GB</string>
+    <!-- DataRemainingCard: Subtitle when a country matched with a single per-GB rate. {country} is the country name, {rate} is the formatted USD price per GB. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="data_remaining_in_country_single">In <xliff:g id="country" example="France">%1$s</xliff:g> · <xliff:g id="rate" example="$0.52">%2$s</xliff:g> / GB</string>
+    <!-- DataRemainingCard: Subtitle when a cellular country matched with a range of carrier rates. {country} is the country name, {min_rate} and {max_rate} are formatted USD prices per GB. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="data_remaining_in_country_range">In <xliff:g id="country" example="United States">%1$s</xliff:g> · <xliff:g id="min_rate" example="$0.87">%2$s</xliff:g>–<xliff:g id="max_rate" example="$1.65">%3$s</xliff:g> / GB</string>
+    <!-- DataRemainingCard: Subtitle when no cellular network is registered and the estimate falls back to the device country locale. {country} is the country name, {rate} is the lowest formatted USD price per GB. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="data_remaining_locale_fallback">No mobile network · est. for <xliff:g id="country" example="United States">%1$s</xliff:g> (from <xliff:g id="rate" example="$0.87">%2$s</xliff:g> / GB)</string>
+    <!-- DataRemainingCard: Hint shown when rates are loaded but neither cellular registration nor device locale matches a country. -->
+    <string name="data_remaining_no_network_hint">Connect to mobile data or check Pricing to estimate remaining data.</string>
+    <!-- DataRemainingCard: Hint shown when the rate catalog has not loaded yet. -->
+    <string name="data_remaining_no_rates_hint">Load rates in Pricing to estimate remaining data.</string>
+    <!-- DataRemainingCard: Optional chip label on multi-SIM phones to grant READ_PHONE_STATE for exact secondary eSIM detection. Verb phrase. -->
+    <string name="data_remaining_allow_sim_access">Allow SIM access</string>
+    <!-- DataRemainingCard: Accessibility description for the remaining-data progress gauge. {remaining} is the remaining headline, {percent} is the percentage filled (0-100), {tier} is the formatted USD scale ceiling such as $10.00. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="data_remaining_gauge_description"><xliff:g id="remaining" example="~4.8 GB remaining">%1$s</xliff:g>, <xliff:g id="percent" example="63">%2$d</xliff:g>%% of <xliff:g id="tier" example="$10.00">%3$s</xliff:g> balance tier</string>
 </resources>
