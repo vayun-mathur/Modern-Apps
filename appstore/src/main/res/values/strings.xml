@@ -36,12 +36,12 @@
     <string name="source_chip_fdroid">F-Droid</string>
     <!-- Source filter chip / badge label for the IzzyOnDroid source. Proper name. -->
     <string name="source_chip_izzy">IzzyOnDroid</string>
-    <!-- Source filter chip / badge label for the Play Store source. -->
-    <string name="source_chip_play">Play Store</string>
     <!-- Source filter chip / badge label for the Accrescent source. Proper name. -->
     <string name="source_chip_accrescent">Accrescent</string>
-    <!-- Source filter chip / badge. "Proprietary" here means closed-source apps from the Play mirror, not owned items. -->
+    <!-- Source filter chip / badge. "Proprietary" here means closed-source apps from the signed proprietary repo. -->
     <string name="source_chip_proprietary">Proprietary</string>
+    <!-- Source badge / detail label for proprietary apps discovered or downloaded on demand outside the signed proprietary repo. -->
+    <string name="source_proprietary_expanded">Proprietary (Expanded)</string>
     <!-- Source filter chip / badge for the Watch Faces source (faces for a watch). -->
     <string name="source_chip_watch_faces">Watch Faces</string>
     <!-- Filter chip: show every source/category. "All" here means no filter, not all apps owned. -->
@@ -60,16 +60,16 @@
     <string name="section_modern_apps">From Modern Apps</string>
     <!-- Home section subtitle under From Modern Apps: built and signed by Modern Apps. -->
     <string name="section_modern_apps_subtitle">Built and signed by Modern Apps</string>
-    <!-- Home section heading for the top charts from the Play Store source. -->
-    <string name="section_play_top_charts">Top on the Play Store</string>
+    <!-- Home section heading for the top charts from the unified Proprietary source. -->
+    <string name="section_play_top_charts">Popular in Proprietary</string>
     <!-- Home section heading for the newest releases from Modern Apps. -->
     <string name="section_modern_apps_recent">New from Modern Apps</string>
     <!-- Home section subtitle under New from Modern Apps. -->
     <string name="section_modern_apps_recent_subtitle">Latest releases</string>
     <!-- Home section heading for the newest apps in the Proprietary (Play mirror) source. -->
     <string name="section_proprietary_recent">New in Proprietary</string>
-    <!-- Home section subtitle under New in Proprietary: latest from the Play mirror. -->
-    <string name="section_proprietary_recent_subtitle">Latest from the Play mirror</string>
+    <!-- Home section subtitle under New in Proprietary: latest proprietary releases. -->
+    <string name="section_proprietary_recent_subtitle">Latest proprietary releases</string>
     <!-- Home section heading for the newest apps on F-Droid. -->
     <string name="section_fdroid_recent">New on F-Droid</string>
     <!-- Home section subtitle under New on F-Droid. -->
@@ -120,10 +120,8 @@
     <string name="sync_failed_proprietary">Couldn\'t sync Proprietary.</string>
     <!-- Message after tapping Sync sources with every source switched off. -->
     <string name="sync_all_sources_off">All sources are off.</string>
-    <!-- Search status when Play Store results fail. {error} is the error/reason text. -->
-    <string name="play_unavailable">Play Store results unavailable: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
-    <!-- Status line under the top bar while the store is waiting out a Play Store rate limit. -->
-    <string name="play_rate_limited">Play Store rate limited — waiting…</string>
+    <!-- Search status when Proprietary proxy results fail. {error} is the error/reason text. -->
+    <string name="play_unavailable">Proprietary results unavailable: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
 
     <!-- Search. -->
     <!-- Search page prompt/empty-state title inviting the user to search for apps. -->
@@ -618,18 +616,14 @@
     <!-- Shared clause factored out of the per-source limits strings below. -->
     <!-- Security/trust profile title for the Modern Apps source. Proper name. -->
     <string name="trust_modern_apps_title" translatable="false">Modern Apps</string>
-    <!-- Security/trust profile title for Google Play as a source. -->
-    <string name="trust_play_title">Google Play</string>
 
     <!-- Sources page. -->
     <!-- Sources page row title for the Modern Apps source. Proper name. -->
     <string name="source_modern_apps" translatable="false">Modern Apps</string>
-    <!-- Sources page row title: Play Store accessed anonymously (no Google account). -->
-    <string name="source_play">Play Store (anonymous)</string>
     <!-- Sources page row summary for Modern Apps: first-party apps built and signed by Modern Apps. -->
     <string name="source_modern_apps_summary">First-party apps built and signed by Modern Apps</string>
-    <!-- Sources page row summary for Proprietary: curated proprietary apps mirrored from Google Play. -->
-    <string name="source_proprietary_summary">Curated proprietary apps mirrored from Google Play</string>
+    <!-- Sources page row summary for unified Proprietary source: curated mirror plus on-demand proxy downloads. -->
+    <string name="source_proprietary_summary">Curated proprietary apps from static.maproj.org, plus on-demand downloads via api.maproj.org — zero direct Google contact</string>
     <!-- Sources page row summary for Watch Faces: faces for your watch from this store. -->
     <string name="source_watch_faces_summary">Faces for your watch, from this store</string>
     <!-- Sources page row summary for Accrescent: developer-signed apps from our verified mirror. -->
@@ -638,8 +632,6 @@
     <string name="source_fdroid_summary">Open-source reproducible builds from our verified mirror</string>
     <!-- Sources page row summary for IzzyOnDroid: community reproducible builds from our verified mirror. -->
     <string name="source_izzy_summary">Community reproducible builds from our verified mirror</string>
-    <!-- Sources page row summary for Play Store: anonymous Google Play access without an account. -->
-    <string name="source_play_summary">Anonymous Google Play access without an account</string>
 
     <!-- TV browse and detail. -->
     <!-- TV app detail back button. "Back" here means return to the previous screen, not the rear side. -->

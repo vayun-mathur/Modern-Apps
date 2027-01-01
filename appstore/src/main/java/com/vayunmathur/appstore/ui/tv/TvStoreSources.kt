@@ -125,12 +125,6 @@ private val SOURCES_IN_ORDER: List<TvSourceRow> =
                         R.string.source_chip_izzy,
                         R.string.source_izzy_summary,
                     )
-                AppSource.PLAYSTORE ->
-                    TvSourceRow(
-                        source,
-                        R.string.source_play,
-                        R.string.source_play_summary,
-                    )
                 AppSource.WATCH_FACES -> error("WATCH_FACES is excluded on TV")
             }
         }

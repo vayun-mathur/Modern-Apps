@@ -50,6 +50,9 @@ class FilteredDeepLinkTest {
 
     @BeforeTest
     fun setUp() {
+        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = { url, _ ->
+            throw java.io.IOException("offline test double for $url")
+        }
         app = ApplicationProvider.getApplicationContext()
         db =
             Room
@@ -67,7 +70,17 @@ class FilteredDeepLinkTest {
     @AfterTest
     fun tearDown() {
         collectorJob?.cancel()
+        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = null
     }
+
+    private fun offlinePlay() =
+        object : com.vayunmathur.appstore.data.play.PlayRepository(app) {
+            override suspend fun topCharts(): List<com.vayunmathur.appstore.data.play.PlayCluster> = emptyList()
+
+            override suspend fun details(packageName: String): UnifiedApp? = null
+
+            override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+        }
 
     private fun makeLookup(
         fdroidJson: String? = SAMPLE_FDROID_JSON,
@@ -142,7 +155,7 @@ class FilteredDeepLinkTest {
 
     @Test
     fun `deep link to filtered fdroid package absent from catalog emits snackbar and pops detail`() {
-        val vm = AppStoreViewModel(app, db, filteredLookupOverride = makeLookup())
+        val vm = AppStoreViewModel(app, db, playOverride = offlinePlay(), filteredLookupOverride = makeLookup())
         var dismissed = false
 
         vm.loadDetail(
@@ -167,7 +180,7 @@ class FilteredDeepLinkTest {
 
     @Test
     fun `deep link to filtered izzy package absent from catalog shows target sdk reason and pops`() {
-        val vm = AppStoreViewModel(app, db, filteredLookupOverride = makeLookup())
+        val vm = AppStoreViewModel(app, db, playOverride = offlinePlay(), filteredLookupOverride = makeLookup())
         var dismissed = false
 
         vm.loadDetail(
@@ -204,7 +217,7 @@ class FilteredDeepLinkTest {
                 ),
             )
         }
-        val vm = AppStoreViewModel(app, db, filteredLookupOverride = makeLookup())
+        val vm = AppStoreViewModel(app, db, playOverride = offlinePlay(), filteredLookupOverride = makeLookup())
         var dismissed = false
 
         vm.loadDetail(
@@ -231,8 +244,15 @@ class FilteredDeepLinkTest {
     @Test
     fun `explicit fdroid deep link to app already in fdroid catalog skips filtered lookup`() {
         val fetches = AtomicInteger(0)
-        val vm = AppStoreViewModel(app, db, filteredLookupOverride = makeLookup { fetches.incrementAndGet() })
-        pumpUntil("init settled") { vm.hasLoaded.value }
+        val vm =
+            AppStoreViewModel(
+                app,
+                db,
+                playOverride = offlinePlay(),
+                filteredLookupOverride = makeLookup { fetches.incrementAndGet() },
+            )
+        pumpUntil("init settled") { vm.hasLoaded.value && !vm.isSyncingFlow.value }
+        collectedMessages.clear()
         runBlocking {
             db.cachedAppDao().upsertAll(
                 listOf(
@@ -263,7 +283,7 @@ class FilteredDeepLinkTest {
 
     @Test
     fun `market deep link to filtered package absent from catalog emits snackbar and pops`() {
-        val vm = AppStoreViewModel(app, db, filteredLookupOverride = makeLookup())
+        val vm = AppStoreViewModel(app, db, playOverride = offlinePlay(), filteredLookupOverride = makeLookup())
         var dismissed = false
 
         vm.loadDetail(
@@ -290,8 +310,11 @@ class FilteredDeepLinkTest {
             AppStoreViewModel(
                 app,
                 db,
+                playOverride = offlinePlay(),
                 filteredLookupOverride = makeLookup(fdroidJson = null, izzyJson = null),
             )
+        pumpUntil("init settled") { vm.hasLoaded.value && !vm.isSyncingFlow.value }
+        collectedMessages.clear()
         var dismissed = false
 
         vm.loadDetail(
@@ -308,11 +331,11 @@ class FilteredDeepLinkTest {
         }
         assertFalse(dismissed)
         assertEquals(
-            AppSource.PLAYSTORE,
+            AppSource.PROPRIETARY,
             vm.detail.value.app
                 ?.source,
         )
-        assertTrue(collectedMessages.isEmpty())
+        assertTrue(collectedMessages.isEmpty(), "expected no snackbar, got: $collectedMessages")
     }
 
     private companion object {

@@ -1,7 +1,4 @@
 package com.vayunmathur.appstore.ui.tv
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.reason
-
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,9 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
+import com.vayunmathur.appstore.platform.reason
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.tv.TvBadge
 import com.vayunmathur.library.tv.TvIcon
@@ -130,65 +129,71 @@ internal fun BoxScope.TvStoreAppArt(
     size: Dp = 64.dp,
 ) {
     val px = with(LocalDensity.current) { size.roundToPx() * 2 }.coerceAtLeast(1)
-    val bitmap = remember(installedIcon, px) {
-        installedIcon?.let {
-            runCatching {
-                it.toBitmap(width = px, height = px).asImageBitmap()
-            }.getOrNull()
+    val bitmap =
+        remember(installedIcon, px) {
+            installedIcon?.let {
+                runCatching {
+                    it.toBitmap(width = px, height = px).asImageBitmap()
+                }.getOrNull()
+            }
         }
-    }
     when {
-        bitmap != null -> Image(
-            bitmap = bitmap,
-            contentDescription = null,
-            modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
-            contentScale = ContentScale.Crop,
-        )
-        app.iconUrl != null -> AsyncImage(
-            model = app.iconUrl,
-            contentDescription = null,
-            modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
-            contentScale = ContentScale.Crop,
-        )
-        else -> Box(
-            Modifier.size(size)
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = app.name.take(1).uppercase(),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        bitmap != null ->
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
+                contentScale = ContentScale.Crop,
             )
-        }
+        app.iconUrl != null ->
+            AsyncImage(
+                model = app.iconUrl,
+                contentDescription = null,
+                modifier = Modifier.size(size).clip(MaterialTheme.shapes.small),
+                contentScale = ContentScale.Crop,
+            )
+        else ->
+            Box(
+                Modifier
+                    .size(size)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = app.name.take(1).uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
     }
 }
 
 /** Where the app came from. Purely factual — the sources are not ranked. */
 @Composable
-internal fun UnifiedApp.tvSourceLabel(): String = stringResource(
-    when (source) {
-        AppSource.MODERN_APPS -> R.string.source_chip_modern_apps
-        AppSource.FDROID -> R.string.source_chip_fdroid
-        AppSource.IZZY -> R.string.source_chip_izzy
-        AppSource.PLAYSTORE -> R.string.source_chip_play
-        AppSource.ACCRESCENT -> R.string.source_chip_accrescent
-        AppSource.PROPRIETARY -> R.string.source_chip_proprietary
-        AppSource.WATCH_FACES -> R.string.source_chip_watch_faces
-    },
-)
+internal fun UnifiedApp.tvSourceLabel(): String =
+    stringResource(
+        when {
+            source == AppSource.PROPRIETARY && isExpandedProprietary -> R.string.source_proprietary_expanded
+            source == AppSource.MODERN_APPS -> R.string.source_chip_modern_apps
+            source == AppSource.FDROID -> R.string.source_chip_fdroid
+            source == AppSource.IZZY -> R.string.source_chip_izzy
+            source == AppSource.ACCRESCENT -> R.string.source_chip_accrescent
+            source == AppSource.PROPRIETARY -> R.string.source_chip_proprietary
+            else -> R.string.source_chip_watch_faces
+        },
+    )
 
 /** The install stage as a one-line label, mirroring the phone's stageLabel. */
 @Composable
-internal fun InstallStage.tvStageLabel(): String = when (this) {
-    InstallStage.Preparing -> stringResource(R.string.stage_preparing)
-    is InstallStage.Downloading -> stringResource(R.string.stage_downloading, (fraction * PERCENT_MAX).toInt())
-    InstallStage.Verifying -> stringResource(R.string.stage_verifying)
-    InstallStage.Installing -> stringResource(R.string.stage_installing)
-    is InstallStage.Failed -> stringResource(R.string.stage_failed, reason)
-}
+internal fun InstallStage.tvStageLabel(): String =
+    when (this) {
+        InstallStage.Preparing -> stringResource(R.string.stage_preparing)
+        is InstallStage.Downloading -> stringResource(R.string.stage_downloading, (fraction * PERCENT_MAX).toInt())
+        InstallStage.Verifying -> stringResource(R.string.stage_verifying)
+        InstallStage.Installing -> stringResource(R.string.stage_installing)
+        is InstallStage.Failed -> stringResource(R.string.stage_failed, reason)
+    }
 
 /** 0..1 download fraction for card progress strips, null for indeterminate stages. */
-internal fun InstallStage.downloadFraction(): Float? =
-    (this as? InstallStage.Downloading)?.fraction?.coerceIn(0f, 1f)
+internal fun InstallStage.downloadFraction(): Float? = (this as? InstallStage.Downloading)?.fraction?.coerceIn(0f, 1f)

@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
  * phones is covered by Robolectric tests; here the pure pieces.
  */
 class PlayStoreLinksAndModelsTest {
-
     @Test
     fun `play url carries the package id`() {
         assertEquals(
@@ -21,12 +20,13 @@ class PlayStoreLinksAndModelsTest {
 
     @Test
     fun `installed info defaults to enabled with no provenance`() {
-        val info = InstalledInfo(
-            packageName = "com.example.app",
-            name = "Example",
-            versionName = "1.0",
-            versionCode = 1L,
-        )
+        val info =
+            InstalledInfo(
+                packageName = "com.example.app",
+                name = "Example",
+                versionName = "1.0",
+                versionCode = 1L,
+            )
 
         assertTrue(info.enabled)
         assertNull(info.installerPackage)
@@ -36,14 +36,17 @@ class PlayStoreLinksAndModelsTest {
 
     @Test
     fun `partitioned updates concatenation is sorted by name`() {
-        val partitioned = PartitionedUpdates(
-            eligible = listOf(
-                UnifiedApp("com.example.z", AppSource.FDROID, "Zulu", versionCode = 2L),
-            ),
-            foreign = listOf(
-                UnifiedApp("com.example.a", AppSource.PLAYSTORE, "Alpha", versionCode = 2L),
-            ),
-        )
+        val partitioned =
+            PartitionedUpdates(
+                eligible =
+                    listOf(
+                        UnifiedApp("com.example.z", AppSource.FDROID, "Zulu", versionCode = 2L),
+                    ),
+                foreign =
+                    listOf(
+                        UnifiedApp("com.example.a", AppSource.PROPRIETARY, "Alpha", versionCode = 2L),
+                    ),
+            )
 
         assertEquals(
             listOf("Alpha", "Zulu"),

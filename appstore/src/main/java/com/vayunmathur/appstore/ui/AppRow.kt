@@ -86,7 +86,7 @@ fun AppRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    SourceChip(app.source)
+                    SourceChip(app.source, expandedProprietary = app.isExpandedProprietary)
                     RatingLabel(app)
                     if (isInstalled) {
                         IconCheck(

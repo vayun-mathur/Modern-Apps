@@ -1,8 +1,4 @@
 package com.vayunmathur.appstore.ui.tv
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.TvDetailUiState
-import com.vayunmathur.appstore.platform.reason
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,9 +22,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.security.TrustProfile
+import com.vayunmathur.appstore.platform.TvDetailUiState
+import com.vayunmathur.appstore.platform.reason
 import com.vayunmathur.appstore.ui.formatCount
 import com.vayunmathur.appstore.ui.rememberDescriptionText
 import com.vayunmathur.library.image.compose.AsyncImage
@@ -81,9 +80,10 @@ internal fun TvStoreDetailBody(
             )
             if (hasOverflow || expanded) {
                 TvButton(
-                    text = stringResource(
-                        if (expanded) R.string.action_show_less else R.string.action_read_more,
-                    ),
+                    text =
+                        stringResource(
+                            if (expanded) R.string.action_show_less else R.string.action_read_more,
+                        ),
                     onClick = { expanded = !expanded },
                 )
             }
@@ -120,7 +120,10 @@ internal fun TvStoreDetailBody(
 }
 
 @Composable
-private fun TvStoreDetailBlock(title: String, content: @Composable () -> Unit) {
+private fun TvStoreDetailBlock(
+    title: String,
+    content: @Composable () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
@@ -134,7 +137,10 @@ private fun TvStoreDetailBlock(title: String, content: @Composable () -> Unit) {
 
 /** Categories, reproducible badge, ads and anti-features. Like the phone's chips row. */
 @Composable
-private fun TvStoreDetailChips(app: UnifiedApp, modifier: Modifier = Modifier) {
+private fun TvStoreDetailChips(
+    app: UnifiedApp,
+    modifier: Modifier = Modifier,
+) {
     val hasCategories = app.categories.isNotEmpty() || app.antiFeatures.isNotEmpty()
     val hasFlags = app.containsAds || app.reproducible
     if (!hasCategories && !hasFlags) return
@@ -161,9 +167,11 @@ private fun TvStoreDetailChips(app: UnifiedApp, modifier: Modifier = Modifier) {
  * line, neutral by design: it describes the source's practices, not a ranking.
  */
 @Composable
-private fun TvStoreTrustCard(state: TvDetailUiState, modifier: Modifier = Modifier) {
+private fun TvStoreTrustCard(
+    state: TvDetailUiState,
+    modifier: Modifier = Modifier,
+) {
     val app = state.app ?: return
-    val profile = TrustProfile.of(app.source)
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier
@@ -174,7 +182,7 @@ private fun TvStoreTrustCard(state: TvDetailUiState, modifier: Modifier = Modifi
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = stringResource(profile.title),
+            text = stringResource(TrustProfile.titleRes(app.source, app.isExpandedProprietary)),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurface,
@@ -184,11 +192,12 @@ private fun TvStoreTrustCard(state: TvDetailUiState, modifier: Modifier = Modifi
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (state.verification is com.vayunmathur.appstore.data.security.VerificationResult.Verified) {
-                    scheme.primary
-                } else {
-                    scheme.error
-                },
+                color =
+                    if (state.verification is com.vayunmathur.appstore.data.security.VerificationResult.Verified) {
+                        scheme.primary
+                    } else {
+                        scheme.error
+                    },
             )
         }
     }
@@ -208,7 +217,10 @@ private fun com.vayunmathur.appstore.data.security.VerificationResult?.toTvCardM
 
 /** TV screenshots where the source publishes a set; landscape cards in a shelf. */
 @Composable
-private fun TvStoreScreenshotShelf(urls: List<String>, modifier: Modifier = Modifier) {
+private fun TvStoreScreenshotShelf(
+    urls: List<String>,
+    modifier: Modifier = Modifier,
+) {
     TvShelf(title = stringResource(R.string.tv_detail_screenshots), modifier = modifier) {
         items(urls, key = { it }) { url ->
             // The width has to be stated: AsyncImage draws its bitmap with matchParentSize,
@@ -247,12 +259,13 @@ private fun TvStoreDetailLinks(
     onOpenInPlayStore: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val links = buildList<Pair<Int, String>> {
-        app.website?.let { add(R.string.link_website to it) }
-        app.sourceCode?.let { add(R.string.link_source to it) }
-        app.privacyPolicyUrl?.let { add(R.string.link_privacy to it) }
-    }
-    if (links.isEmpty() && app.source != AppSource.PLAYSTORE) return
+    val links =
+        buildList<Pair<Int, String>> {
+            app.website?.let { add(R.string.link_website to it) }
+            app.sourceCode?.let { add(R.string.link_source to it) }
+            app.privacyPolicyUrl?.let { add(R.string.link_privacy to it) }
+        }
+    if (links.isEmpty() && app.source != AppSource.PROPRIETARY) return
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         links.forEach { (label, url) ->
             TvButton(
@@ -261,7 +274,7 @@ private fun TvStoreDetailLinks(
                 icon = { IconGlobe() },
             )
         }
-        if (app.source == AppSource.PLAYSTORE) {
+        if (app.source == AppSource.PROPRIETARY) {
             TvButton(
                 text = stringResource(R.string.view_in_play_store),
                 onClick = { onOpenInPlayStore(app.packageName) },
@@ -272,7 +285,10 @@ private fun TvStoreDetailLinks(
 
 /** The remaining facts, as a plain table — deliberately last, like the phone. */
 @Composable
-private fun TvStoreDetailFacts(app: UnifiedApp, modifier: Modifier = Modifier) {
+private fun TvStoreDetailFacts(
+    app: UnifiedApp,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (app.ratingCount > 0) {
             TvStoreFact(stringResource(R.string.detail_rating_count), formatCount(app.ratingCount))
@@ -299,7 +315,10 @@ private fun TvStoreDetailFacts(app: UnifiedApp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TvStoreFact(label: String, value: String) {
+private fun TvStoreFact(
+    label: String,
+    value: String,
+) {
     Column(Modifier.fillMaxWidth()) {
         Text(
             text = label,

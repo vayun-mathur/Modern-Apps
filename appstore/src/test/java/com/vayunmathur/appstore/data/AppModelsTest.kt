@@ -11,16 +11,15 @@ import kotlin.test.assertTrue
  * the ranking view of a listing, and the fixed repo set.
  */
 class AppModelsTest {
-
     // --- AppSource.priority ---
 
     @Test
     fun `own repo outranks every other source`() {
-        assertTrue(AppSource.MODERN_APPS.priority < AppSource.PROPRIETARY.priority)
-        assertTrue(AppSource.PROPRIETARY.priority < AppSource.ACCRESCENT.priority)
+        assertTrue(AppSource.MODERN_APPS.priority < AppSource.WATCH_FACES.priority)
+        assertTrue(AppSource.WATCH_FACES.priority < AppSource.ACCRESCENT.priority)
         assertTrue(AppSource.ACCRESCENT.priority < AppSource.FDROID.priority)
         assertTrue(AppSource.FDROID.priority < AppSource.IZZY.priority)
-        assertTrue(AppSource.IZZY.priority < AppSource.PLAYSTORE.priority)
+        assertTrue(AppSource.IZZY.priority < AppSource.PROPRIETARY.priority)
     }
 
     @Test
@@ -77,14 +76,15 @@ class AppModelsTest {
 
     @Test
     fun `search candidate carries the ranking fields`() {
-        val candidate = UnifiedApp(
-            packageName = "com.example.app",
-            source = AppSource.PLAYSTORE,
-            name = "Example App",
-            summary = "Does things",
-            author = "Example Org",
-            installs = 42L,
-        ).searchCandidate()
+        val candidate =
+            UnifiedApp(
+                packageName = "com.example.app",
+                source = AppSource.PROPRIETARY,
+                name = "Example App",
+                summary = "Does things",
+                author = "Example Org",
+                installs = 42L,
+            ).searchCandidate()
 
         assertEquals("Example App", candidate.name)
         assertEquals("com.example.app", candidate.packageName)
@@ -95,11 +95,12 @@ class AppModelsTest {
 
     @Test
     fun `search candidate tolerates a missing author`() {
-        val candidate = UnifiedApp(
-            packageName = "com.example.app",
-            source = AppSource.FDROID,
-            name = "Example",
-        ).searchCandidate()
+        val candidate =
+            UnifiedApp(
+                packageName = "com.example.app",
+                source = AppSource.FDROID,
+                name = "Example",
+            ).searchCandidate()
 
         assertEquals("", candidate.author)
     }
@@ -119,8 +120,12 @@ class AppModelsTest {
     fun `repo set covers the six offline sources`() {
         assertEquals(
             setOf(
-                AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
-                AppSource.ACCRESCENT, AppSource.WATCH_FACES,
+                AppSource.FDROID,
+                AppSource.MODERN_APPS,
+                AppSource.PROPRIETARY,
+                AppSource.IZZY,
+                AppSource.ACCRESCENT,
+                AppSource.WATCH_FACES,
             ),
             DefaultRepos.ALL.map { it.source }.toSet(),
         )
@@ -132,8 +137,11 @@ class AppModelsTest {
         assertEquals(DefaultRepos.ALL, DefaultRepos.forCatalog(isTv = false))
         assertEquals(
             setOf(
-                AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY,
-                AppSource.IZZY, AppSource.ACCRESCENT,
+                AppSource.FDROID,
+                AppSource.MODERN_APPS,
+                AppSource.PROPRIETARY,
+                AppSource.IZZY,
+                AppSource.ACCRESCENT,
             ),
             DefaultRepos.ALL_TV.map { it.source }.toSet(),
         )
@@ -152,11 +160,13 @@ class AppModelsTest {
         assertEquals("https://static.maproj.org/mirrors/fdroid/repo", DefaultRepos.FDROID.url)
         assertEquals("https://static.maproj.org/mirrors/izzy/repo", DefaultRepos.IZZY.url)
         assertEquals("https://static.maproj.org/mirrors/accrescent/repo", DefaultRepos.ACCRESCENT.url)
-        val allRepos = DefaultRepos.ALL + listOf(
-            DefaultRepos.WATCH_VARIANTS,
-            DefaultRepos.SPATIAL_VARIANTS,
-            DefaultRepos.TV_VARIANTS,
-        )
+        val allRepos =
+            DefaultRepos.ALL +
+                listOf(
+                    DefaultRepos.WATCH_VARIANTS,
+                    DefaultRepos.SPATIAL_VARIANTS,
+                    DefaultRepos.TV_VARIANTS,
+                )
         for (repo in allRepos) {
             assertEquals(DefaultRepos.FIRST_PARTY_FINGERPRINT, repo.pinnedFingerprint, repo.displayName)
             assertFalse(repo.useSystemTrust, repo.displayName)
@@ -194,10 +204,15 @@ class AppModelsTest {
 
     @Test
     fun `a clean full sync reports no failure`() {
-        val report = SyncReport(
-            fdroidCount = 10, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
-            accrescentCount = 4, watchFacesCount = 34,
-        )
+        val report =
+            SyncReport(
+                fdroidCount = 10,
+                modernCount = 5,
+                proprietaryCount = 2,
+                izzyCount = 3,
+                accrescentCount = 4,
+                watchFacesCount = 34,
+            )
 
         assertFalse(report.anyFailed)
         assertFalse(report.allSkipped)
@@ -205,10 +220,15 @@ class AppModelsTest {
 
     @Test
     fun `a failed source counts unless it was skipped`() {
-        val failed = SyncReport(
-            fdroidCount = null, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
-            accrescentCount = 4, watchFacesCount = 34,
-        )
+        val failed =
+            SyncReport(
+                fdroidCount = null,
+                modernCount = 5,
+                proprietaryCount = 2,
+                izzyCount = 3,
+                accrescentCount = 4,
+                watchFacesCount = 34,
+            )
         assertTrue(failed.anyFailed)
 
         val skipped = failed.copy(skipped = setOf(AppSource.FDROID))
@@ -217,12 +237,18 @@ class AppModelsTest {
 
     @Test
     fun `all sources off reads as entirely skipped`() {
-        val report = SyncReport(
-            skipped = setOf(
-                AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.ACCRESCENT,
-                AppSource.FDROID, AppSource.IZZY, AppSource.WATCH_FACES,
-            ),
-        )
+        val report =
+            SyncReport(
+                skipped =
+                    setOf(
+                        AppSource.MODERN_APPS,
+                        AppSource.PROPRIETARY,
+                        AppSource.ACCRESCENT,
+                        AppSource.FDROID,
+                        AppSource.IZZY,
+                        AppSource.WATCH_FACES,
+                    ),
+            )
 
         assertTrue(report.allSkipped)
         assertFalse(report.anyFailed)
@@ -230,14 +256,15 @@ class AppModelsTest {
 
     @Test
     fun `a partial skip leaves the rest reportable`() {
-        val report = SyncReport(
-            fdroidCount = 10,
-            modernCount = 5,
-            proprietaryCount = 2,
-            accrescentCount = 4,
-            watchFacesCount = 34,
-            skipped = setOf(AppSource.IZZY),
-        )
+        val report =
+            SyncReport(
+                fdroidCount = 10,
+                modernCount = 5,
+                proprietaryCount = 2,
+                accrescentCount = 4,
+                watchFacesCount = 34,
+                skipped = setOf(AppSource.IZZY),
+            )
 
         assertFalse(report.allSkipped)
         // izzyCount is null but skipped, so no failure; every other source answered.

@@ -36,6 +36,8 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
  * phone or TV it wires the store UI, navigation and catalog startup.
  */
 class MainActivity : MaActivity() {
+    override val hideOverlayWindows: Boolean = true
+
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
 
@@ -61,6 +63,9 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
+        // All :appstore traffic (signed static.maproj.org catalogues/mirrors and
+        // api.maproj.org/api/play/* proxy requests & artwork) stays strictly first-party
+        // under Android's OS-enforced network_security_config.xml.
         // Wear sync runs over the Watch conduit client: no Bluetooth
         // prompt here — prompting is the Watch app's job.
         UpdateCheckWorker.schedule(this)

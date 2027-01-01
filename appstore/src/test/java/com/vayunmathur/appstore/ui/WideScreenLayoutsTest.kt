@@ -21,8 +21,6 @@ import com.vayunmathur.appstore.platform.LibraryUiState
 import com.vayunmathur.appstore.platform.SearchActions
 import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
-import com.vayunmathur.appstore.platform.SourceFilter
-
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,7 +37,6 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1000dp-h800dp")
 class WideScreenLayoutsTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -58,22 +55,24 @@ class WideScreenLayoutsTest {
 
     @Test
     fun `expanded home renders carousel tile grid, list grid, and section headings`() {
-        val state = HomeUiState(
-            sections = listOf(
-                AppSection(
-                    id = "s1",
-                    title = "Featured",
-                    apps = listOf(sampleApp("com.example.a", "Alpha"), sampleApp("com.example.b", "Beta")),
-                    layout = SectionLayout.CAROUSEL,
-                ),
-                AppSection(
-                    id = "s2",
-                    title = "Tools",
-                    apps = listOf(sampleApp("com.example.c", "Gamma"), sampleApp("com.example.d", "Delta")),
-                    layout = SectionLayout.LIST,
-                ),
-            ),
-        )
+        val state =
+            HomeUiState(
+                sections =
+                    listOf(
+                        AppSection(
+                            id = "s1",
+                            title = "Featured",
+                            apps = listOf(sampleApp("com.example.a", "Alpha"), sampleApp("com.example.b", "Beta")),
+                            layout = SectionLayout.CAROUSEL,
+                        ),
+                        AppSection(
+                            id = "s2",
+                            title = "Tools",
+                            apps = listOf(sampleApp("com.example.c", "Gamma"), sampleApp("com.example.d", "Delta")),
+                            layout = SectionLayout.LIST,
+                        ),
+                    ),
+            )
         rule.setContent { HomeScreen(state = state, actions = HomeActions.Noop) }
 
         rule.onNodeWithText("Featured").assertIsDisplayed()
@@ -81,8 +80,10 @@ class WideScreenLayoutsTest {
         rule.onNodeWithText("Beta").assertIsDisplayed()
         rule.onNodeWithText("Gamma").assertIsDisplayed()
         rule.onNodeWithText("Delta").assertIsDisplayed()
-        val headings = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-            .fetchSemanticsNodes()
+        val headings =
+            rule
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+                .fetchSemanticsNodes()
         assertTrue(headings.size >= 2, "expected section headings, found ${headings.size}")
     }
 
@@ -101,19 +102,21 @@ class WideScreenLayoutsTest {
 
     @Test
     fun `expanded library renders updates and installed apps in grid`() {
-        val apps = listOf(
-            sampleApp("com.example.a", "Alpha"),
-            sampleApp("com.example.b", "Beta"),
-            sampleApp("com.example.c", "Gamma"),
-        )
+        val apps =
+            listOf(
+                sampleApp("com.example.a", "Alpha"),
+                sampleApp("com.example.b", "Beta"),
+                sampleApp("com.example.c", "Gamma"),
+            )
         rule.setContent {
             LibraryScreen(
-                state = LibraryUiState(
-                    updates = listOf(apps[0]),
-                    foreignUpdates = listOf(apps[1]),
-                    upToDateApps = listOf(apps[2]),
-                    hasLoaded = true,
-                ),
+                state =
+                    LibraryUiState(
+                        updates = listOf(apps[0]),
+                        foreignUpdates = listOf(apps[1]),
+                        upToDateApps = listOf(apps[2]),
+                        hasLoaded = true,
+                    ),
                 actions = LibraryActions.Noop,
             )
         }
@@ -134,10 +137,11 @@ class WideScreenLayoutsTest {
 
     @Test
     fun `expanded app detail shows two-column header and details together`() {
-        val app = sampleApp("com.example.detail", "Detail App").copy(
-            whatsNew = "Release notes here",
-            license = "MIT",
-        )
+        val app =
+            sampleApp("com.example.detail", "Detail App").copy(
+                whatsNew = "Release notes here",
+                license = "MIT",
+            )
         rule.setContent {
             AppDetailScreen(state = AppDetailUiState(app = app), actions = AppDetailActions.Noop)
         }
@@ -156,10 +160,12 @@ class WideScreenLayoutsTest {
                 onSourceEnabledChange = { src, on -> toggled = src to on },
             )
         }
-        val switchNodes = rule.onAllNodes(
-            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch),
-        ).fetchSemanticsNodes()
-        assertTrue(switchNodes.size >= 7, "expected >= 7 switch rows, found ${switchNodes.size}")
+        val switchNodes =
+            rule
+                .onAllNodes(
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch),
+                ).fetchSemanticsNodes()
+        assertTrue(switchNodes.size >= 6, "expected >= 6 switch rows, found ${switchNodes.size}")
 
         rule.onNodeWithText("F-Droid", substring = true).performClick()
         assertEquals(AppSource.FDROID to true, toggled)

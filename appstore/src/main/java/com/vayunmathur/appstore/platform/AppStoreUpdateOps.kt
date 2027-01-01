@@ -1,12 +1,11 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
-
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallFailureBatch
 import com.vayunmathur.appstore.data.installer.SessionInstaller
+import com.vayunmathur.appstore.data.offlinePackagesOutranking
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.delay
@@ -29,45 +28,38 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
             installedRepo.refresh()
             catalogUpdatesFlow.value = catalog.updatesFor(installedRepo.updatable.value)
 
-            // Only ask Play about packages neither offline source lists — for the rest the
-            // catalogue already answered, and Play would just re-answer it over the network.
+            // Only ask the Proprietary proxy about packages no higher-priority open-source
+            // catalogue owns — for the rest the offline catalogue already answered.
             // A direct DB read, not packageIndex.value: the flow's StateFlow cache starts
-            // empty until Room emits, so a cold-start check reading .value sees no packages
-            // and asks Play about every installed app — including ones the offline
-            // catalogue lists. Those phantom Play rows then vanish on the next refresh.
+            // empty until Room emits, so a cold-start check reading .value sees no packages.
             val index = catalog.indexSnapshot()
-            val offlineOwned = index.filterValues { row ->
-                runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
-            }.keys
+            val higherPriorityOwned = offlinePackagesOutranking(index, AppSource.PROPRIETARY, enabled)
             val installed = installedRepo.updatable.value
 
-            if (AppSource.PLAYSTORE in enabled) {
-                val playCandidates = installed
-                    .filter { it.packageName !in offlineOwned }
-                    .map { it.packageName }
+            if (AppSource.PROPRIETARY in enabled) {
+                val playCandidates =
+                    installed
+                        .filter { it.packageName !in higherPriorityOwned }
+                        .map { it.packageName }
 
-                // Fail soft: a refused/failed lookup (null) keeps the previous Play rows
-                // rather than wiping valid updates — "Play didn't answer" is not "Play
-                // has no updates". Only an answered lookup (even an empty one) clears.
-                val remote = play.detailsOrNull(playCandidates)
+                // Fail soft: a refused/failed lookup (null) keeps the previous proxy rows
+                // rather than wiping valid updates. Only an answered lookup (even empty) clears.
+                val remote = play.checkUpdates(playCandidates)
                 if (remote != null) {
                     val byPackage = remote.associateBy { it.packageName }
                     // Match FDroidRepository's targetSdk floor so an app dropped from an
-                    // offline catalogue (e.g. Proprietary) for targeting < MIN_TARGET_SDK
-                    // is never offered as a Play update that InstallVerifier would reject.
-                    playUpdatesFlow.value = AppProvider.filterTargetSdk(
-                        installed.mapNotNull { inst ->
-                            byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
-                        },
-                    )
-                    // The same response tells us which of these packages Play actually
-                    // hosts, which the library uses to tell a genuine Play app from a
-                    // sideloaded one. Updating unconditionally clears stale Play rows
-                    // once every installed package is owned by higher-priority sources.
+                    // offline catalogue for targeting < MIN_TARGET_SDK is never offered as
+                    // an update that InstallVerifier would reject.
+                    playUpdatesFlow.value =
+                        AppProvider.filterTargetSdk(
+                            installed.mapNotNull { inst ->
+                                byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
+                            },
+                        )
                     playInstalledPackagesFlow.value = byPackage.keys.toSet()
                 }
             } else {
-                // A cold-start check with Play off must not leave a stale snapshot behind.
+                // A cold-start check with Proprietary off must not leave a stale snapshot behind.
                 playUpdatesFlow.value = emptyList()
                 playInstalledPackagesFlow.value = emptySet()
             }
@@ -99,50 +91,58 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
  */
 internal fun AppStoreViewModel.updateAllImpl() {
     if (updateAllJob?.isActive == true) return
-    updateAllJob = viewModelScope.launch {
-        // Eligible only: foreign installs are individually updatable but never
-        // bulk-attempted (#885).
-        val batch = partitionedUpdates.value.eligible
-        if (batch.isEmpty()) return@launch
-        val run = UpdateRun()
-        InstallFailureBatch.begin()
-        try {
-            for ((index, app) in batch.withIndex()) {
-                statusMessageFlow.value = context.getString(
-                    R.string.updates_progress, app.name, index + 1, batch.size
-                )
-                if (run.record(this@updateAllImpl, installer.install(app))) break
+    updateAllJob =
+        viewModelScope.launch {
+            // Eligible only: foreign installs are individually updatable but never
+            // bulk-attempted (#885).
+            val batch = partitionedUpdates.value.eligible
+            if (batch.isEmpty()) return@launch
+            val run = UpdateRun()
+            InstallFailureBatch.begin()
+            try {
+                for ((index, app) in batch.withIndex()) {
+                    statusMessageFlow.value =
+                        context.getString(
+                            R.string.updates_progress,
+                            app.name,
+                            index + 1,
+                            batch.size,
+                        )
+                    if (run.record(this@updateAllImpl, installer.install(app))) break
+                }
+                // PackageInstaller commits asynchronously, so the last app's real verdict
+                // is still on its way. Wait for it before summarising, or it lands on its
+                // own afterwards — which is the repetition this is here to stop.
+                delay(AppStoreViewModel.INSTALL_SETTLE_MS)
+            } finally {
+                statusMessageFlow.value = ""
+                run.failures += InstallFailureBatch.end()
             }
-            // PackageInstaller commits asynchronously, so the last app's real verdict
-            // is still on its way. Wait for it before summarising, or it lands on its
-            // own afterwards — which is the repetition this is here to stop.
-            delay(AppStoreViewModel.INSTALL_SETTLE_MS)
-        } finally {
-            statusMessageFlow.value = ""
-            run.failures += InstallFailureBatch.end()
-        }
 
-        AppMessages.show(
-            if (run.failures.isEmpty()) {
-                context.resources.getQuantityString(
-                    R.plurals.updates_batch_installed, run.started, run.started
-                )
-            } else {
-                context.getString(
-                    R.string.updates_batch_partial,
-                    run.started,
-                    batch.size,
-                    run.failures.first(),
-                )
-            },
-            duration = if (run.failures.isEmpty()) {
-                AppMessages.Duration.Short
-            } else {
-                AppMessages.Duration.Long
-            },
-        )
-        installedRepo.refresh()
-    }
+            AppMessages.show(
+                if (run.failures.isEmpty()) {
+                    context.resources.getQuantityString(
+                        R.plurals.updates_batch_installed,
+                        run.started,
+                        run.started,
+                    )
+                } else {
+                    context.getString(
+                        R.string.updates_batch_partial,
+                        run.started,
+                        batch.size,
+                        run.failures.first(),
+                    )
+                },
+                duration =
+                    if (run.failures.isEmpty()) {
+                        AppMessages.Duration.Short
+                    } else {
+                        AppMessages.Duration.Long
+                    },
+            )
+            installedRepo.refresh()
+        }
 }
 
 private class UpdateRun {
@@ -155,7 +155,10 @@ private class UpdateRun {
      * Records one install outcome. Returns true when the run should stop:
      * the same reason has failed [AppStoreViewModel.REPEATED_FAILURE_LIMIT] times in a row.
      */
-    fun record(viewModel: AppStoreViewModel, outcome: SessionInstaller.Outcome): Boolean {
+    fun record(
+        viewModel: AppStoreViewModel,
+        outcome: SessionInstaller.Outcome,
+    ): Boolean {
         if (outcome.started) {
             started++
             previousReason = null
@@ -171,8 +174,9 @@ private class UpdateRun {
 }
 
 /** What to tell the user a failed install went wrong with. */
-internal fun AppStoreViewModel.reason(verification: VerificationResult): String = when (verification) {
-    is VerificationResult.Rejected -> verification.reason
-    is VerificationResult.Unverified -> verification.reason
-    is VerificationResult.Verified -> context.getString(R.string.install_failure_unknown)
-}
+internal fun AppStoreViewModel.reason(verification: VerificationResult): String =
+    when (verification) {
+        is VerificationResult.Rejected -> verification.reason
+        is VerificationResult.Unverified -> verification.reason
+        is VerificationResult.Verified -> context.getString(R.string.install_failure_unknown)
+    }

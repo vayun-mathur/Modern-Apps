@@ -5,14 +5,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.appstore.data.play.PlayAuthData
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
+import com.vayunmathur.appstore.data.play.PlayCluster
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.appstore.platform.TvStoreViewModel
@@ -25,7 +24,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
-import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,9 +52,8 @@ class TvStartupNonBlockingTest {
         try {
             runBlocking(Dispatchers.IO) {
                 val settings = SettingsRepository(app, setupScope)
-                settings.setSourceEnabled(AppSource.PLAYSTORE, true)
                 settings.setSourceEnabled(AppSource.MODERN_APPS, true)
-                settings.setSourceEnabled(AppSource.PROPRIETARY, false)
+                settings.setSourceEnabled(AppSource.PROPRIETARY, true)
                 settings.setSourceEnabled(AppSource.FDROID, false)
                 settings.setSourceEnabled(AppSource.IZZY, false)
                 settings.setSourceEnabled(AppSource.ACCRESCENT, false)
@@ -82,18 +79,17 @@ class TvStartupNonBlockingTest {
             )
         }
         val blockingPlay =
-            PlayRepository(
-                app,
-                object : AnonymousAuthRepository() {
-                    override suspend fun ensureAuthData(
-                        deviceProps: Properties,
-                        dispenserUrls: List<String>,
-                    ): Result<PlayAuthData> {
-                        playGate.await()
-                        return Result.failure(IOException("offline test double"))
-                    }
-                },
-            )
+            object : PlayRepository(app) {
+                override suspend fun topCharts(): List<PlayCluster> {
+                    playGate.await()
+                    return emptyList()
+                }
+
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? {
+                    playGate.await()
+                    return null
+                }
+            }
         vm = TvStoreViewModel(app, db, playOverride = blockingPlay)
     }
 

@@ -6,6 +6,7 @@
     <!-- This app uses no motion/environment sensors; MAOS withholds the -->
     <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
     <!-- Assistant tools (catalogue search / available updates) for openassistant.
          Signature-level: only apps signed with the Modern Apps key can call. -->

@@ -1,18 +1,15 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
-import com.vayunmathur.library.ui.friendlyErrorMessage
-
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.deduplicateCatalogAndRemote
 import com.vayunmathur.appstore.data.installer.InstallFailureBatch
-import com.vayunmathur.appstore.data.installer.InstallStage
-import com.vayunmathur.appstore.data.play.PlayAuthState
-import com.vayunmathur.appstore.data.priority
+import com.vayunmathur.appstore.data.offlinePackagesOutranking
 import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.domain.SearchRanking
+import com.vayunmathur.library.ui.friendlyErrorMessage
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,26 +28,28 @@ import kotlinx.coroutines.launch
 internal suspend fun TvStoreViewModel.offlineRows(
     enabled: Set<AppSource>,
     limit: Int,
-): List<TvSection> = coroutineScope {
-    OFFLINE_ROWS
-        .filter { it.source in enabled }
-        .map { row ->
-            async {
-                catalog.recentlyUpdatedBySource(row.source, limit)
-                    .takeIf { it.isNotEmpty() }?.let { apps ->
-                        TvSection(
-                            id = row.sectionId,
-                            title = context.getString(row.titleRes),
-                            subtitle = context.getString(row.subtitleRes),
-                            source = row.source,
-                            apps = apps,
-                        )
-                    }
-            }
-        }
-        .awaitAll()
-        .filterNotNull()
-}
+): List<TvSection> =
+    coroutineScope {
+        OFFLINE_ROWS
+            .filter { it.source in enabled }
+            .map { row ->
+                async {
+                    catalog
+                        .recentlyUpdatedBySource(row.source, limit)
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { apps ->
+                            TvSection(
+                                id = row.sectionId,
+                                title = context.getString(row.titleRes),
+                                subtitle = context.getString(row.subtitleRes),
+                                source = row.source,
+                                apps = apps,
+                            )
+                        }
+                }
+            }.awaitAll()
+            .filterNotNull()
+    }
 
 private data class OfflineRow(
     val source: AppSource,
@@ -59,32 +58,33 @@ private data class OfflineRow(
     val subtitleRes: Int,
 )
 
-private val OFFLINE_ROWS = listOf(
-    OfflineRow(
-        AppSource.PROPRIETARY,
-        "proprietary-recent",
-        R.string.section_proprietary_recent,
-        R.string.section_proprietary_recent_subtitle,
-    ),
-    OfflineRow(
-        AppSource.ACCRESCENT,
-        "accrescent",
-        R.string.section_accrescent,
-        R.string.section_accrescent_subtitle,
-    ),
-    OfflineRow(
-        AppSource.FDROID,
-        "fdroid-recent",
-        R.string.section_fdroid_recent,
-        R.string.section_fdroid_recent_subtitle,
-    ),
-    OfflineRow(
-        AppSource.IZZY,
-        "izzy-recent",
-        R.string.section_izzy_recent,
-        R.string.section_izzy_recent_subtitle,
-    ),
-)
+private val OFFLINE_ROWS =
+    listOf(
+        OfflineRow(
+            AppSource.PROPRIETARY,
+            "proprietary-recent",
+            R.string.section_proprietary_recent,
+            R.string.section_proprietary_recent_subtitle,
+        ),
+        OfflineRow(
+            AppSource.ACCRESCENT,
+            "accrescent",
+            R.string.section_accrescent,
+            R.string.section_accrescent_subtitle,
+        ),
+        OfflineRow(
+            AppSource.FDROID,
+            "fdroid-recent",
+            R.string.section_fdroid_recent,
+            R.string.section_fdroid_recent_subtitle,
+        ),
+        OfflineRow(
+            AppSource.IZZY,
+            "izzy-recent",
+            R.string.section_izzy_recent,
+            R.string.section_izzy_recent_subtitle,
+        ),
+    )
 
 /**
  * Two-wave search: the on-disk catalogues answer instantly, then Play's reply
@@ -100,34 +100,40 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
         isSearchingFlow.value = false
         return
     }
-    searchJob = viewModelScope.launch {
-        delay(SEARCH_DEBOUNCE_MS)
-        isSearchingFlow.value = true
-        searchPlayErrorFlow.value = ""
-        try {
-            val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
-            val trimmed = query.trim()
+    searchJob =
+        viewModelScope.launch {
+            delay(SEARCH_DEBOUNCE_MS)
+            isSearchingFlow.value = true
+            searchPlayErrorFlow.value = ""
+            try {
+                val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
+                val trimmed = query.trim()
 
-            val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
-            searchResultsFlow.value = SearchRanking.rank(local, trimmed) { it.searchCandidate() }
+                val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
+                searchResultsFlow.value = SearchRanking.rank(local, trimmed) { it.searchCandidate() }
 
-            // Play may refuse (429): the auth state records the refusal and the local half
-            // stays on screen — surfaced above the list, never as a silent gap.
-            val remote = if (AppSource.PLAYSTORE in enabled) play.search(trimmed) else emptyList()
-            searchPlayErrorFlow.value = (play.authState.value as? PlayAuthState.Error)
-                ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
-                .orEmpty()
-            searchResultsFlow.value = SearchRanking.rank(
-                (local + remote)
-                    .sortedBy { it.source.priority }
-                    .distinctBy { it.packageName },
-                trimmed,
-            ) { it.searchCandidate() }
-            hasSearchedFlow.value = true
-        } finally {
-            isSearchingFlow.value = false
+                // When Proprietary is enabled, query api.maproj.org/api/play/search and
+                // deduplicate cleanly against local catalogue entries.
+                val remote = if (AppSource.PROPRIETARY in enabled) play.search(trimmed) else emptyList()
+                searchPlayErrorFlow.value =
+                    if (AppSource.PROPRIETARY in enabled) {
+                        play.lastError.value
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it)) }
+                            .orEmpty()
+                    } else {
+                        ""
+                    }
+                searchResultsFlow.value =
+                    SearchRanking.rank(
+                        deduplicateCatalogAndRemote(local, remote),
+                        trimmed,
+                    ) { it.searchCandidate() }
+                hasSearchedFlow.value = true
+            } finally {
+                isSearchingFlow.value = false
+            }
         }
-    }
 }
 
 /**
@@ -153,30 +159,30 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
             // empty until Room emits, so a cold-start check reading .value sees no
             // packages and asks Play about every installed app.
             val index = catalog.indexSnapshot()
-            val offlineOwned = index.filterValues { row ->
-                runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
-            }.keys
+            val higherPriorityOwned = offlinePackagesOutranking(index, AppSource.PROPRIETARY, enabled)
             val installed = installedRepo.updatable.value
 
-            if (AppSource.PLAYSTORE in enabled) {
-                val playCandidates = installed
-                    .filter { it.packageName !in offlineOwned }
-                    .map { it.packageName }
-                // Fail soft: a refused/failed lookup (null) keeps the previous Play
+            if (AppSource.PROPRIETARY in enabled) {
+                val playCandidates =
+                    installed
+                        .filter { it.packageName !in higherPriorityOwned }
+                        .map { it.packageName }
+                // Fail soft: a refused/failed lookup (null) keeps the previous proxy
                 // rows rather than wiping valid updates. Only an answered lookup
                 // (even an empty one) clears.
-                val remote = play.detailsOrNull(playCandidates)
+                val remote = play.checkUpdates(playCandidates)
                 if (remote != null) {
                     val byPackage = remote.associateBy { it.packageName }
-                    playUpdatesFlow.value = AppProvider.filterTargetSdk(
-                        installed.mapNotNull { inst ->
-                            byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
-                        },
-                    )
+                    playUpdatesFlow.value =
+                        AppProvider.filterTargetSdk(
+                            installed.mapNotNull { inst ->
+                                byPackage[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
+                            },
+                        )
                     playInstalledPackagesFlow.value = byPackage.keys.toSet()
                 }
             } else {
-                // A check with Play off must not leave a stale snapshot behind (#845).
+                // A check with Proprietary off must not leave a stale snapshot behind (#845).
                 playUpdatesFlow.value = emptyList()
                 playInstalledPackagesFlow.value = emptySet()
             }
@@ -199,69 +205,79 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
  */
 internal fun TvStoreViewModel.updateAllImpl() {
     if (updateAllJob?.isActive == true) return
-    updateAllJob = viewModelScope.launch {
-        val batch = updatesUi.value.updates
-        if (batch.isEmpty()) return@launch
-        var started = 0
-        val failures = mutableListOf<String>()
-        var repeats = 0
-        var previousReason: String? = null
-        InstallFailureBatch.begin()
-        try {
-            for ((index, app) in batch.withIndex()) {
-                statusMessageFlow.value = context.getString(
-                    R.string.updates_progress, app.name, index + 1, batch.size
-                )
-                val outcome = installer.install(app)
-                if (outcome.started) {
-                    started++
-                    previousReason = null
-                    repeats = 0
-                } else {
-                    val failure = when (val verdict = outcome.verification) {
-                        is VerificationResult.Rejected -> verdict.reason
-                        is VerificationResult.Unverified -> verdict.reason
-                        is VerificationResult.Verified ->
-                            context.getString(R.string.install_failure_unknown)
+    updateAllJob =
+        viewModelScope.launch {
+            val batch = updatesUi.value.updates
+            if (batch.isEmpty()) return@launch
+            var started = 0
+            val failures = mutableListOf<String>()
+            var repeats = 0
+            var previousReason: String? = null
+            InstallFailureBatch.begin()
+            try {
+                for ((index, app) in batch.withIndex()) {
+                    statusMessageFlow.value =
+                        context.getString(
+                            R.string.updates_progress,
+                            app.name,
+                            index + 1,
+                            batch.size,
+                        )
+                    val outcome = installer.install(app)
+                    if (outcome.started) {
+                        started++
+                        previousReason = null
+                        repeats = 0
+                    } else {
+                        val failure =
+                            when (val verdict = outcome.verification) {
+                                is VerificationResult.Rejected -> verdict.reason
+                                is VerificationResult.Unverified -> verdict.reason
+                                is VerificationResult.Verified ->
+                                    context.getString(R.string.install_failure_unknown)
+                            }
+                        failures += failure
+                        repeats = if (failure == previousReason) repeats + 1 else 1
+                        previousReason = failure
+                        if (repeats >= REPEATED_FAILURE_LIMIT) break
                     }
-                    failures += failure
-                    repeats = if (failure == previousReason) repeats + 1 else 1
-                    previousReason = failure
-                    if (repeats >= REPEATED_FAILURE_LIMIT) break
                 }
+                // PackageInstaller commits asynchronously: wait for the last verdict before
+                // summarising, or it lands on its own afterwards.
+                delay(INSTALL_SETTLE_MS)
+            } finally {
+                statusMessageFlow.value = ""
+                failures += InstallFailureBatch.end()
             }
-            // PackageInstaller commits asynchronously: wait for the last verdict before
-            // summarising, or it lands on its own afterwards.
-            delay(INSTALL_SETTLE_MS)
-        } finally {
-            statusMessageFlow.value = ""
-            failures += InstallFailureBatch.end()
-        }
 
-        AppMessages.show(
-            if (failures.isEmpty()) {
-                context.resources.getQuantityString(
-                    R.plurals.updates_batch_installed, started, started
-                )
-            } else {
-                context.getString(
-                    R.string.updates_batch_partial,
-                    started,
-                    batch.size,
-                    failures.first(),
-                )
-            },
-            duration = if (failures.isEmpty()) {
-                AppMessages.Duration.Short
-            } else {
-                AppMessages.Duration.Long
-            },
-        )
-        installedRepo.refresh()
-    }
+            AppMessages.show(
+                if (failures.isEmpty()) {
+                    context.resources.getQuantityString(
+                        R.plurals.updates_batch_installed,
+                        started,
+                        started,
+                    )
+                } else {
+                    context.getString(
+                        R.string.updates_batch_partial,
+                        started,
+                        batch.size,
+                        failures.first(),
+                    )
+                },
+                duration =
+                    if (failures.isEmpty()) {
+                        AppMessages.Duration.Short
+                    } else {
+                        AppMessages.Duration.Long
+                    },
+            )
+            installedRepo.refresh()
+        }
 }
 
 private const val SEARCH_DEBOUNCE_MS = 350L
 private const val INSTALL_SETTLE_MS = 1_500L
+
 /** How many times in a row an update may fail for the same reason before the run ends. */
 private const val REPEATED_FAILURE_LIMIT = 3

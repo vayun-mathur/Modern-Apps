@@ -55,9 +55,13 @@ class TvStoreViewModel(
     playOverride: PlayRepository? = null,
 ) : ViewModel() {
     internal val catalog = CatalogRepository(context, db, viewModelScope, isTvDevice = { true })
-    internal val play = playOverride ?: PlayRepository(context)
-    internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
+    internal val play =
+        playOverride ?: PlayRepository(
+            context = context,
+            isEnabledProvider = { AppSource.PROPRIETARY in enabledSourcesFlow.value },
+        )
+    internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val installer =
         InstallCoordinator(
             context = context,
@@ -287,7 +291,12 @@ class TvStoreViewModel(
                 )
             val all =
                 installed.mapNotNull { info ->
-                    sourceOf(info.packageName)?.let { info.toTvListing(it) }
+                    sourceOf(info.packageName)?.let { src ->
+                        info.toTvListing(
+                            source = src,
+                            expandedProprietary = src == AppSource.PROPRIETARY && info.packageName !in index,
+                        )
+                    }
                 }
             TvLibraryUiState(
                 apps = all.filter { inputs.filter.source == null || it.source == inputs.filter.source },
@@ -417,8 +426,11 @@ class TvStoreViewModel(
         if (sectionId == "category") {
             return section?.let { catalog.allByCategory(it.title).ifEmpty { it.apps } } ?: emptyList()
         }
+        if (sectionId.startsWith("play-")) {
+            return browseAppsBySectionId(section, sectionId)
+        }
         val source = section?.source
-        if (source != null && source != AppSource.PLAYSTORE) {
+        if (source != null) {
             return catalog.allBySource(source)
         }
         return browseAppsBySectionId(section, sectionId)
@@ -489,10 +501,11 @@ class TvStoreViewModel(
                             ?: packageName
                     detailAppFlow.value = knownListing ?: UnifiedApp(
                         packageName = packageName,
-                        source = AppSource.PLAYSTORE,
+                        source = AppSource.PROPRIETARY,
                         name = fallbackName,
+                        isExpandedProprietary = true,
                     )
-                    if (AppSource.PLAYSTORE in enabled) {
+                    if (AppSource.PROPRIETARY in enabled) {
                         val details = play.details(packageName)
                         if (details != null) detailAppFlow.value = details
                     }
@@ -549,11 +562,12 @@ class TvStoreViewModel(
     /** Drop what a source had already contributed to the screens. Mirrors the phone. */
     private fun forgetSource(source: AppSource) {
         when (source) {
-            AppSource.PLAYSTORE -> {
-                sectionsFlow.value = sectionsFlow.value.filter { it.source != AppSource.PLAYSTORE }
+            AppSource.PROPRIETARY -> {
+                sectionsFlow.value = sectionsFlow.value.filter { it.source != AppSource.PROPRIETARY }
                 playFullClustersFlow.value = emptyMap()
                 playUpdatesFlow.value = emptyList()
                 playInstalledPackagesFlow.value = emptySet()
+                play.clearError()
             }
             // The offline sources have no in-memory rows of their own: browse, search and the
             // update check all read the Room cache that purgeDisabled just emptied.

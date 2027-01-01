@@ -126,7 +126,7 @@ class FilteredRepoLookupTest {
             // Preferred FDROID only checks FDROID (returns null on offline/404, no Izzy fallback).
             assertNull(lookup.lookup("org.izzy.old", preferredSource = AppSource.FDROID))
             // Unsupported repo returns null without hitting network.
-            assertNull(lookup.lookupInRepo("org.izzy.old", AppSource.PLAYSTORE))
+            assertNull(lookup.lookupInRepo("org.izzy.old", AppSource.PROPRIETARY))
         }
 
     private companion object {

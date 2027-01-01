@@ -33,29 +33,34 @@ internal fun TvStoreViewModel.refreshInstalled() {
 internal suspend fun TvStoreViewModel.refreshPlayInstalledPackages(
     enabled: Set<AppSource> = enabledSourcesFlow.value,
 ) {
-    if (AppSource.PLAYSTORE !in enabled) {
+    if (AppSource.PROPRIETARY !in enabled) {
         playInstalledPackagesFlow.value = emptySet()
         return
     }
     val index = catalog.indexSnapshot()
-    val candidates = installedRepo.apps.value
-        .map { it.packageName }
-        .filter { it !in index }
+    val candidates =
+        installedRepo.apps.value
+            .map { it.packageName }
+            .filter { it !in index }
     if (candidates.isEmpty()) {
         playInstalledPackagesFlow.value = emptySet()
         return
     }
-    play.detailsOrNull(candidates)?.map { it.packageName }?.toSet()?.let {
+    play.checkUpdates(candidates)?.map { it.packageName }?.toSet()?.let {
         playInstalledPackagesFlow.value = it
     }
 }
 
 /** An installed package as a listing, for the library screen. */
-internal fun InstalledInfo.toTvListing(source: AppSource) = UnifiedApp(
+internal fun InstalledInfo.toTvListing(
+    source: AppSource,
+    expandedProprietary: Boolean = false,
+) = UnifiedApp(
     packageName = packageName,
     source = source,
     name = name,
     versionName = versionName,
     versionCode = versionCode,
     lastUpdated = lastUpdateTime,
+    isExpandedProprietary = expandedProprietary,
 )

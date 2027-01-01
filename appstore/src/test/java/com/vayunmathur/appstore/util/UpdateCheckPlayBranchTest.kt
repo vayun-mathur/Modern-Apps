@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -10,10 +8,8 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +17,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * The Play half of a manual update check, with Play switched on in
@@ -31,7 +30,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class UpdateCheckPlayBranchTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
     private lateinit var ownPackage: String
@@ -40,10 +38,12 @@ class UpdateCheckPlayBranchTest {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         ownPackage = app.packageName
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -57,9 +57,13 @@ class UpdateCheckPlayBranchTest {
         }
         // Not closed: the ViewModel scope keeps collecting DB flows; the
         // in-memory DB dies with the Robolectric sandbox.
-        vm = AppStoreViewModel(app, db)
+        val offlinePlay =
+            object : com.vayunmathur.appstore.data.play.PlayRepository(app) {
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
+        vm = AppStoreViewModel(app, db, playOverride = offlinePlay)
         editSettings {
-            vm.settings.setSourceEnabled(AppSource.PLAYSTORE, true)
+            vm.settings.setSourceEnabled(AppSource.PROPRIETARY, true)
             vm.settings.setSourceEnabled(AppSource.ACCRESCENT, false)
         }
     }
@@ -70,7 +74,12 @@ class UpdateCheckPlayBranchTest {
     private fun editSettings(block: suspend () -> Unit) {
         val done = CompletableDeferred<Unit>()
         CoroutineScope(Dispatchers.IO).launch {
-            try { block(); done.complete(Unit) } catch (e: Throwable) { done.completeExceptionally(e) }
+            try {
+                block()
+                done.complete(Unit)
+            } catch (e: Throwable) {
+                done.completeExceptionally(e)
+            }
         }
         pumpUntil("settings edit", stepMs = 400L) { done.isCompleted }
         done.getCompletionExceptionOrNull()?.let { throw it }

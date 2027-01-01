@@ -1,5 +1,4 @@
 package com.vayunmathur.appstore.data
-import com.vayunmathur.appstore.platform.reason
 
 import com.vayunmathur.appstore.domain.SearchRanking
 import kotlinx.serialization.Serializable
@@ -9,7 +8,6 @@ enum class AppSource {
     /** This monorepo's own repository, signed with the same key as this app. */
     MODERN_APPS,
     FDROID,
-    PLAYSTORE,
 
     /**
      * IzzyOnDroid, consumed from our pre-filtered first-party mirror at
@@ -29,11 +27,10 @@ enum class AppSource {
     ACCRESCENT,
 
     /**
-     * This store's own Play mirror: a curated allowlist of free-but-proprietary apps
-     * (e.g. WhatsApp) fetched from Google Play by the server, stored on R2, and published
-     * as a signed F-Droid-format repo. Consumed exactly like the other offline repos —
-     * no Google contact at runtime. Per-version signer keys + APK hashes come from the
-     * signed index, so installs verify end to end.
+     * Unified proprietary source backed strictly by our first-party server:
+     * the signed F-Droid v2 catalog at `static.maproj.org/proprietary/repo`
+     * plus on-demand charts, search, details, update checks, and APK downloads
+     * via `api.maproj.org/api/play/` (zero direct Google contact from the device).
      */
     PROPRIETARY,
 
@@ -46,7 +43,9 @@ enum class AppSource {
      * first-party sources; the connection gate is separate from this
      * switch (see [com.vayunmathur.appstore.data.WatchFaces.visible]).
      */
-    WATCH_FACES;
+    WATCH_FACES,
+
+    ;
 
     /** Provides defaults for a fresh install, including its enabled sources. */
     companion object {
@@ -62,12 +61,13 @@ enum class AppSource {
          * Precedence when more than one source offers the same package, most preferred first.
          *
          * Below is a provenance preference rather than a security ranking (see
-         * [com.vayunmathur.appstore.data.security.TrustProfile]): catalogue rows carry a
-         * publisher key and a hash a download can be checked against, and Modern Apps rows are
-         * signed with this store's own key.
+         * [com.vayunmathur.appstore.data.security.TrustProfile]): first-party and
+         * reproducible/developer-signed open-source catalogues outrank proprietary
+         * Play-proxied listings so an open-source build is never shadowed by a
+         * proprietary listing.
          */
         val PRIORITY: List<AppSource> =
-            listOf(MODERN_APPS, PROPRIETARY, WATCH_FACES, ACCRESCENT, FDROID, IZZY, PLAYSTORE)
+            listOf(MODERN_APPS, WATCH_FACES, ACCRESCENT, FDROID, IZZY, PROPRIETARY)
 
         /**
          * Sources the user may switch off, in [PRIORITY] order (the order the sources screen
@@ -184,6 +184,12 @@ data class UnifiedApp(
      * re-checks the actual APK regardless.
      */
     val tvCompatible: Boolean? = null,
+    /**
+     * True when this [AppSource.PROPRIETARY] listing comes on-demand from `api.maproj.org/api/play/`
+     * rather than the signed `static.maproj.org/proprietary/repo` catalogue (`inProprietaryRepo == false`).
+     * Drives the `"Proprietary (Expanded)"` vs `"Proprietary"` label while sharing one unified toggle.
+     */
+    val isExpandedProprietary: Boolean = false,
 ) {
     /** The single best image to head the detail page with. */
     val heroImage: String? get() = featureGraphic ?: screenshots.firstOrNull()
@@ -212,13 +218,14 @@ data class SplitFile(
 )
 
 /** The fields [SearchRanking] looks at, for a listing from any source. */
-fun UnifiedApp.searchCandidate(): SearchRanking.Candidate = SearchRanking.Candidate(
-    name = name,
-    packageName = packageName,
-    author = author.orEmpty(),
-    summary = summary,
-    popularity = installs,
-)
+fun UnifiedApp.searchCandidate(): SearchRanking.Candidate =
+    SearchRanking.Candidate(
+        name = name,
+        packageName = packageName,
+        author = author.orEmpty(),
+        summary = summary,
+        popularity = installs,
+    )
 
 /** Information about an app currently installed on the device. */
 data class InstalledInfo(
@@ -283,64 +290,70 @@ object DefaultRepos {
     const val FIRST_PARTY_FINGERPRINT =
         "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4"
 
-    val FDROID = RepoDescriptor(
-        url = "https://static.maproj.org/mirrors/fdroid/repo",
-        displayName = "F-Droid",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.FDROID,
-        useSystemTrust = false,
-        preFilteredReproducible = true,
-    )
+    val FDROID =
+        RepoDescriptor(
+            url = "https://static.maproj.org/mirrors/fdroid/repo",
+            displayName = "F-Droid",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.FDROID,
+            useSystemTrust = false,
+            preFilteredReproducible = true,
+        )
 
-    val MODERN_APPS = RepoDescriptor(
-        url = "https://static.maproj.org/fdroid/repo",
-        displayName = "Modern Apps",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.MODERN_APPS,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val MODERN_APPS =
+        RepoDescriptor(
+            url = "https://static.maproj.org/fdroid/repo",
+            displayName = "Modern Apps",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.MODERN_APPS,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
-    val PROPRIETARY = RepoDescriptor(
-        url = "https://static.maproj.org/proprietary/repo",
-        displayName = "Proprietary",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.PROPRIETARY,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val PROPRIETARY =
+        RepoDescriptor(
+            url = "https://static.maproj.org/proprietary/repo",
+            displayName = "Proprietary",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.PROPRIETARY,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
-    val IZZY = RepoDescriptor(
-        url = "https://static.maproj.org/mirrors/izzy/repo",
-        displayName = "IzzyOnDroid",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.IZZY,
-        useSystemTrust = false,
-        preFilteredReproducible = true,
-    )
+    val IZZY =
+        RepoDescriptor(
+            url = "https://static.maproj.org/mirrors/izzy/repo",
+            displayName = "IzzyOnDroid",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.IZZY,
+            useSystemTrust = false,
+            preFilteredReproducible = true,
+        )
 
-    val ACCRESCENT = RepoDescriptor(
-        url = "https://static.maproj.org/mirrors/accrescent/repo",
-        displayName = "Accrescent",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.ACCRESCENT,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val ACCRESCENT =
+        RepoDescriptor(
+            url = "https://static.maproj.org/mirrors/accrescent/repo",
+            displayName = "Accrescent",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.ACCRESCENT,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
     /**
      * The Watch Faces repository: signed with the same key as the other
      * first-party repos (same pinned fingerprint), published by the server
      * from the face APKs committed in `watch-faces/apks/`.
      */
-    val WATCH_FACES = RepoDescriptor(
-        url = "https://static.maproj.org/watchfaces/repo",
-        displayName = "Watch Faces",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.WATCH_FACES,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val WATCH_FACES =
+        RepoDescriptor(
+            url = "https://static.maproj.org/watchfaces/repo",
+            displayName = "Watch Faces",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.WATCH_FACES,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
     /**
      * Variant repositories: same packages as [MODERN_APPS], built for a
@@ -353,34 +366,37 @@ object DefaultRepos {
      * directly in [ALL_TV] on Android TV / Google TV so TV catalog sync receives
      * dual-ABI (`arm64-v8a` + `armeabi-v7a`) leanback APKs.
      */
-    val WATCH_VARIANTS = RepoDescriptor(
-        url = "https://static.maproj.org/fdroid-watch/repo",
-        displayName = "Modern Apps (Watch builds)",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.MODERN_APPS,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val WATCH_VARIANTS =
+        RepoDescriptor(
+            url = "https://static.maproj.org/fdroid-watch/repo",
+            displayName = "Modern Apps (Watch builds)",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.MODERN_APPS,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
     /** Spatial (Android XR) counterpart of [WATCH_VARIANTS]. */
-    val SPATIAL_VARIANTS = RepoDescriptor(
-        url = "https://static.maproj.org/fdroid-spatial/repo",
-        displayName = "Modern Apps (Spatial builds)",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.MODERN_APPS,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val SPATIAL_VARIANTS =
+        RepoDescriptor(
+            url = "https://static.maproj.org/fdroid-spatial/repo",
+            displayName = "Modern Apps (Spatial builds)",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.MODERN_APPS,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
     /** TV (leanback) counterpart of [MODERN_APPS], synced directly on TVs via [ALL_TV]. */
-    val TV_VARIANTS = RepoDescriptor(
-        url = "https://static.maproj.org/fdroid-tv/repo",
-        displayName = "Modern Apps (TV builds)",
-        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
-        source = AppSource.MODERN_APPS,
-        useSystemTrust = false,
-        preFilteredReproducible = false,
-    )
+    val TV_VARIANTS =
+        RepoDescriptor(
+            url = "https://static.maproj.org/fdroid-tv/repo",
+            displayName = "Modern Apps (TV builds)",
+            pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+            source = AppSource.MODERN_APPS,
+            useSystemTrust = false,
+            preFilteredReproducible = false,
+        )
 
     val ALL: List<RepoDescriptor> =
         listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, ACCRESCENT, WATCH_FACES)

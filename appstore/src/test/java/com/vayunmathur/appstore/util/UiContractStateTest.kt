@@ -1,4 +1,8 @@
 package com.vayunmathur.appstore.util
+import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.InstalledInfo
+import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.platform.AppActions
 import com.vayunmathur.appstore.platform.AppDetailActions
 import com.vayunmathur.appstore.platform.AppDetailUiState
@@ -8,15 +12,8 @@ import com.vayunmathur.appstore.platform.HomeUiState
 import com.vayunmathur.appstore.platform.LibraryActions
 import com.vayunmathur.appstore.platform.LibraryUiState
 import com.vayunmathur.appstore.platform.SearchActions
-import com.vayunmathur.appstore.platform.SearchUiState
 import com.vayunmathur.appstore.platform.SectionLayout
 import com.vayunmathur.appstore.platform.SourceFilter
-
-
-import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.InstalledInfo
-import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.security.VerificationResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,15 +24,20 @@ import kotlin.test.assertTrue
  * shows, and how the search filter narrows the list.
  */
 class UiContractStateTest {
-
-    private fun app(pkg: String = "com.example.app", versionCode: Long = 2L) = UnifiedApp(
+    private fun app(
+        pkg: String = "com.example.app",
+        versionCode: Long = 2L,
+    ) = UnifiedApp(
         packageName = pkg,
         source = AppSource.FDROID,
         name = "Example",
         versionCode = versionCode,
     )
 
-    private fun installed(pkg: String = "com.example.app", versionCode: Long = 1L) = InstalledInfo(
+    private fun installed(
+        pkg: String = "com.example.app",
+        versionCode: Long = 1L,
+    ) = InstalledInfo(
         packageName = pkg,
         name = "Example",
         versionName = "1.0",
@@ -53,8 +55,12 @@ class UiContractStateTest {
     @Test
     fun `detail update badge needs a newer catalogue version`() {
         assertTrue(AppDetailUiState(app = app(versionCode = 2L), installedInfo = installed(versionCode = 1L)).hasUpdate)
-        assertFalse(AppDetailUiState(app = app(versionCode = 1L), installedInfo = installed(versionCode = 1L)).hasUpdate)
-        assertFalse(AppDetailUiState(app = app(versionCode = 1L), installedInfo = installed(versionCode = 2L)).hasUpdate)
+        assertFalse(
+            AppDetailUiState(app = app(versionCode = 1L), installedInfo = installed(versionCode = 1L)).hasUpdate,
+        )
+        assertFalse(
+            AppDetailUiState(app = app(versionCode = 1L), installedInfo = installed(versionCode = 2L)).hasUpdate,
+        )
         assertFalse(AppDetailUiState(app = null, installedInfo = installed()).hasUpdate)
         assertFalse(AppDetailUiState(app = app(), installedInfo = null).hasUpdate)
     }
@@ -77,8 +83,8 @@ class UiContractStateTest {
         assertEquals(AppSource.PROPRIETARY, SourceFilter.PROPRIETARY.source)
         assertEquals(AppSource.FDROID, SourceFilter.FDROID.source)
         assertEquals(AppSource.IZZY, SourceFilter.IZZY.source)
-        assertEquals(AppSource.PLAYSTORE, SourceFilter.PLAYSTORE.source)
         assertEquals(AppSource.ACCRESCENT, SourceFilter.ACCRESCENT.source)
+        assertEquals(AppSource.WATCH_FACES, SourceFilter.WATCH_FACES.source)
     }
 
     // --- LibraryUiState shape ---
@@ -88,12 +94,13 @@ class UiContractStateTest {
         val eligible = app("com.example.a")
         val foreign = app("com.example.b")
         val upToDate = app("com.example.c").copy(source = AppSource.PROPRIETARY)
-        val state = LibraryUiState(
-            updates = listOf(eligible),
-            foreignUpdates = listOf(foreign),
-            upToDateApps = listOf(upToDate),
-            installedInfos = mapOf("com.example.a" to installed("com.example.a")),
-        )
+        val state =
+            LibraryUiState(
+                updates = listOf(eligible),
+                foreignUpdates = listOf(foreign),
+                upToDateApps = listOf(upToDate),
+                installedInfos = mapOf("com.example.a" to installed("com.example.a")),
+            )
 
         assertEquals(listOf(eligible), state.updates)
         assertEquals(listOf(foreign), state.foreignUpdates)

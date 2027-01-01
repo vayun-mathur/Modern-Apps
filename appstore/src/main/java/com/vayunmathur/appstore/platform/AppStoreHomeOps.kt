@@ -8,7 +8,7 @@ import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
-import com.vayunmathur.appstore.data.play.PlayAuthState
+import com.vayunmathur.appstore.data.deduplicateCatalogAndRemote
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -63,7 +63,7 @@ internal suspend fun AppStoreViewModel.initializeStore() {
             }
             recentsJob.await()
         }
-        if (AppSource.PLAYSTORE in enabled) isLoadingHomeFlow.value = true
+        if (AppSource.PROPRIETARY in enabled) isLoadingHomeFlow.value = true
         syncIfNeverSynced(enabled)
         // Restore any active search query persisted across process death.
         queryFlow.value.takeIf { it.isNotBlank() }?.let { setSearch(it) }
@@ -73,9 +73,8 @@ internal suspend fun AppStoreViewModel.initializeStore() {
     } finally {
         hasLoadedFlow.value = true
     }
-    if (AppSource.PLAYSTORE in enabled) {
+    if (AppSource.PROPRIETARY in enabled) {
         try {
-            play.restore()
             loadPlayHomeSections()
         } finally {
             isLoadingHomeFlow.value = false
@@ -85,20 +84,19 @@ internal suspend fun AppStoreViewModel.initializeStore() {
 }
 
 /**
- * Ask Play which installed packages it actually hosts, for library attribution.
+ * Ask the first-party Proprietary proxy which installed packages it hosts, for library attribution.
  *
  * Only packages no offline source lists are worth asking about — the rest are
- * already attributed. Play returning nothing (no account, no network) leaves the
- * previous answer in place rather than emptying the library, so a transient
- * failure can't hide apps Play was known to host.
+ * already attributed. A transient failure (null) leaves the previous answer in place
+ * rather than emptying the library.
  */
 internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(enabled: Set<AppSource> = enabledSources.value) {
-    if (AppSource.PLAYSTORE !in enabled) {
+    if (AppSource.PROPRIETARY !in enabled) {
         playInstalledPackagesFlow.value = emptySet()
         return
     }
     // Direct DB read, not packageIndex.value: the flow's StateFlow cache starts empty
-    // until Room emits, so a cold-start read of .value would ask Play about every
+    // until Room emits, so a cold-start read of .value would ask the proxy about every
     // installed package, including ones the offline catalogue already attributes.
     val index = catalog.indexSnapshot()
     val candidates =
@@ -111,7 +109,7 @@ internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(enabled: Set
     }
     // Null (lookup failed) keeps the previous attribution rather than emptying
     // the library; an answered lookup (even empty) replaces it.
-    play.detailsOrNull(candidates)?.map { it.packageName }?.toSet()?.let {
+    play.checkUpdates(candidates)?.map { it.packageName }?.toSet()?.let {
         playInstalledPackagesFlow.value = it
     }
 }
@@ -120,15 +118,15 @@ internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(enabled: Set
  * Fill the home screen.
  *
  * The offline rows come straight from Room and are already on screen by the time this
- * runs; what it adds is Play's editorial clusters and top chart, which need an
- * anonymous account. Those failing is normal — no network, no account — and leaves the
- * offline rows exactly as they were rather than emptying the screen.
+ * runs; when the unified Proprietary source is enabled, this also refreshes chart
+ * clusters from `api.maproj.org/api/play/charts`. A network failure leaves the offline
+ * rows untouched.
  */
 internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enabledSources.value) {
     isLoadingHomeFlow.value = true
     try {
         loadOfflineRecents(enabled)
-        if (AppSource.PLAYSTORE !in enabled) return
+        if (AppSource.PROPRIETARY !in enabled) return
         loadPlayHomeSections()
     } finally {
         isLoadingHomeFlow.value = false
@@ -169,33 +167,38 @@ internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource
     }
 
 internal suspend fun AppStoreViewModel.loadPlayHomeSections() {
-    val clusters = play.homeClusters()
+    val cachedProprietary = proprietaryRecentFlow.value.associateBy { it.packageName }
+    val clusters =
+        play
+            .topCharts()
+            .filter { it.apps.isNotEmpty() }
+            .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
+            .map { cluster ->
+                val resolvedApps =
+                    cluster.apps.map { app ->
+                        val local = cachedProprietary[app.packageName]
+                        if (local != null) {
+                            deduplicateCatalogAndRemote(listOf(local), listOf(app)).first()
+                        } else {
+                            app
+                        }
+                    }
+                cluster.copy(apps = resolvedApps.distinctBy { it.packageName })
+            }
     playFullClustersFlow.value =
-        clusters
-            .filter { it.apps.isNotEmpty() }
-            .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
-            .associate { "play-${it.title}" to it.apps }
-    playSectionsFlow.value =
-        clusters
-            .filter { it.apps.isNotEmpty() }
-            .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
-            .map { AppSection("play-${it.title}", it.title, it.apps.take(AppStoreViewModel.CAROUSEL_LIMIT)) }
-    if (playSectionsFlow.value.isEmpty() && play.authState.value !is PlayAuthState.Error) {
-        // Play changed its stream shape while authenticated. A top chart is one request and
-        // still gives the screen something beyond this repo's own dozen apps.
-        val chart = play.topChart()
-        if (chart.isNotEmpty()) {
-            playFullClustersFlow.value = mapOf("play-top" to chart)
-            playSectionsFlow.value =
-                listOf(
-                    AppSection(
-                        id = "play-top",
-                        title = context.getString(R.string.section_play_top_charts),
-                        apps = chart.take(AppStoreViewModel.CAROUSEL_LIMIT),
-                    ),
-                )
+        clusters.associate { cluster ->
+            val sectionId = "play-${cluster.id.ifBlank { cluster.title }}"
+            sectionId to cluster.apps
         }
-    }
+    playSectionsFlow.value =
+        clusters.map { cluster ->
+            val title = cluster.title.ifBlank { context.getString(R.string.section_play_top_charts) }
+            AppSection(
+                id = "play-${cluster.id.ifBlank { title }}",
+                title = title,
+                apps = cluster.apps.take(AppStoreViewModel.CAROUSEL_LIMIT),
+            )
+        }
 }
 
 internal fun AppStoreViewModel.observeWearCatalog() {
@@ -515,11 +518,13 @@ internal fun AppStoreViewModel.syncReportMessage(
 /** Drop what a source had already contributed to the screens. */
 internal fun AppStoreViewModel.forgetSourceImpl(source: AppSource) {
     when (source) {
-        AppSource.PLAYSTORE -> {
+        AppSource.PROPRIETARY -> {
+            proprietaryRecentFlow.value = emptyList()
             playSectionsFlow.value = emptyList()
             playFullClustersFlow.value = emptyMap()
             playUpdatesFlow.value = emptyList()
             playInstalledPackagesFlow.value = emptySet()
+            play.clearError()
         }
         AppSource.ACCRESCENT -> {
             accrescentAppsFlow.value = emptyList()

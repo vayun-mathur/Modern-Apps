@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.ui
-import com.vayunmathur.appstore.platform.AppDetailUiState
-
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -9,12 +7,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import com.vayunmathur.appstore.platform.AppDetailUiState
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Detail header pieces the screen-level test does not isolate: the
@@ -23,7 +22,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class AppDetailHeaderRichTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -34,7 +32,7 @@ class AppDetailHeaderRichTest {
         author: String? = null,
     ) = UnifiedApp(
         packageName = "com.example.header",
-        source = AppSource.PLAYSTORE,
+        source = AppSource.PROPRIETARY,
         name = name,
         summary = summary,
         description = description,
@@ -78,11 +76,12 @@ class AppDetailHeaderRichTest {
 
     @Test
     fun `facts row is empty when nothing was published`() {
-        val bare = UnifiedApp(
-            packageName = "com.example.bare",
-            source = AppSource.FDROID,
-            name = "Bare",
-        )
+        val bare =
+            UnifiedApp(
+                packageName = "com.example.bare",
+                source = AppSource.FDROID,
+                name = "Bare",
+            )
         rule.setContent { AppDetailFacts(app = bare) }
         rule.waitForIdle()
         assertTrue(!exists("Everyone"))
@@ -90,12 +89,14 @@ class AppDetailHeaderRichTest {
 
     @Test
     fun `description expands and collapses`() {
-        val long = app(
-            summary = "Short summary",
-            description = (1..8).joinToString("\n") {
-                "Line $it of a very long description that goes on and on about the app."
-            },
-        )
+        val long =
+            app(
+                summary = "Short summary",
+                description =
+                    (1..8).joinToString("\n") {
+                        "Line $it of a very long description that goes on and on about the app."
+                    },
+            )
         rule.setContent { AppDetailDescription(app = long) }
         rule.onNodeWithText("Short summary").assertIsDisplayed()
         assertTrue(exists("Line 1 of a very long description"))
@@ -105,10 +106,11 @@ class AppDetailHeaderRichTest {
 
     @Test
     fun `short description hides read more toggle`() {
-        val short = app(
-            summary = "Short summary",
-            description = "Brief one-line description.",
-        )
+        val short =
+            app(
+                summary = "Short summary",
+                description = "Brief one-line description.",
+            )
         rule.setContent { AppDetailDescription(app = short) }
         rule.onNodeWithText("Brief one-line description.").assertIsDisplayed()
         assertTrue(!exists("Read more"))

@@ -16,10 +16,6 @@ launcherIcon {
 
 networkSecurity {
     allowFirstParty("api.maproj.org", "static.maproj.org")
-    // Opt-in Google Play Store source (Google Trust Services -> FIRST_PARTY; Aurora dispenser -> STANDARD).
-    allowDomains("android.clients.google.com", "play.google.com", trust = TrustTier.FIRST_PARTY)
-    allowSubdomains("gvt1.com", "googleusercontent.com", "ggpht.com", "googleapis.com", trust = TrustTier.FIRST_PARTY)
-    allowDomains("auroraoss.com", trust = TrustTier.STANDARD)
 }
 
 // Google TV hardware runs a 32-bit userspace: an arm64-only APK is rejected at install.
@@ -62,6 +58,7 @@ rustNativeTests {
             "com.vayunmathur.appstore.data.FDroidAppProviderSyncTest",
             "com.vayunmathur.appstore.data.IzzyGateTest",
             "com.vayunmathur.appstore.data.SettingsRepositoryTest",
+            "com.vayunmathur.appstore.data.UnifiedProprietaryToggleMigrationTest",
             "com.vayunmathur.appstore.data.UpdateCheckWorkerDoWorkTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorAccrescentTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorAuthErrorTest",
@@ -72,12 +69,6 @@ rustNativeTests {
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorSplitInstallTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorVariantResolutionTest",
-            "com.vayunmathur.appstore.data.play.AnonymousAuthSingleFlightCooldownTest",
-            "com.vayunmathur.appstore.data.play.PlayRepositoryAuthFailureTest",
-            "com.vayunmathur.appstore.data.play.PlayRepositoryRestoreTest",
-            "com.vayunmathur.appstore.data.play.PlayRestorePersistedTest",
-            "com.vayunmathur.appstore.data.play.PlayRestoreValidJsonTest",
-            "com.vayunmathur.appstore.data.play.PlayWithApiTest",
             "com.vayunmathur.appstore.tv.TvActionIntentsTest",
             "com.vayunmathur.appstore.tv.TvCheckBranchesTest",
             "com.vayunmathur.appstore.tv.TvDetailWrapperAndActionsTest",
@@ -147,7 +138,7 @@ dependencies {
     // survives Play App Signing re-signing, so it can be pinned per package where the
     // APK signing key (held by Google) cannot be.
     implementation(libs.apksig)
-    // Pure-Kotlin Play DFE client over :library:network + JSON serialization for Play auth persistence
+    // JSON serialization for first-party api.maproj.org/api/play/* DTOs, filtered.json, and tracker arrays
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
     testImplementation(libs.androidx.work.testing)

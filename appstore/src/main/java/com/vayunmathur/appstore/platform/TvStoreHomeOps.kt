@@ -7,7 +7,6 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
-import com.vayunmathur.appstore.data.play.PlayAuthState
 import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
@@ -77,7 +76,7 @@ internal suspend fun TvStoreViewModel.initializeStore() {
             publishTvSections(localSections)
         }
         val needsFirstSync = !hasLocalOffline && enabled.intersect(TV_OFFLINE_SOURCES).isNotEmpty()
-        val needsPlay = AppSource.PLAYSTORE in enabled
+        val needsPlay = AppSource.PROPRIETARY in enabled
         if (!needsFirstSync && !needsPlay) {
             isLoadingFlow.value = false
         }
@@ -87,13 +86,10 @@ internal suspend fun TvStoreViewModel.initializeStore() {
     }
 
     val needsFirstSync = !hasLocalOffline && enabled.intersect(TV_OFFLINE_SOURCES).isNotEmpty()
-    val needsPlay = AppSource.PLAYSTORE in enabled
+    val needsPlay = AppSource.PROPRIETARY in enabled
     try {
         if (needsFirstSync) {
             runFirstSync(enabled, manageLoading = false)
-        }
-        if (needsPlay) {
-            play.restore()
         }
         if (needsFirstSync || needsPlay) {
             refreshHomeSections(enabled)
@@ -297,35 +293,23 @@ private suspend fun TvStoreViewModel.modernHomeSection(enabled: Set<AppSource>):
 }
 
 private suspend fun TvStoreViewModel.playHomeSections(enabled: Set<AppSource>): List<TvSection> {
-    if (AppSource.PLAYSTORE !in enabled) return emptyList()
+    if (AppSource.PROPRIETARY !in enabled) return emptyList()
     val clusters =
         play
-            .homeClusters()
+            .topCharts()
             .filter { it.apps.isNotEmpty() }
             .take(TvStoreViewModel.CLUSTER_LIMIT)
-    playFullClustersFlow.value = clusters.associate { "play-${it.title}" to it.apps }
-    if (clusters.isEmpty()) {
-        if (play.authState.value is PlayAuthState.Error) return emptyList()
-        // Play changed its stream shape while authenticated. A top chart is one
-        // request and still gives the screen something beyond this repo's
-        // own dozen apps. Mirrors the phone's fallback.
-        return play.topChart().takeIf { it.isNotEmpty() }?.let { chart ->
-            playFullClustersFlow.value = mapOf("play-top" to chart)
-            listOf(
-                TvSection(
-                    id = "play-top",
-                    title = context.getString(R.string.section_play_top_charts),
-                    source = AppSource.PLAYSTORE,
-                    apps = chart.take(TvStoreViewModel.ROW_LIMIT),
-                ),
-            )
-        } ?: emptyList()
-    }
+    playFullClustersFlow.value =
+        clusters.associate { cluster ->
+            val title = cluster.title.ifBlank { context.getString(R.string.section_play_top_charts) }
+            "play-${cluster.id.ifBlank { title }}" to cluster.apps
+        }
     return clusters.map { cluster ->
+        val title = cluster.title.ifBlank { context.getString(R.string.section_play_top_charts) }
         TvSection(
-            id = "play-${cluster.title}",
-            title = cluster.title,
-            source = AppSource.PLAYSTORE,
+            id = "play-${cluster.id.ifBlank { title }}",
+            title = title,
+            source = AppSource.PROPRIETARY,
             apps = cluster.apps.take(TvStoreViewModel.ROW_LIMIT),
         )
     }

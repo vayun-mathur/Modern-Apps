@@ -33,12 +33,13 @@ data class SyncReport(
     val skipped: Set<AppSource> = emptySet(),
 ) {
     val anyFailed: Boolean
-        get() = (AppSource.FDROID !in skipped && fdroidCount == null) ||
-            (AppSource.MODERN_APPS !in skipped && modernCount == null) ||
-            (AppSource.PROPRIETARY !in skipped && proprietaryCount == null) ||
-            (AppSource.IZZY !in skipped && izzyCount == null) ||
-            (AppSource.ACCRESCENT !in skipped && accrescentCount == null) ||
-            (AppSource.WATCH_FACES !in skipped && watchFacesCount == null)
+        get() =
+            (AppSource.FDROID !in skipped && fdroidCount == null) ||
+                (AppSource.MODERN_APPS !in skipped && modernCount == null) ||
+                (AppSource.PROPRIETARY !in skipped && proprietaryCount == null) ||
+                (AppSource.IZZY !in skipped && izzyCount == null) ||
+                (AppSource.ACCRESCENT !in skipped && accrescentCount == null) ||
+                (AppSource.WATCH_FACES !in skipped && watchFacesCount == null)
 
     /** True when every offline source is switched off, so there was nothing to sync. */
     val allSkipped: Boolean
@@ -71,7 +72,8 @@ class CatalogRepository(
      * tests fake it to pin the TV and phone behaviours.
      */
     private val isTvDevice: () -> Boolean = {
-        com.vayunmathur.appstore.platform.FormFactor.isTv(context.applicationContext)
+        com.vayunmathur.appstore.platform.FormFactor
+            .isTv(context.applicationContext)
     },
 ) {
     private val appContext = context.applicationContext
@@ -104,8 +106,7 @@ class CatalogRepository(
     private val fdroidProvider: FDroidAppProvider?
         get() = syncEntries.find { it.descriptor.source == AppSource.FDROID }?.provider
 
-    private fun List<UnifiedApp>.filterTv(): List<UnifiedApp> =
-        AppProvider.filterTvCompatible(isTv, this)
+    private fun List<UnifiedApp>.filterTv(): List<UnifiedApp> = AppProvider.filterTvCompatible(isTv, this)
 
     val repos: StateFlow<List<RepoEntity>> =
         db.repoDao().allFlow().stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -116,19 +117,26 @@ class CatalogRepository(
      * Backs both source attribution for installed apps and the F-Droid/Modern Apps side
      * of the update check, neither of which needs a single description.
      */
-    val packageIndex: StateFlow<Map<String, PackageIndexRow>> = db.cachedAppDao().indexFlow()
-        .map { rows -> rows.associateBy { it.packageName } }
-        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
+    val packageIndex: StateFlow<Map<String, PackageIndexRow>> =
+        db
+            .cachedAppDao()
+            .indexFlow()
+            .map { rows -> rows.associateBy { it.packageName } }
+            .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /** This repo's own apps. Small, always shown in full, so it stays a live flow. */
     val modernApps: StateFlow<List<UnifiedApp>> =
-        db.cachedAppDao().bySourceFlow(AppSource.MODERN_APPS.name)
+        db
+            .cachedAppDao()
+            .bySourceFlow(AppSource.MODERN_APPS.name)
             .map { rows -> rows.map { it.toUnifiedApp() }.filterTv() }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Cached listings from any source that explicitly declare Wear OS support. */
     val watchFeatureApps: StateFlow<List<UnifiedApp>> =
-        db.cachedAppDao().byRequiredFeatureFlow(AppProvider.FEATURE_WATCH)
+        db
+            .cachedAppDao()
+            .byRequiredFeatureFlow(AppProvider.FEATURE_WATCH)
             .map { rows -> rows.map { it.toUnifiedApp() } }
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
@@ -137,23 +145,33 @@ class CatalogRepository(
             runCatching { AppSource.valueOf(it) }.getOrNull()
         }
 
-    private inline fun <T> safeQuery(default: T, block: () -> T): T = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        default
-    }
+    private inline fun <T> safeQuery(
+        default: T,
+        block: () -> T,
+    ): T =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            default
+        }
 
     /** Newest builds from one offline source: each repo gets its own home row. */
-    suspend fun recentlyUpdatedBySource(source: AppSource, limit: Int = 30): List<UnifiedApp> =
+    suspend fun recentlyUpdatedBySource(
+        source: AppSource,
+        limit: Int = 30,
+    ): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
             safeQuery(emptyList()) {
                 db.cachedAppDao().recentlyUpdatedBySource(source.name, rowsToScan(limit)).map { it.toUnifiedApp() }
             }.filterTv().take(limit)
         }
 
-    suspend fun byCategory(category: String, limit: Int = 60): List<UnifiedApp> =
+    suspend fun byCategory(
+        category: String,
+        limit: Int = 60,
+    ): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
             safeQuery(emptyList()) {
                 db.cachedAppDao().byCategory(category, rowsToScan(limit)).map { it.toUnifiedApp() }
@@ -193,27 +211,33 @@ class CatalogRepository(
      * apps depends only on this device being a TV (see [filterTv]), never on a
      * chip the user taps.
      */
-    suspend fun categories(): List<String> = withContext(Dispatchers.IO) {
-        safeQuery(emptyList()) {
-            db.cachedAppDao().allCategoryStrings()
-                .flatMap { it.split(",") }
-                .map { it.trim() }
-                .filter { it.isNotBlank() }
-                .filterNot { it.equals(TV_CATEGORY, ignoreCase = true) }
-                // The Watch Faces category is the faces source's own label,
-                // not a browsable category: faces are reached through their
-                // source row (and only with a watch connected), never a chip
-                // that would list them with no watch present.
-                .filterNot { it.equals(WatchFaces.CATEGORY, ignoreCase = true) }
-                .groupingBy { it }
-                .eachCount()
-                .entries
-                .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-                .map { it.key }
+    suspend fun categories(): List<String> =
+        withContext(Dispatchers.IO) {
+            safeQuery(emptyList()) {
+                db
+                    .cachedAppDao()
+                    .allCategoryStrings()
+                    .flatMap { it.split(",") }
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                    .filterNot { it.equals(TV_CATEGORY, ignoreCase = true) }
+                    // The Watch Faces category is the faces source's own label,
+                    // not a browsable category: faces are reached through their
+                    // source row (and only with a watch connected), never a chip
+                    // that would list them with no watch present.
+                    .filterNot { it.equals(WatchFaces.CATEGORY, ignoreCase = true) }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .map { it.key }
+            }
         }
-    }
 
-    suspend fun searchLocal(query: String, limit: Int = 60): List<UnifiedApp> =
+    suspend fun searchLocal(
+        query: String,
+        limit: Int = 60,
+    ): List<UnifiedApp> =
         withContext(Dispatchers.IO) {
             val phrase = query.trim()
             if (phrase.isBlank()) return@withContext emptyList()
@@ -223,35 +247,41 @@ class CatalogRepository(
             // what the extra hits are worth (issue #595).
             val queries = (listOf(phrase) + SearchRanking.tokenize(phrase)).distinct()
             safeQuery(emptyList()) {
-                queries.flatMap { db.cachedAppDao().searchAll(it, limit) }
+                queries
+                    .flatMap { db.cachedAppDao().searchAll(it, limit) }
                     .distinctBy { it.packageName }
                     .map { it.toUnifiedApp() }
             }.filterTv()
         }
 
-    suspend fun byPackage(packageName: String): UnifiedApp? = withContext(Dispatchers.IO) {
-        safeQuery(null) { db.cachedAppDao().byPackage(packageName)?.toUnifiedApp() }
-            // Single-item form of the TV gate every other read applies via filterTv():
-            // an incompatible listing resolves to null, as if it were never cached.
-            ?.let { app -> AppProvider.filterTvCompatible(isTv, listOf(app)).firstOrNull() }
-    }
+    suspend fun byPackage(packageName: String): UnifiedApp? =
+        withContext(Dispatchers.IO) {
+            safeQuery(null) { db.cachedAppDao().byPackage(packageName)?.toUnifiedApp() }
+                // Single-item form of the TV gate every other read applies via filterTv():
+                // an incompatible listing resolves to null, as if it were never cached.
+                ?.let { app -> AppProvider.filterTvCompatible(isTv, listOf(app)).firstOrNull() }
+        }
 
-    suspend fun byPackages(packages: List<String>): List<UnifiedApp> = withContext(Dispatchers.IO) {
-        if (packages.isEmpty()) return@withContext emptyList()
-        safeQuery(emptyList()) {
-            packages.chunked(SQLITE_VARIABLE_LIMIT)
-                .flatMap { db.cachedAppDao().byPackages(it) }
-                .map { it.toUnifiedApp() }
-        }.filterTv()
-    }
+    suspend fun byPackages(packages: List<String>): List<UnifiedApp> =
+        withContext(Dispatchers.IO) {
+            if (packages.isEmpty()) return@withContext emptyList()
+            safeQuery(emptyList()) {
+                packages
+                    .chunked(SQLITE_VARIABLE_LIMIT)
+                    .flatMap { db.cachedAppDao().byPackages(it) }
+                    .map { it.toUnifiedApp() }
+            }.filterTv()
+        }
 
     /** Rows for packages that are installed but older than what the catalogue offers. */
     suspend fun updatesFor(installed: List<InstalledInfo>): List<UnifiedApp> {
         val index = indexSnapshot()
-        val stale = installed.filter { inst ->
-            val known = index[inst.packageName] ?: return@filter false
-            known.versionCode > inst.versionCode
-        }.map { it.packageName }
+        val stale =
+            installed
+                .filter { inst ->
+                    val known = index[inst.packageName] ?: return@filter false
+                    known.versionCode > inst.versionCode
+                }.map { it.packageName }
         return byPackages(stale).filterTv()
     }
 
@@ -264,9 +294,10 @@ class CatalogRepository(
      * every installed app — including ones the offline catalogue lists. Those phantom
      * Play rows then vanish on the next refresh once the flow has populated.
      */
-    suspend fun indexSnapshot(): Map<String, PackageIndexRow> = withContext(Dispatchers.IO) {
-        safeQuery(emptyMap()) { db.cachedAppDao().indexList().associateBy { it.packageName } }
-    }
+    suspend fun indexSnapshot(): Map<String, PackageIndexRow> =
+        withContext(Dispatchers.IO) {
+            safeQuery(emptyMap()) { db.cachedAppDao().indexList().associateBy { it.packageName } }
+        }
 
     /**
      * Refresh all offline sources.
@@ -290,64 +321,69 @@ class CatalogRepository(
     suspend fun sync(
         enabled: Set<AppSource>,
         onProgress: (SyncStep) -> Unit = {},
-    ): SyncReport = withContext(Dispatchers.IO) {
-        val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
-        ensureDefaultRepos()
-        purgeDisabled(effectiveEnabled)
+    ): SyncReport =
+        withContext(Dispatchers.IO) {
+            val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
+            ensureDefaultRepos()
+            purgeDisabled(effectiveEnabled)
 
-        val enabledEntries = syncEntries.filter { it.descriptor.source in effectiveEnabled }
-        // Fetch, verify, and parse all enabled repos concurrently, while reporting
-        // progress in deterministic precedence order as each deferred settles.
-        val prepared = coroutineScope {
-            enabledEntries
-                .associateWith { entry -> async { safeQuery(null) { entry.provider.prepareSync() } } }
-                .mapValues { (entry, deferred) ->
-                    onProgress(entry.step)
-                    deferred.await()
+            val enabledEntries = syncEntries.filter { it.descriptor.source in effectiveEnabled }
+            // Fetch, verify, and parse all enabled repos concurrently, while reporting
+            // progress in deterministic precedence order as each deferred settles.
+            val prepared =
+                coroutineScope {
+                    enabledEntries
+                        .associateWith { entry -> async { safeQuery(null) { entry.provider.prepareSync() } } }
+                        .mapValues { (entry, deferred) ->
+                            onProgress(entry.step)
+                            deferred.await()
+                        }
                 }
-        }
 
-        // Apply DB writes strictly in precedence order (IZZY -> FDROID -> ACCRESCENT ->
-        // PROPRIETARY -> MODERN_APPS -> WATCH_FACES). Packages already owned by higher-priority enabled
-        // repos that are not rewriting their rows this run (unchanged, empty, or failed)
-        // are protected so a lower-priority repo updating never clobbers them.
-        val counts = mutableMapOf<SyncStep, Int?>()
-        for ((index, entry) in enabledEntries.withIndex()) {
-            val outcome = prepared[entry]
-            counts[entry.step] = if (outcome == null) {
-                null
-            } else {
-                val protectedUrls = enabledEntries
-                    .drop(index + 1)
-                    .filter { higher ->
-                        val higherOutcome = prepared[higher]
-                        higherOutcome !is FDroidAppProvider.PreparedSync.Updated ||
-                            higherOutcome.apps.isEmpty()
+            // Apply DB writes strictly in precedence order (PROPRIETARY -> IZZY -> FDROID ->
+            // ACCRESCENT -> WATCH_FACES -> MODERN_APPS). Packages already owned by higher-priority enabled
+            // repos that are not rewriting their rows this run (unchanged, empty, or failed)
+            // are protected so a lower-priority repo updating never clobbers them.
+            val counts = mutableMapOf<SyncStep, Int?>()
+            for ((index, entry) in enabledEntries.withIndex()) {
+                val outcome = prepared[entry]
+                counts[entry.step] =
+                    if (outcome == null) {
+                        null
+                    } else {
+                        val protectedUrls =
+                            enabledEntries
+                                .drop(index + 1)
+                                .filter { higher ->
+                                    val higherOutcome = prepared[higher]
+                                    higherOutcome !is FDroidAppProvider.PreparedSync.Updated ||
+                                        higherOutcome.apps.isEmpty()
+                                }.map { it.descriptor.url }
+                        val protectedPackages =
+                            if (protectedUrls.isEmpty()) {
+                                emptySet()
+                            } else {
+                                safeQuery(emptySet()) { db.cachedAppDao().packagesByRepos(protectedUrls).toSet() }
+                            }
+                        safeQuery(null) { entry.provider.applyPreparedSync(outcome, protectedPackages) }
                     }
-                    .map { it.descriptor.url }
-                val protectedPackages = if (protectedUrls.isEmpty()) {
-                    emptySet()
-                } else {
-                    safeQuery(emptySet()) { db.cachedAppDao().packagesByRepos(protectedUrls).toSet() }
-                }
-                safeQuery(null) { entry.provider.applyPreparedSync(outcome, protectedPackages) }
             }
-        }
 
-        val syncedSources = enabledEntries.mapTo(mutableSetOf()) { it.descriptor.source }
-        SyncReport(
-            fdroidCount = counts[SyncStep.FDROID],
-            fdroidReproducible = fdroidProvider?.lastReproducibleCount ?: 0,
-            modernCount = counts[SyncStep.MODERN_APPS],
-            proprietaryCount = counts[SyncStep.PROPRIETARY],
-            izzyCount = counts[SyncStep.IZZY],
-            accrescentCount = counts[SyncStep.ACCRESCENT],
-            watchFacesCount = counts[SyncStep.WATCH_FACES],
-            skipped = DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
-                it.source.takeIf { source -> source !in syncedSources }
-            },
-        )
-    }
+            val syncedSources = enabledEntries.mapTo(mutableSetOf()) { it.descriptor.source }
+            SyncReport(
+                fdroidCount = counts[SyncStep.FDROID],
+                fdroidReproducible = fdroidProvider?.lastReproducibleCount ?: 0,
+                modernCount = counts[SyncStep.MODERN_APPS],
+                proprietaryCount = counts[SyncStep.PROPRIETARY],
+                izzyCount = counts[SyncStep.IZZY],
+                accrescentCount = counts[SyncStep.ACCRESCENT],
+                watchFacesCount = counts[SyncStep.WATCH_FACES],
+                skipped =
+                    DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
+                        it.source.takeIf { source -> source !in syncedSources }
+                    },
+            )
+        }
 
     /**
      * Drop the cached rows of every offline source not in [enabled].
@@ -356,15 +392,16 @@ class CatalogRepository(
      * pinned to and when it last synced — turning a source off is not the same as forgetting
      * it, and re-enabling it should not have to re-derive the pin.
      */
-    suspend fun purgeDisabled(enabled: Set<AppSource>) = withContext(Dispatchers.IO) {
-        val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
-        activeDescriptors.filterNot { it.source in effectiveEnabled }.forEach {
-            db.cachedAppDao().deleteByRepo(it.url)
+    suspend fun purgeDisabled(enabled: Set<AppSource>) =
+        withContext(Dispatchers.IO) {
+            val effectiveEnabled = if (isTv) enabled - AppSource.WATCH_FACES else enabled
+            activeDescriptors.filterNot { it.source in effectiveEnabled }.forEach {
+                db.cachedAppDao().deleteByRepo(it.url)
+            }
+            if (isTv) {
+                db.cachedAppDao().deleteByRepo(DefaultRepos.WATCH_FACES.url)
+            }
         }
-        if (isTv) {
-            db.cachedAppDao().deleteByRepo(DefaultRepos.WATCH_FACES.url)
-        }
-    }
 
     /** Seed the fixed repository set and prune rows left by older configurations. */
     private suspend fun ensureDefaultRepos() {
@@ -374,9 +411,10 @@ class CatalogRepository(
             db.repoDao().deleteByUrl(it.url)
             db.cachedAppDao().deleteByRepo(it.url)
         }
-        activeDescriptors.filter { descriptor ->
-            existing.none { it.url == descriptor.url }
-        }.forEach { db.repoDao().upsert(it.toEntity()) }
+        activeDescriptors
+            .filter { descriptor ->
+                existing.none { it.url == descriptor.url }
+            }.forEach { db.repoDao().upsert(it.toEntity()) }
 
         // The retired GitHub provider never inserted a RepoEntity, so pruning rows cannot
         // discover its pseudo-key. This cleanup is cheap, idempotent, and safe to retain.
@@ -411,17 +449,20 @@ class CatalogRepository(
     }
 
     private companion object {
-        /** DB write order: later sources win overlapping package names. */
-        val SYNC_ORDER: List<Pair<SyncStep, AppSource>> = listOf(
-            SyncStep.IZZY to AppSource.IZZY,
-            SyncStep.FDROID to AppSource.FDROID,
-            SyncStep.ACCRESCENT to AppSource.ACCRESCENT,
-            SyncStep.PROPRIETARY to AppSource.PROPRIETARY,
-            SyncStep.MODERN_APPS to AppSource.MODERN_APPS,
-            SyncStep.WATCH_FACES to AppSource.WATCH_FACES,
-        )
+        /** DB write order: later sources win overlapping package names (reverse of [AppSource.PRIORITY]). */
+        val SYNC_ORDER: List<Pair<SyncStep, AppSource>> =
+            listOf(
+                SyncStep.PROPRIETARY to AppSource.PROPRIETARY,
+                SyncStep.IZZY to AppSource.IZZY,
+                SyncStep.FDROID to AppSource.FDROID,
+                SyncStep.ACCRESCENT to AppSource.ACCRESCENT,
+                SyncStep.WATCH_FACES to AppSource.WATCH_FACES,
+                SyncStep.MODERN_APPS to AppSource.MODERN_APPS,
+            )
+
         /** SQLite's default host-parameter ceiling; `IN (:packages)` binds one each. */
         const val SQLITE_VARIABLE_LIMIT = 900
+
         /** The F-Droid category that marks a TV build; never a filter chip. */
         const val TV_CATEGORY = "TV"
     }

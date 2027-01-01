@@ -18,13 +18,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.platform.AppStoreViewModel
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * Sources screen against the real ViewModel and stateless screen checks:
@@ -33,7 +33,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class SourcesPageTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -43,10 +42,12 @@ class SourcesPageTest {
     @BeforeTest
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         vm = AppStoreViewModel(app, db)
     }
 
@@ -57,20 +58,22 @@ class SourcesPageTest {
     /** Waits for [text] to exist, idling the paused Robolectric main looper per poll: the first composition lands on it, and the compose rule's waits do not pump it. */
     private fun awaitNode(text: String) {
         rule.waitUntil(timeoutMillis = 15_000) {
-            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            org.robolectric.Shadows
+                .shadowOf(android.os.Looper.getMainLooper())
+                .idle()
             rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
-    private fun expectedTitle(source: AppSource): String = when (source) {
-        AppSource.MODERN_APPS -> "Modern Apps"
-        AppSource.PROPRIETARY -> "Proprietary"
-        AppSource.WATCH_FACES -> "Watch Faces"
-        AppSource.ACCRESCENT -> "Accrescent"
-        AppSource.FDROID -> "F-Droid"
-        AppSource.IZZY -> "IzzyOnDroid"
-        AppSource.PLAYSTORE -> "Play Store (anonymous)"
-    }
+    private fun expectedTitle(source: AppSource): String =
+        when (source) {
+            AppSource.MODERN_APPS -> "Modern Apps"
+            AppSource.PROPRIETARY -> "Proprietary"
+            AppSource.WATCH_FACES -> "Watch Faces"
+            AppSource.ACCRESCENT -> "Accrescent"
+            AppSource.FDROID -> "F-Droid"
+            AppSource.IZZY -> "IzzyOnDroid"
+        }
 
     @Test
     fun `all source cards, auto install row, and back button render`() {
@@ -85,13 +88,16 @@ class SourcesPageTest {
         // into view, then require it to actually be displayed.
         rule.onNodeWithText("F-Droid", substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("First-party apps built and signed by Modern Apps", substring = true).assertExists()
-        rule.onNodeWithText("Curated proprietary apps mirrored from Google Play", substring = true).assertExists()
+        rule
+            .onNodeWithText(
+                "Curated proprietary apps from static.maproj.org, plus on-demand downloads via api.maproj.org",
+                substring = true,
+            ).assertExists()
         rule.onNodeWithText("Developer-signed apps from our verified mirror", substring = true).assertExists()
         rule.onNodeWithText("Open-source reproducible builds from our verified mirror", substring = true).assertExists()
         rule.onNodeWithText("Community reproducible builds from our verified mirror", substring = true).assertExists()
-        rule.onNodeWithText("Anonymous Google Play access without an account", substring = true).assertExists()
+        assertTrue(rule.onAllNodesWithText("Play Store (anonymous)", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("https://", substring = true).fetchSemanticsNodes().isEmpty())
-        assertTrue(rule.onAllNodesWithText("static.maproj.org", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("github.com", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(rule.onAllNodesWithText("play.google.com", substring = true).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
@@ -109,9 +115,14 @@ class SourcesPageTest {
             }
         }
         val expected = AppSource.PRIORITY.filter { it != AppSource.WATCH_FACES }
-        val tops = expected.map { source ->
-            source to rule.onNodeWithText(expectedTitle(source)).fetchSemanticsNode().boundsInRoot.top
-        }
+        val tops =
+            expected.map { source ->
+                source to
+                    rule
+                        .onNodeWithText(expectedTitle(source))
+                        .fetchSemanticsNode()
+                        .boundsInRoot.top
+            }
         for (i in 0 until tops.lastIndex) {
             val (first, firstTop) = tops[i]
             val (second, secondTop) = tops[i + 1]
@@ -132,9 +143,14 @@ class SourcesPageTest {
                 )
             }
         }
-        val tops = AppSource.PRIORITY.map { source ->
-            source to rule.onNodeWithText(expectedTitle(source)).fetchSemanticsNode().boundsInRoot.top
-        }
+        val tops =
+            AppSource.PRIORITY.map { source ->
+                source to
+                    rule
+                        .onNodeWithText(expectedTitle(source))
+                        .fetchSemanticsNode()
+                        .boundsInRoot.top
+            }
         for (i in 0 until tops.lastIndex) {
             val (first, firstTop) = tops[i]
             val (second, secondTop) = tops[i + 1]
@@ -153,7 +169,8 @@ class SourcesPageTest {
                 watchConnected = false,
             )
         }
-        rule.onNodeWithText("All sources are off", substring = true)
+        rule
+            .onNodeWithText("All sources are off", substring = true)
             .assertIsDisplayed()
     }
 }

@@ -136,15 +136,14 @@ class AppstoreComprehensiveE2eTest {
         waitText("Automatically install updates")
 
         // #1004: Verify AppSource.PRIORITY ordering on Sources:
-        // Modern Apps -> Proprietary -> Accrescent -> F-Droid -> IzzyOnDroid -> Play Store (anonymous).
+        // Modern Apps -> Accrescent -> F-Droid -> IzzyOnDroid -> Proprietary.
         val expectedOrder =
             listOf(
                 "Modern Apps",
-                "Proprietary",
                 "Accrescent",
                 "F-Droid",
                 "IzzyOnDroid",
-                "Play Store (anonymous)",
+                "Proprietary",
             )
         val seenPositions = mutableListOf<Pair<String, Int>>()
         var scrollOffset = 0

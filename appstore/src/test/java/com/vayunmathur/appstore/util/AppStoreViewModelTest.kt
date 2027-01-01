@@ -1,30 +1,29 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-import com.vayunmathur.appstore.platform.AppStoreViewModelFactory
-import com.vayunmathur.appstore.platform.BrowseUiState
-import com.vayunmathur.appstore.platform.SourceFilter
-
 import android.app.Application
 import android.os.Looper
 import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import kotlinx.coroutines.cancel
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.AppStoreViewModelFactory
+import com.vayunmathur.appstore.platform.BrowseUiState
+import com.vayunmathur.appstore.platform.SourceFilter
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 
 /**
  * Phone ViewModel state derivation: raw flows in, per-screen state out.
@@ -34,20 +33,24 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class AppStoreViewModelTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
 
-    private fun app(pkg: String, source: AppSource = AppSource.FDROID, name: String = pkg) =
-        UnifiedApp(packageName = pkg, source = source, name = name, versionCode = 2L)
+    private fun app(
+        pkg: String,
+        source: AppSource = AppSource.FDROID,
+        name: String = pkg,
+    ) = UnifiedApp(packageName = pkg, source = source, name = name, versionCode = 2L)
 
     @BeforeTest
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             // No init-settle needed (unlike DetailAndBrowseOpsTest):
             // init's purgeDisabled deletes by repoUrl, and only for
@@ -61,7 +64,8 @@ class AppStoreViewModelTest {
             // read the DAO: the row was still there.
             db.cachedAppDao().upsert(
                 app("com.example.modern", AppSource.MODERN_APPS, "Modern One")
-                    .toEntity().copy(repoUrl = DefaultRepos.MODERN_APPS.url),
+                    .toEntity()
+                    .copy(repoUrl = DefaultRepos.MODERN_APPS.url),
             )
         }
         vm = AppStoreViewModel(app, db)
@@ -72,11 +76,17 @@ class AppStoreViewModelTest {
     // crashed the test JVM natively (SIGSEGV in sqlite3DbMallocRawNN).
     // The in-memory DB dies with the Robolectric sandbox.
 
-    private fun await(description: String, condition: () -> Boolean) {
+    private fun await(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         try {
             pumpUntil(description, condition)
         } catch (e: AssertionError) {
-            throw AssertionError("timed out waiting for: $description; home=${vm.home.value} search=${vm.search.value}", e)
+            throw AssertionError(
+                "timed out waiting for: $description; home=${vm.home.value} search=${vm.search.value}",
+                e,
+            )
         }
     }
 
@@ -90,7 +100,10 @@ class AppStoreViewModelTest {
      * previous 10-30s System.currentTimeMillis deadlines fired early
      * under a 5-CPU cap while the terminal state was still landing).
      */
-    private fun pumpUntil(description: String, condition: () -> Boolean) {
+    private fun pumpUntil(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         var steps = 0
         while (true) {
             // Pump first, then check: the loops this replaces always
@@ -103,7 +116,8 @@ class AppStoreViewModelTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             if (condition()) break
             java.util.concurrent.locks.LockSupport.parkNanos(
-                java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(PARK_MS),
+                java.util.concurrent.TimeUnit.MILLISECONDS
+                    .toNanos(PARK_MS),
             )
             if (++steps >= MAX_PUMP_STEPS) {
                 throw AssertionError("timed out (step-bounded): $description after $MAX_PUMP_STEPS pumps")
@@ -135,21 +149,25 @@ class AppStoreViewModelTest {
     @Test
     fun `modern apps from the catalogue reach the home state`() {
         await("modern section") {
-            vm.home.value.sections.flatMap { it.apps }.any { it.packageName == "com.example.modern" }
+            vm.home.value.sections
+                .flatMap { it.apps }
+                .any { it.packageName == "com.example.modern" }
         }
     }
 
     @Test
     fun `search state applies the source filter`() {
         vm.queryFlow.value = "alpha"
-        vm.searchResultsFlow.value = listOf(
-            app("com.example.fdroid", AppSource.FDROID, "Alpha F"),
-            app("com.example.modern", AppSource.MODERN_APPS, "Alpha M"),
-        )
+        vm.searchResultsFlow.value =
+            listOf(
+                app("com.example.fdroid", AppSource.FDROID, "Alpha F"),
+                app("com.example.modern", AppSource.MODERN_APPS, "Alpha M"),
+            )
         await("unfiltered results") { vm.search.value.results.size == 2 }
         vm.setSearchFilter(SourceFilter.FDROID)
         await("filtered results") {
-            vm.search.value.results.map { it.packageName } == listOf("com.example.fdroid")
+            vm.search.value.results
+                .map { it.packageName } == listOf("com.example.fdroid")
         }
         assertEquals(SourceFilter.FDROID, vm.search.value.filter)
         assertEquals("alpha", vm.search.value.query)
@@ -160,15 +178,19 @@ class AppStoreViewModelTest {
         val selected = app("com.example.detail", name = "Detail App")
         vm.detailAppFlow.value = selected
         vm.isLoadingDetailsFlow.value = true
-        await("detail") { vm.detail.value.app?.packageName == "com.example.detail" }
+        await("detail") {
+            vm.detail.value.app
+                ?.packageName == "com.example.detail"
+        }
         assertTrue(vm.detail.value.isLoadingDetails)
 
-        vm.browseContentFlow.value = BrowseUiState(
-            sectionId = "games",
-            title = "Games",
-            apps = listOf(selected),
-            isLoading = false,
-        )
+        vm.browseContentFlow.value =
+            BrowseUiState(
+                sectionId = "games",
+                title = "Games",
+                apps = listOf(selected),
+                isLoading = false,
+            )
         await("browse") { vm.browse.value.title == "Games" }
         assertEquals("games", vm.browse.value.sectionId)
         assertEquals(listOf(selected), vm.browse.value.apps)
@@ -185,41 +207,47 @@ class AppStoreViewModelTest {
     @Test
     fun `library ui starts idle with no pending updates`() {
         await("library state") { !vm.library.value.isChecking }
-        assertTrue(vm.library.value.updates.isEmpty())
+        assertTrue(
+            vm.library.value.updates
+                .isEmpty(),
+        )
         assertFalse(vm.autoInstallUpdates.value)
         assertTrue(vm.enabledSources.value.isNotEmpty())
     }
 
     @Test
-    fun `proprietary catalogue entry suppresses stale play update for the same package`() {
+    fun `fdroid catalogue entry suppresses stale proprietary proxy update for the same package`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val ownPackage = context.packageName
         runBlocking {
+            vm.settings.setSourceEnabled(AppSource.FDROID, true)
             vm.settings.setSourceEnabled(AppSource.PROPRIETARY, true)
-            vm.settings.setSourceEnabled(AppSource.PLAYSTORE, true)
             db.cachedAppDao().upsert(
                 UnifiedApp(
                     packageName = ownPackage,
-                    source = AppSource.PROPRIETARY,
-                    name = "Proprietary App",
+                    source = AppSource.FDROID,
+                    name = "F-Droid App",
                     versionName = "1.0",
                     versionCode = 1L,
-                    repoUrl = com.vayunmathur.appstore.data.DefaultRepos.PROPRIETARY.url,
+                    repoUrl = com.vayunmathur.appstore.data.DefaultRepos.FDROID.url,
                 ).toEntity(),
             )
         }
-        vm.playUpdatesFlow.value = listOf(
-            UnifiedApp(
-                packageName = ownPackage,
-                source = AppSource.PLAYSTORE,
-                name = "Play App",
-                versionName = "99.0",
-                versionCode = Long.MAX_VALUE,
-            ),
-        )
-        await("proprietary catalogue row indexed and play update suppressed") {
-            vm.catalog.packageIndex.value[ownPackage]?.source == AppSource.PROPRIETARY.name &&
-                vm.partitionedUpdates.value.actionable.none { it.packageName == ownPackage }
+        vm.playUpdatesFlow.value =
+            listOf(
+                UnifiedApp(
+                    packageName = ownPackage,
+                    source = AppSource.PROPRIETARY,
+                    name = "Proprietary Proxy App",
+                    versionName = "99.0",
+                    versionCode = Long.MAX_VALUE,
+                ),
+            )
+        await("fdroid catalogue row indexed and proprietary proxy update suppressed") {
+            vm.catalog.packageIndex.value[ownPackage]
+                ?.source == AppSource.FDROID.name &&
+                vm.partitionedUpdates.value.actionable
+                    .none { it.packageName == ownPackage }
         }
     }
 

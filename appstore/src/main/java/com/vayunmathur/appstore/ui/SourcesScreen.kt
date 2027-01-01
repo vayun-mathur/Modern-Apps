@@ -110,7 +110,6 @@ private fun sourceTitle(source: AppSource): String =
         AppSource.ACCRESCENT -> stringResource(R.string.source_chip_accrescent)
         AppSource.FDROID -> stringResource(R.string.source_chip_fdroid)
         AppSource.IZZY -> stringResource(R.string.source_chip_izzy)
-        AppSource.PLAYSTORE -> stringResource(R.string.source_play)
     }
 
 @Composable
@@ -122,7 +121,6 @@ private fun sourceSubtitle(source: AppSource): String =
         AppSource.ACCRESCENT -> stringResource(R.string.source_accrescent_summary)
         AppSource.FDROID -> stringResource(R.string.source_fdroid_summary)
         AppSource.IZZY -> stringResource(R.string.source_izzy_summary)
-        AppSource.PLAYSTORE -> stringResource(R.string.source_play_summary)
     }
 
 @Composable

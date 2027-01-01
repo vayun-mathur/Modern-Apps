@@ -1,8 +1,4 @@
 package com.vayunmathur.appstore.ui
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.AppDetailUiState
-import com.vayunmathur.appstore.platform.reason
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +36,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.platform.AppDetailUiState
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.image.compose.AsyncImageState
 import com.vayunmathur.library.ui.IconKeyboardArrowDown
@@ -85,7 +83,7 @@ internal fun AppDetailHeader(state: AppDetailUiState) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SourceChip(app.source)
+                SourceChip(app.source, expandedProprietary = app.isExpandedProprietary)
             }
         }
     }
@@ -99,15 +97,16 @@ internal fun AppDetailHeader(state: AppDetailUiState) {
  */
 @Composable
 internal fun AppDetailFacts(app: UnifiedApp) {
-    val cells = buildList<Pair<String, String>> {
-        app.rating?.let {
-            add(stringResource(R.string.fact_rating) to String.format(java.util.Locale.US, "%.1f★", it))
+    val cells =
+        buildList<Pair<String, String>> {
+            app.rating?.let {
+                add(stringResource(R.string.fact_rating) to String.format(java.util.Locale.US, "%.1f★", it))
+            }
+            if (app.installs > 0) add(stringResource(R.string.fact_installs) to formatCount(app.installs))
+            if (app.sizeBytes > 0) add(stringResource(R.string.fact_size) to formatSize(app.sizeBytes))
+            app.contentRating?.let { add(stringResource(R.string.fact_rated) to it) }
+            app.versionName?.let { add(stringResource(R.string.fact_version) to it) }
         }
-        if (app.installs > 0) add(stringResource(R.string.fact_installs) to formatCount(app.installs))
-        if (app.sizeBytes > 0) add(stringResource(R.string.fact_size) to formatSize(app.sizeBytes))
-        app.contentRating?.let { add(stringResource(R.string.fact_rated) to it) }
-        app.versionName?.let { add(stringResource(R.string.fact_version) to it) }
-    }
     if (cells.isEmpty()) return
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -119,7 +118,7 @@ internal fun AppDetailFacts(app: UnifiedApp) {
                     Modifier
                         .width(1.dp)
                         .height(32.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
             }
             StatCell(label, value, Modifier.weight(1f))
@@ -151,22 +150,24 @@ internal fun AppScreenshotStrip(
             var ratio by remember(url) { mutableFloatStateOf(PORTRAIT_SCREENSHOT_RATIO) }
             // Described on the tap target, not the bitmap: AsyncImage only emits its Image (and
             // so its description) once decoded, and a still-loading screenshot is still a button.
-            val description = stringResource(
-                R.string.screenshot_description,
-                appName,
-                index + 1,
-                urls.size,
-            )
+            val description =
+                stringResource(
+                    R.string.screenshot_description,
+                    appName,
+                    index + 1,
+                    urls.size,
+                )
             AsyncImage(
                 model = url,
                 contentDescription = null,
-                modifier = Modifier
-                    .height(220.dp)
-                    .aspectRatio(ratio)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(onClickLabel = openLabel, role = Role.Image) { onOpen(index) }
-                    .semantics { contentDescription = description },
+                modifier =
+                    Modifier
+                        .height(220.dp)
+                        .aspectRatio(ratio)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(onClickLabel = openLabel, role = Role.Image) { onOpen(index) }
+                        .semantics { contentDescription = description },
                 contentScale = ContentScale.Fit,
                 onState = { state ->
                     val size = (state as? AsyncImageState.Success)?.painter?.intrinsicSize
@@ -184,7 +185,10 @@ private const val PORTRAIT_SCREENSHOT_RATIO = 9f / 16f
 
 /** Summary always, full description behind a toggle — most of them are very long. */
 @Composable
-internal fun AppDetailDescription(app: UnifiedApp, initialExpanded: Boolean = false) {
+internal fun AppDetailDescription(
+    app: UnifiedApp,
+    initialExpanded: Boolean = false,
+) {
     if (app.summary.isBlank() && app.description.isBlank()) return
     var expanded by rememberSaveable(app.packageName, initialExpanded) { mutableStateOf(initialExpanded) }
     Column(
@@ -211,8 +215,8 @@ internal fun AppDetailDescription(app: UnifiedApp, initialExpanded: Boolean = fa
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(
                         stringResource(
-                            if (expanded) R.string.action_show_less else R.string.action_read_more
-                        )
+                            if (expanded) R.string.action_show_less else R.string.action_read_more,
+                        ),
                     )
                     Spacer(Modifier.width(4.dp))
                     if (expanded) IconKeyboardArrowUp() else IconKeyboardArrowDown()

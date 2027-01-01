@@ -1,9 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.data.DefaultRepos
-import com.vayunmathur.appstore.platform.AppSection
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-import com.vayunmathur.appstore.platform.refreshInstalled
-
 import android.app.Application
 import android.os.Looper
 import androidx.room3.Room
@@ -11,15 +6,19 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppSection
+import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.refreshInstalled
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 
 /**
  * Phone ViewModel source toggles and installed refresh: turning a source
@@ -29,7 +28,6 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneSourceToggleTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
     private lateinit var app: Application
@@ -37,10 +35,12 @@ class PhoneSourceToggleTest {
     @BeforeTest
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         // The library only lists installed apps a source vouches for:
         // seed the catalogue row that attributes this test app.
         //
@@ -70,7 +70,10 @@ class PhoneSourceToggleTest {
         vm = AppStoreViewModel(app, db)
     }
 
-    private fun await(description: String, condition: () -> Boolean) {
+    private fun await(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         try {
             pumpUntil(description, condition)
         } catch (e: AssertionError) {
@@ -88,7 +91,10 @@ class PhoneSourceToggleTest {
      * previous 10-30s System.currentTimeMillis deadlines fired early
      * under a 5-CPU cap while the terminal state was still landing).
      */
-    private fun pumpUntil(description: String, condition: () -> Boolean) {
+    private fun pumpUntil(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         var steps = 0
         while (true) {
             // Pump first, then check: the loops this replaces always
@@ -101,7 +107,8 @@ class PhoneSourceToggleTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             if (condition()) break
             java.util.concurrent.locks.LockSupport.parkNanos(
-                java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(PARK_MS),
+                java.util.concurrent.TimeUnit.MILLISECONDS
+                    .toNanos(PARK_MS),
             )
             if (++steps >= MAX_PUMP_STEPS) {
                 throw AssertionError("timed out (step-bounded): $description after $MAX_PUMP_STEPS pumps")
@@ -116,28 +123,31 @@ class PhoneSourceToggleTest {
     }
 
     @Test
-    fun `turning play off forgets its sections updates and installed set`() {
-        vm.playSectionsFlow.value = listOf(
-            AppSection("play-top", "Top", emptyList(), subtitle = "sub"),
-        )
-        vm.playUpdatesFlow.value = listOf(
-            UnifiedApp("com.example.p", AppSource.PLAYSTORE, "P"),
-        )
+    fun `turning proprietary off forgets its sections updates and installed set`() {
+        vm.playSectionsFlow.value =
+            listOf(
+                AppSection("play-top", "Top", emptyList(), subtitle = "sub"),
+            )
+        vm.playUpdatesFlow.value =
+            listOf(
+                UnifiedApp("com.example.p", AppSource.PROPRIETARY, "P"),
+            )
         vm.playInstalledPackagesFlow.value = setOf("com.example.p")
-        vm.setSourceEnabled(AppSource.PLAYSTORE, false)
-        await("play forgotten") {
+        vm.setSourceEnabled(AppSource.PROPRIETARY, false)
+        await("proprietary forgotten") {
             vm.playSectionsFlow.value.isEmpty() &&
                 vm.playUpdatesFlow.value.isEmpty() &&
                 vm.playInstalledPackagesFlow.value.isEmpty()
         }
-        assertTrue(AppSource.PLAYSTORE !in vm.enabledSources.value)
+        assertTrue(AppSource.PROPRIETARY !in vm.enabledSources.value)
     }
 
     @Test
     fun `turning accrescent off forgets its rows`() {
-        vm.accrescentAppsFlow.value = listOf(
-            UnifiedApp("com.example.a", AppSource.ACCRESCENT, "A"),
-        )
+        vm.accrescentAppsFlow.value =
+            listOf(
+                UnifiedApp("com.example.a", AppSource.ACCRESCENT, "A"),
+            )
         vm.setSourceEnabled(AppSource.ACCRESCENT, false)
         await("accrescent forgotten") {
             vm.accrescentAppsFlow.value.isEmpty() &&
@@ -157,9 +167,12 @@ class PhoneSourceToggleTest {
     fun `refreshInstalled republishes the device apps`() {
         vm.refreshInstalled()
         await("library contains this app") {
-            vm.library.value.upToDateApps.any { it.packageName == app.packageName }
+            vm.library.value.upToDateApps
+                .any { it.packageName == app.packageName }
         }
-        val mine = vm.library.value.upToDateApps.first { it.packageName == app.packageName }
+        val mine =
+            vm.library.value.upToDateApps
+                .first { it.packageName == app.packageName }
         assertEquals(app.packageName, mine.packageName)
     }
 

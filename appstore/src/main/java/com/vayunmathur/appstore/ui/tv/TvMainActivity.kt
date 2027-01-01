@@ -1,18 +1,18 @@
 package com.vayunmathur.appstore.ui.tv
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.TvStoreViewModel
-import com.vayunmathur.appstore.platform.TvStoreViewModelFactory
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
+import com.vayunmathur.appstore.platform.TvStoreViewModel
+import com.vayunmathur.appstore.platform.TvStoreViewModelFactory
 import com.vayunmathur.appstore.platform.refreshInstalled
+import com.vayunmathur.appstore.ui.dialogs.TvUninstallDialog
 import com.vayunmathur.library.image.ImageLoader
 import com.vayunmathur.library.image.fetchers.HttpImageFetcher
 import com.vayunmathur.library.network.NetworkClient
@@ -26,7 +26,6 @@ import com.vayunmathur.library.ui.IconPackage
 import com.vayunmathur.library.ui.IconProvider
 import com.vayunmathur.library.ui.IconSearch
 import com.vayunmathur.library.ui.MaActivity
-import com.vayunmathur.appstore.ui.dialogs.TvUninstallDialog
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.NavBackStack
@@ -73,15 +72,22 @@ sealed interface TvStoreRoute : NavKey {
 
     /** One home section's full catalogue, pushed over the rail tab that opened it. */
     @Serializable
-    data class Browse(val sectionId: String) : TvStoreRoute
+    data class Browse(
+        val sectionId: String,
+    ) : TvStoreRoute
 
     /** One app's page, pushed over the rail tab that opened it. */
     @Serializable
-    data class Detail(val packageName: String) : TvStoreRoute
+    data class Detail(
+        val packageName: String,
+    ) : TvStoreRoute
 
     /** Uninstall confirmation dialog for the app named by [packageName]. */
     @Serializable
-    data class UninstallDialog(val packageName: String, val appName: String) : TvStoreRoute
+    data class UninstallDialog(
+        val packageName: String,
+        val appName: String,
+    ) : TvStoreRoute
 }
 
 /**
@@ -99,10 +105,12 @@ class TvMainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         // Initialize remote HTTP image loading, matching MainActivity so
-        // listing icons/screenshots work when TV is the entry point.
+        // static.maproj.org catalogues and api.maproj.org proxy calls/artwork work on TV
+        // under Android's OS-enforced network_security_config.xml.
         UpdateCheckWorker.schedule(this)
         ImageLoader.setDefault(
-            ImageLoader.Builder(this)
+            ImageLoader
+                .Builder(this)
                 .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
                 .build(),
         )
@@ -118,9 +126,10 @@ class TvMainActivity : MaActivity() {
     @Composable
     override fun Content() {
         val repository = remember { AppStoreDatabaseRepository.get(this) }
-        val factory = remember {
-            TvStoreViewModelFactory(this, repository.database)
-        }
+        val factory =
+            remember {
+                TvStoreViewModelFactory(this, repository.database)
+            }
         val viewModel: TvStoreViewModel = viewModel(factory = factory)
         vmRef = viewModel
         TvStoreNavigation(viewModel = viewModel)
@@ -214,7 +223,7 @@ private fun TvStoreNavigation(viewModel: TvStoreViewModel) {
                     val app = viewModel.detail.value.app
                     if (app != null) {
                         backStack.add(
-                            TvStoreRoute.UninstallDialog(app.packageName, app.name)
+                            TvStoreRoute.UninstallDialog(app.packageName, app.name),
                         )
                     }
                 },
@@ -259,24 +268,30 @@ private fun TvStoreRail(
     // @Composable string resolutions hoisted: the destination list below is plain data.
     val homeLabel = stringResource(R.string.nav_home)
     val searchLabel = stringResource(R.string.nav_search)
-    val updatesLabel = if (updateCount > 0) {
-        stringResource(R.string.tv_updates_with_count, updateCount)
-    } else {
-        stringResource(R.string.nav_updates)
-    }
+    val updatesLabel =
+        if (updateCount > 0) {
+            stringResource(R.string.tv_updates_with_count, updateCount)
+        } else {
+            stringResource(R.string.nav_updates)
+        }
     val libraryLabel = stringResource(R.string.nav_library)
     val sourcesLabel = stringResource(R.string.nav_sources)
-    val destinations: List<TvRouteDestination<TvStoreRoute>> = remember(
-        homeLabel, searchLabel, updatesLabel, libraryLabel, sourcesLabel
-    ) {
-        listOf(
-            TvRouteDestination(TvStoreRoute.Home, homeLabel) { IconHome() },
-            TvRouteDestination(TvStoreRoute.Search, searchLabel) { IconSearch() },
-            TvRouteDestination(TvStoreRoute.Updates, updatesLabel) { IconDownload() },
-            TvRouteDestination(TvStoreRoute.Library, libraryLabel) { IconPackage() },
-            TvRouteDestination(TvStoreRoute.Sources, sourcesLabel) { IconProvider() },
-        )
-    }
+    val destinations: List<TvRouteDestination<TvStoreRoute>> =
+        remember(
+            homeLabel,
+            searchLabel,
+            updatesLabel,
+            libraryLabel,
+            sourcesLabel,
+        ) {
+            listOf(
+                TvRouteDestination(TvStoreRoute.Home, homeLabel) { IconHome() },
+                TvRouteDestination(TvStoreRoute.Search, searchLabel) { IconSearch() },
+                TvRouteDestination(TvStoreRoute.Updates, updatesLabel) { IconDownload() },
+                TvRouteDestination(TvStoreRoute.Library, libraryLabel) { IconPackage() },
+                TvRouteDestination(TvStoreRoute.Sources, sourcesLabel) { IconProvider() },
+            )
+        }
 
     TvAppFrame(
         backStack = backStack,

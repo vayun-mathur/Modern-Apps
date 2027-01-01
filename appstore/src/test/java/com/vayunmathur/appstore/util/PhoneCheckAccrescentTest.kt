@@ -10,24 +10,21 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
-import com.vayunmathur.appstore.data.play.PlayAuthData
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import java.io.IOException
-import java.util.Properties
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The phone update check's Accrescent mirror branch: with Accrescent enabled
@@ -36,7 +33,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneCheckAccrescentTest {
-
     private lateinit var vm: AppStoreViewModel
     private lateinit var ownPackage: String
 
@@ -47,10 +43,12 @@ class PhoneCheckAccrescentTest {
         }
         val app = ApplicationProvider.getApplicationContext<Application>()
         ownPackage = app.packageName
-        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         val installedVc = app.packageManager.getPackageInfo(ownPackage, 0).longVersionCode
         runBlocking {
             db.cachedAppDao().upsert(
@@ -64,17 +62,12 @@ class PhoneCheckAccrescentTest {
             )
             val settings = SettingsRepository(app, CoroutineScope(Dispatchers.IO))
             settings.setSourceEnabled(AppSource.ACCRESCENT, true)
-            settings.setSourceEnabled(AppSource.PLAYSTORE, true)
+            settings.setSourceEnabled(AppSource.PROPRIETARY, true)
         }
-        val offlinePlay = PlayRepository(
-            app,
-            object : AnonymousAuthRepository() {
-                override suspend fun ensureAuthData(
-                    deviceProps: Properties,
-                    dispenserUrls: List<String>,
-                ): Result<PlayAuthData> = Result.failure(IOException("offline test double"))
-            },
-        )
+        val offlinePlay =
+            object : PlayRepository(app) {
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
         vm = AppStoreViewModel(app, db, playOverride = offlinePlay)
     }
 

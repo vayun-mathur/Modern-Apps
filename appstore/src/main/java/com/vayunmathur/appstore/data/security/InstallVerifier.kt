@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.data.security
-import com.vayunmathur.appstore.platform.reason
-
 import android.content.Context
 import com.vayunmathur.appstore.data.AppProvider
 import java.io.File
@@ -20,8 +18,9 @@ data class InstallRequirement(
     val requiredSigners: Set<String> = emptySet(),
     /**
      * Expected SHA-256 per downloaded file, keyed by file name. A file present here must
-     * match; files absent from the map are not hash-checked. Play supplies one entry per
-     * split via `PlayFile.sha256`; F-Droid supplies one for the single APK.
+     * match; files absent from the map are not hash-checked. On-demand Proprietary proxy
+     * downloads supply one entry per split via `PlayDownloadFile.sha256`; F-Droid repos
+     * supply one per APK in their signed index.
      */
     val expectedSha256: Map<String, String> = emptyMap(),
     /** Human-readable origin of [requiredSigners], for the failure message. */
@@ -63,19 +62,25 @@ sealed class VerificationResult {
     ) : VerificationResult()
 
     /** Nothing contradicted, but no publisher key or hash was available to check against. */
-    data class Unverified(val reason: String, val stampToPin: String? = null) : VerificationResult()
+    data class Unverified(
+        val reason: String,
+        val stampToPin: String? = null,
+    ) : VerificationResult()
 
     /** A check actively failed. The install must not proceed. */
-    data class Rejected(val reason: String) : VerificationResult()
+    data class Rejected(
+        val reason: String,
+    ) : VerificationResult()
 
     val allowsInstall: Boolean get() = this !is Rejected
 
     val stamp: String?
-        get() = when (this) {
-            is Verified -> stampToPin
-            is Unverified -> stampToPin
-            is Rejected -> null
-        }
+        get() =
+            when (this) {
+                is Verified -> stampToPin
+                is Unverified -> stampToPin
+                is Rejected -> null
+            }
 }
 
 /**
@@ -94,7 +99,6 @@ sealed class VerificationResult {
  *   the caller may proceed with a visible warning.
  */
 object InstallVerifier {
-
     private data class VerifiedFile(
         val file: File,
         val info: android.content.pm.PackageInfo?,
@@ -127,22 +131,25 @@ object InstallVerifier {
         // split sets any split returning null falls back to apksig's cryptographic ApkVerifier
         // + binary AndroidManifest.xml check. Any file failing both is rejected, and at least
         // one full base APK must parse via PackageManager.
-        val entries = files.map { file ->
-            val info = ApkCertificates.archiveInfo(context, file)
-            val split = if (info == null && files.size > 1) {
-                ApkCertificates.verifySplitFallback(file)
-            } else {
-                null
+        val entries =
+            files.map { file ->
+                val info = ApkCertificates.archiveInfo(context, file)
+                val split =
+                    if (info == null && files.size > 1) {
+                        ApkCertificates.verifySplitFallback(file)
+                    } else {
+                        null
+                    }
+                VerifiedFile(file, info, split)
             }
-            VerifiedFile(file, info, split)
-        }
         val unreadable = entries.filter { it.info == null && it.split == null }
         if (unreadable.isNotEmpty() || entries.none { it.info != null }) {
-            val detail = if (unreadable.size == files.size || unreadable.isEmpty()) {
-                "the download is not a valid signed app file"
-            } else {
-                "${unreadable.first().file.name} is not a valid signed app file"
-            }
+            val detail =
+                if (unreadable.size == files.size || unreadable.isEmpty()) {
+                    "the download is not a valid signed app file"
+                } else {
+                    "${unreadable.first().file.name} is not a valid signed app file"
+                }
             return VerificationResult.Rejected(detail)
         }
 
@@ -161,17 +168,18 @@ object InstallVerifier {
 
     private fun firstRejection(ctx: CheckContext): VerificationResult.Rejected? {
         val signerCheck = checkSignerAgreement(ctx)
-        val checks: List<() -> VerificationResult.Rejected?> = listOf(
-            { checkPackageName(ctx) },
-            { checkTargetSdk(ctx) },
-            { checkLeanback(ctx) },
-            { signerCheck.rejection },
-            { checkRollbackFloor(ctx) },
-            { checkInstalledContinuity(ctx, signerCheck.signers) },
-            { checkHashes(ctx) },
-            { checkRequiredSigners(ctx, signerCheck.signers) },
-            { stampCheck(ctx).rejection },
-        )
+        val checks: List<() -> VerificationResult.Rejected?> =
+            listOf(
+                { checkPackageName(ctx) },
+                { checkTargetSdk(ctx) },
+                { checkLeanback(ctx) },
+                { signerCheck.rejection },
+                { checkRollbackFloor(ctx) },
+                { checkInstalledContinuity(ctx, signerCheck.signers) },
+                { checkHashes(ctx) },
+                { checkRequiredSigners(ctx, signerCheck.signers) },
+                { stampCheck(ctx).rejection },
+            )
         return checks.firstNotNullOfOrNull { it() }
     }
 
@@ -197,7 +205,7 @@ object InstallVerifier {
         val mismatched = declared.filter { it != ctx.requirement.expectedPackage }
         if (mismatched.isNotEmpty() || (declared.isNotEmpty() && ctx.requirement.expectedPackage !in declared)) {
             return VerificationResult.Rejected(
-                "the download is ${declared.joinToString()}, not ${ctx.requirement.expectedPackage}"
+                "the download is ${declared.joinToString()}, not ${ctx.requirement.expectedPackage}",
             )
         }
         return null
@@ -213,13 +221,17 @@ object InstallVerifier {
         // by chance would either miss a low-target base or wrongly reject a valid one. Block
         // only when the base APK's target is actually readable and below the floor —
         // targetSdkVersion == 0 means "couldn't determine", which stays allowed by policy.
-        val baseTargetSdk = ctx.parsed.firstOrNull { (_, info) ->
-            info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
-        }?.second?.applicationInfo?.targetSdkVersion ?: 0
+        val baseTargetSdk =
+            ctx.parsed
+                .firstOrNull { (_, info) ->
+                    info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
+                }?.second
+                ?.applicationInfo
+                ?.targetSdkVersion ?: 0
         if (baseTargetSdk in 1 until AppProvider.MIN_TARGET_SDK) {
             return VerificationResult.Rejected(
                 "it is built for Android API $baseTargetSdk, and this store needs " +
-                    "${AppProvider.MIN_TARGET_SDK} or newer"
+                    "${AppProvider.MIN_TARGET_SDK} or newer",
             )
         }
         return null
@@ -247,23 +259,26 @@ object InstallVerifier {
      */
     private fun checkLeanback(ctx: CheckContext): VerificationResult.Rejected? {
         if (!ctx.requirement.requireTvCompatible) return null
-        val baseInfo = ctx.parsed.firstOrNull { (_, info) ->
-            info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
-        }?.second ?: return null
+        val baseInfo =
+            ctx.parsed
+                .firstOrNull { (_, info) ->
+                    info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
+                }?.second ?: return null
 
         val declaredFeatures = baseInfo.reqFeatures?.mapNotNull { it.name }.orEmpty()
         AppProvider.firstPhoneHardwareFeature(declaredFeatures)?.let { phoneFeature ->
             return VerificationResult.Rejected(
-                "it needs phone hardware ($phoneFeature) this TV does not have"
+                "it needs phone hardware ($phoneFeature) this TV does not have",
             )
         }
 
-        val declaresLeanback = declaredFeatures.any {
-            it.equals(AppProvider.FEATURE_LEANBACK, ignoreCase = true)
-        }
+        val declaresLeanback =
+            declaredFeatures.any {
+                it.equals(AppProvider.FEATURE_LEANBACK, ignoreCase = true)
+            }
         if (!declaresLeanback && !hasLeanbackActivity(ctx, declaredFeatures)) {
             return VerificationResult.Rejected(
-                "it has no TV entry point, so it would install with no way to open it"
+                "it has no TV entry point, so it would install with no way to open it",
             )
         }
         ctx.checks += "TV-compatible"
@@ -296,18 +311,21 @@ object InstallVerifier {
         if (declaredFeatures.isNotEmpty() && declaresDeviceFeature(ctx, declaredFeatures)) {
             return true
         }
-        val baseFile = ctx.parsed.firstOrNull { (_, info) ->
-            info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
-        }?.first ?: return true
-        val withActivities = try {
-            @Suppress("DEPRECATION")
-            ctx.context.packageManager.getPackageArchiveInfo(
-                baseFile.absolutePath,
-                android.content.pm.PackageManager.GET_ACTIVITIES,
-            )
-        } catch (_: Exception) {
-            null
-        } ?: return true
+        val baseFile =
+            ctx.parsed
+                .firstOrNull { (_, info) ->
+                    info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
+                }?.first ?: return true
+        val withActivities =
+            try {
+                @Suppress("DEPRECATION")
+                ctx.context.packageManager.getPackageArchiveInfo(
+                    baseFile.absolutePath,
+                    android.content.pm.PackageManager.GET_ACTIVITIES,
+                )
+            } catch (_: Exception) {
+                null
+            } ?: return true
         return withActivities.activities.orEmpty().any { activity ->
             val name = activity.name.orEmpty()
             name.contains("leanback", ignoreCase = true) || name.contains(".tv.", ignoreCase = true)
@@ -320,14 +338,18 @@ object InstallVerifier {
      * heuristic above. Fail-open: an unreadable device-feature list returns false
      * rather than refusing, leaving the name heuristic (and the OS) to decide.
      */
-    private fun declaresDeviceFeature(ctx: CheckContext, declaredFeatures: List<String>): Boolean {
-        val deviceFeatures = try {
-            ctx.context.packageManager.systemAvailableFeatures.mapNotNullTo(mutableSetOf()) {
-                it.name?.lowercase()
+    private fun declaresDeviceFeature(
+        ctx: CheckContext,
+        declaredFeatures: List<String>,
+    ): Boolean {
+        val deviceFeatures =
+            try {
+                ctx.context.packageManager.systemAvailableFeatures.mapNotNullTo(mutableSetOf()) {
+                    it.name?.lowercase()
+                }
+            } catch (_: Exception) {
+                return false
             }
-        } catch (_: Exception) {
-            return false
-        }
         if (deviceFeatures.isEmpty()) return false
         return declaredFeatures.any { it.lowercase() in deviceFeatures }
     }
@@ -335,14 +357,16 @@ object InstallVerifier {
     // Signers of the bytes we actually hold. Every file (base and apksig-verified splits)
     // must agree, or the set is mixed and something has been substituted.
     private fun checkSignerAgreement(ctx: CheckContext): SignerCheck {
-        val perFileSigners = ctx.entries.map { entry ->
-            val signers = if (entry.info != null) {
-                ApkCertificates.apkSigners(ctx.context, entry.file)
-            } else {
-                entry.split?.signers.orEmpty()
+        val perFileSigners =
+            ctx.entries.map { entry ->
+                val signers =
+                    if (entry.info != null) {
+                        ApkCertificates.apkSigners(ctx.context, entry.file)
+                    } else {
+                        entry.split?.signers.orEmpty()
+                    }
+                entry.file to signers
             }
-            entry.file to signers
-        }
         val emptySigner = perFileSigners.firstOrNull { (_, signers) -> signers.isEmpty() }
         if (emptySigner != null) {
             val rejection = VerificationResult.Rejected("${emptySigner.first.name} is not signed")
@@ -350,9 +374,10 @@ object InstallVerifier {
         }
         val signerSets = perFileSigners.map { (_, signers) -> signers }.toSet()
         if (signerSets.size > 1) {
-            val rejection = VerificationResult.Rejected(
-                "the app's files are not all signed by the same key"
-            )
+            val rejection =
+                VerificationResult.Rejected(
+                    "the app's files are not all signed by the same key",
+                )
             return SignerCheck(rejection = rejection)
         }
         return SignerCheck(signers = signerSets.first())
@@ -364,13 +389,15 @@ object InstallVerifier {
     // any positive floor and is rejected, since the whole point is to refuse an old build.
     private fun checkRollbackFloor(ctx: CheckContext): VerificationResult.Rejected? {
         val minVc = ctx.requirement.minVersionCode ?: return null
-        val baseInfo = ctx.parsed.firstOrNull { (_, info) ->
-            info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
-        }?.second
+        val baseInfo =
+            ctx.parsed
+                .firstOrNull { (_, info) ->
+                    info?.packageName == ctx.requirement.expectedPackage && info.splitNames.isNullOrEmpty()
+                }?.second
         val versionCode = baseInfo?.longVersionCode ?: 0L
         if (versionCode < minVc) {
             return VerificationResult.Rejected(
-                "it is version $versionCode, older than the minimum $minVc the source allows"
+                "it is version $versionCode, older than the minimum $minVc the source allows",
             )
         }
         ctx.checks += "version $versionCode is at or above the minimum $minVc"
@@ -385,7 +412,7 @@ object InstallVerifier {
         if (installed.isEmpty()) return null
         if (actualSigners.none { it in installed }) {
             return VerificationResult.Rejected(
-                "it is signed with a different key than the copy you have installed"
+                "it is signed with a different key than the copy you have installed",
             )
         }
         ctx.checks += "same key as the installed copy"
@@ -400,7 +427,7 @@ object InstallVerifier {
             val actual = ApkCertificates.sha256(file)
             if (!actual.equals(expected, ignoreCase = true)) {
                 return VerificationResult.Rejected(
-                    "${file.name} does not match the hash the source published"
+                    "${file.name} does not match the hash the source published",
                 )
             }
             hashed++
@@ -409,7 +436,7 @@ object InstallVerifier {
         // names moved under us; treat that as a failure rather than a silent skip.
         if (hashed == 0) {
             return VerificationResult.Rejected(
-                "the published hashes do not cover any of the files that downloaded"
+                "the published hashes do not cover any of the files that downloaded",
             )
         }
         ctx.checks += "hash matches for $hashed of ${ctx.files.size} file(s)"
@@ -421,7 +448,10 @@ object InstallVerifier {
         actualSigners: Set<String>,
     ): VerificationResult.Rejected? {
         if (ctx.requirement.requiredSigners.isEmpty()) return null
-        val required = ctx.requirement.requiredSigners.map { it.lowercase() }.toSet()
+        val required =
+            ctx.requirement.requiredSigners
+                .map { it.lowercase() }
+                .toSet()
         // Match the app's identity, not just the bytes: a source publishes the original
         // certificate, so an app that has rotated its signing key presents a current
         // certificate the source never listed. Accepting the proven rotation lineage keeps
@@ -453,18 +483,20 @@ object InstallVerifier {
                 return StampCheck(rejection = rejection)
             }
             if (ctx.requirement.pinnedStamp != null) {
-                val rejection = VerificationResult.Rejected(
-                    "the publisher stamp is gone, and this app had one last time"
-                )
+                val rejection =
+                    VerificationResult.Rejected(
+                        "the publisher stamp is gone, and this app had one last time",
+                    )
                 return StampCheck(rejection = rejection)
             }
             return StampCheck()
         }
         val pinned = ctx.requirement.pinnedStamp
         if (pinned != null && stamp.lineage.none { it.equals(pinned, true) }) {
-            val rejection = VerificationResult.Rejected(
-                "the publisher stamp changed since you installed this app"
-            )
+            val rejection =
+                VerificationResult.Rejected(
+                    "the publisher stamp changed since you installed this app",
+                )
             return StampCheck(rejection = rejection)
         }
         ctx.checks += if (pinned != null) "same publisher stamp as before" else "publisher stamp saved"
@@ -475,7 +507,8 @@ object InstallVerifier {
     private fun baseApk(
         parsed: List<Pair<File, android.content.pm.PackageInfo?>>,
         packageName: String,
-    ): Pair<File, android.content.pm.PackageInfo?>? = parsed.firstOrNull { (_, info) ->
-        info?.packageName == packageName && info.splitNames.isNullOrEmpty()
-    }
+    ): Pair<File, android.content.pm.PackageInfo?>? =
+        parsed.firstOrNull { (_, info) ->
+            info?.packageName == packageName && info.splitNames.isNullOrEmpty()
+        }
 }

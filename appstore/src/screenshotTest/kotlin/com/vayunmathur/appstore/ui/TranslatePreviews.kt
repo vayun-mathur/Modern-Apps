@@ -143,7 +143,7 @@ class TranslatePreviews {
             HomeScreen(
                 state =
                     HomeUiState(
-                        statusMessage = stringResource(R.string.play_rate_limited),
+                        statusMessage = "",
                         sections =
                             listOf(
                                 AppSection(
@@ -1119,10 +1119,11 @@ private val SAMPLE_PROP =
 private val SAMPLE_PLAY =
     UnifiedApp(
         packageName = "com.agilebits.onepassword",
-        source = AppSource.PLAYSTORE,
+        source = AppSource.PROPRIETARY,
         name = "1Password",
         summary = "Password manager",
         author = "AgileBits",
+        isExpandedProprietary = true,
     )
 
 private val SAMPLE_FACE =

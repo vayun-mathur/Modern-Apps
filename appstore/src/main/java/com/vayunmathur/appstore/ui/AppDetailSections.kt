@@ -1,10 +1,4 @@
 package com.vayunmathur.appstore.ui
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.AppArchiving
-import com.vayunmathur.appstore.platform.AppDetailActions
-import com.vayunmathur.appstore.platform.AppDetailUiState
-import com.vayunmathur.appstore.platform.reason
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,12 +18,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
-import com.vayunmathur.appstore.data.security.TrustProfile
-import com.vayunmathur.appstore.data.security.VerificationResult
-import com.vayunmathur.library.wearlink.appstore.PhoneWearState
+import com.vayunmathur.appstore.platform.AppArchiving
+import com.vayunmathur.appstore.platform.AppDetailActions
+import com.vayunmathur.appstore.platform.AppDetailUiState
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.FilledTonalButton
@@ -43,6 +38,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 
 /**
  * The primary action.
@@ -70,9 +66,10 @@ internal fun AppInstallActions(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                busy -> Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) {
-                    Text(stageLabel(stage), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                busy ->
+                    Button(onClick = {}, enabled = false, modifier = Modifier.weight(1f)) {
+                        Text(stageLabel(stage), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
 
                 state.isArchived -> {
                     Button(
@@ -117,14 +114,15 @@ internal fun AppInstallActions(
                     ) { IconDelete() }
                 }
 
-                else -> Button(
-                    onClick = { actions.install(app) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    IconDownload()
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_install), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                else ->
+                    Button(
+                        onClick = { actions.install(app) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        IconDownload()
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_install), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
             }
         }
 
@@ -178,10 +176,11 @@ internal fun AppWearSection(
                 modifier = Modifier.semantics { heading() },
             )
             when {
-                state.wearIneligibleReason != null -> Text(
-                    state.wearIneligibleReason,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                state.wearIneligibleReason != null ->
+                    Text(
+                        state.wearIneligibleReason,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 else -> {
                     Text(
                         when (state.wearState) {
@@ -199,19 +198,21 @@ internal fun AppWearSection(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                     when (state.wearState) {
-                        PhoneWearState.ON_WATCH -> FilledTonalButton(
-                            onClick = { actions.requestWatchInstall(app.packageName) },
-                        ) {
-                            Text(
-                                stringResource(R.string.wear_request_install),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        PhoneWearState.ON_WATCH ->
+                            FilledTonalButton(
+                                onClick = { actions.requestWatchInstall(app.packageName) },
+                            ) {
+                                Text(
+                                    stringResource(R.string.wear_request_install),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         PhoneWearState.SENDING -> Unit
-                        else -> FilledTonalButton(onClick = { actions.sendToWatch(app) }) {
-                            Text(stringResource(R.string.wear_send), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                        else ->
+                            FilledTonalButton(onClick = { actions.sendToWatch(app) }) {
+                                Text(stringResource(R.string.wear_send), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                     }
                 }
             }
@@ -219,61 +220,18 @@ internal fun AppWearSection(
     }
 }
 
-/**
- * What can be checked about this app's download, and what the last install proved.
- *
- * Neutral by design: the card describes the source's own practices and this app's checks,
- * and does not claim one source is safer than another. Tapping opens the full comparison.
- */
 @Composable
-internal fun AppTrustCard(
-    source: AppSource,
-    verification: VerificationResult?,
+internal fun AppDetailLinks(
+    app: UnifiedApp,
+    actions: AppDetailActions,
 ) {
-    val profile = TrustProfile.of(source)
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(profile.title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() },
-            )
-            when (verification) {
-                is VerificationResult.Rejected -> Text(
-                    stringResource(R.string.detail_install_blocked, verification.reason),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                is VerificationResult.Verified -> Text(
-                    stringResource(R.string.detail_checked_on_install, verification.detail),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                is VerificationResult.Unverified -> Text(
-                    stringResource(R.string.detail_installed_unverified, verification.reason),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                null -> {}
-            }
+    val links =
+        buildList<Pair<Int, String>> {
+            app.website?.let { add(R.string.link_website to it) }
+            app.sourceCode?.let { add(R.string.link_source to it) }
+            app.privacyPolicyUrl?.let { add(R.string.link_privacy to it) }
         }
-    }
-}
-
-@Composable
-internal fun AppDetailLinks(app: UnifiedApp, actions: AppDetailActions) {
-    val links = buildList<Pair<Int, String>> {
-        app.website?.let { add(R.string.link_website to it) }
-        app.sourceCode?.let { add(R.string.link_source to it) }
-        app.privacyPolicyUrl?.let { add(R.string.link_privacy to it) }
-    }
-    if (links.isEmpty() && app.source != AppSource.PLAYSTORE) return
+    if (links.isEmpty() && app.source != AppSource.PROPRIETARY) return
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -288,7 +246,7 @@ internal fun AppDetailLinks(app: UnifiedApp, actions: AppDetailActions) {
                 Text(stringResource(label), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (app.source == AppSource.PLAYSTORE) {
+        if (app.source == AppSource.PROPRIETARY) {
             OutlinedButton(
                 onClick = { actions.openInPlayStore(app.packageName) },
                 modifier = Modifier.fillMaxWidth(),
@@ -329,7 +287,10 @@ internal fun AppDetailDetails(app: UnifiedApp) {
 }
 
 @Composable
-internal fun DetailRow(label: String, value: String) {
+internal fun DetailRow(
+    label: String,
+    value: String,
+) {
     Column(Modifier.fillMaxWidth()) {
         Text(
             label,

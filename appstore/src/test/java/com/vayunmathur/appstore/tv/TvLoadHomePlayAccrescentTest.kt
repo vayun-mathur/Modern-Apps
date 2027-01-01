@@ -10,23 +10,21 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
-import com.vayunmathur.appstore.data.play.PlayAuthData
+import com.vayunmathur.appstore.data.play.PlayCluster
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.appstore.platform.TvStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import java.io.IOException
-import java.util.Properties
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * TV loadHome with Play and Accrescent enabled: the Accrescent row
@@ -35,7 +33,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class TvLoadHomePlayAccrescentTest {
-
     private lateinit var vm: TvStoreViewModel
 
     @BeforeTest
@@ -46,17 +43,18 @@ class TvLoadHomePlayAccrescentTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         runBlocking {
             val settings = SettingsRepository(app, CoroutineScope(Dispatchers.IO))
-            settings.setSourceEnabled(AppSource.PLAYSTORE, true)
             settings.setSourceEnabled(AppSource.ACCRESCENT, true)
             settings.setSourceEnabled(AppSource.MODERN_APPS, true)
             settings.setSourceEnabled(AppSource.FDROID, false)
             settings.setSourceEnabled(AppSource.IZZY, false)
-            settings.setSourceEnabled(AppSource.PROPRIETARY, false)
+            settings.setSourceEnabled(AppSource.PROPRIETARY, true)
         }
-        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -68,19 +66,19 @@ class TvLoadHomePlayAccrescentTest {
                 ).toEntity(),
             )
         }
-        val offlinePlay = PlayRepository(
-            app,
-            object : AnonymousAuthRepository() {
-                override suspend fun ensureAuthData(
-                    deviceProps: Properties,
-                    dispenserUrls: List<String>,
-                ): Result<PlayAuthData> = Result.failure(IOException("offline test double"))
-            },
-        )
+        val offlinePlay =
+            object : PlayRepository(app) {
+                override suspend fun topCharts(): List<PlayCluster> = emptyList()
+
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
         vm = TvStoreViewModel(app, db, playOverride = offlinePlay)
-        vm.enabledSourcesFlow.value = setOf(
-            AppSource.PLAYSTORE, AppSource.ACCRESCENT, AppSource.MODERN_APPS,
-        )
+        vm.enabledSourcesFlow.value =
+            setOf(
+                AppSource.PROPRIETARY,
+                AppSource.ACCRESCENT,
+                AppSource.MODERN_APPS,
+            )
     }
 
     @AfterTest
@@ -92,10 +90,11 @@ class TvLoadHomePlayAccrescentTest {
     fun `loadHome adds the accrescent row and no play row offline`() {
         vm.loadHome()
         pumpUntil("accrescent section") {
-            vm.home.value.sections.any { it.id == "accrescent" }
+            vm.home.value.sections
+                .any { it.id == "accrescent" }
         }
         val sections = vm.home.value.sections
-        assertTrue(sections.none { it.source == AppSource.PLAYSTORE }, sections.toString())
+        assertTrue(sections.none { it.source == AppSource.PROPRIETARY }, sections.toString())
         assertTrue(
             sections.first { it.id == "accrescent" }.apps.map { it.packageName } ==
                 listOf("com.example.acc"),

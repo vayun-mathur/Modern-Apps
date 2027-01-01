@@ -36,6 +36,9 @@ class DetailAndBrowseOpsTest {
 
     @BeforeTest
     fun setUp() {
+        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = { url, _ ->
+            throw java.io.IOException("offline test double for $url")
+        }
         val app = ApplicationProvider.getApplicationContext<Application>()
         db =
             Room
@@ -44,7 +47,20 @@ class DetailAndBrowseOpsTest {
                 .allowMainThreadQueries()
                 .build()
         seedCatalogue()
-        vm = AppStoreViewModel(app, db)
+        val offlinePlay =
+            object : com.vayunmathur.appstore.data.play.PlayRepository(app) {
+                override suspend fun topCharts(): List<com.vayunmathur.appstore.data.play.PlayCluster> = emptyList()
+
+                override suspend fun details(packageName: String): UnifiedApp? = null
+
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
+        vm = AppStoreViewModel(app, db, playOverride = offlinePlay)
+    }
+
+    @kotlin.test.AfterTest
+    fun tearDown() {
+        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = null
     }
 
     private fun seedCatalogue() =
@@ -89,8 +105,10 @@ class DetailAndBrowseOpsTest {
      */
     private fun settleInit() {
         await("init home") {
-            vm.home.value.sections
-                .any { it.id == "modern-recent" }
+            vm.hasLoaded.value &&
+                !vm.isSyncingFlow.value &&
+                vm.home.value.sections
+                    .any { it.id == "modern-recent" }
         }
         seedCatalogue()
     }
@@ -181,7 +199,7 @@ class DetailAndBrowseOpsTest {
                 ?.name,
         )
         assertEquals(
-            AppSource.PLAYSTORE,
+            AppSource.PROPRIETARY,
             vm.detail.value.app
                 ?.source,
         )
@@ -250,8 +268,8 @@ class DetailAndBrowseOpsTest {
 
         val clusterApps =
             listOf(
-                UnifiedApp("com.example.b", AppSource.PLAYSTORE, "Beta"),
-                UnifiedApp("com.example.a", AppSource.PLAYSTORE, "Alpha"),
+                UnifiedApp("com.example.b", AppSource.PROPRIETARY, "Beta"),
+                UnifiedApp("com.example.a", AppSource.PROPRIETARY, "Alpha"),
             )
         vm.playFullClustersFlow.value = mapOf("play-cluster" to clusterApps)
         vm.loadBrowse("play-cluster")
@@ -262,7 +280,7 @@ class DetailAndBrowseOpsTest {
         assertEquals("play-cluster", vm.browse.value.sectionId)
         assertTrue(
             vm.browse.value.apps
-                .all { it.source == AppSource.PLAYSTORE },
+                .all { it.source == AppSource.PROPRIETARY },
         )
     }
 

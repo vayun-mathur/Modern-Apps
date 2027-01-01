@@ -7,17 +7,17 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.data.security.VerificationResult
 
-/**
+/*
  * The UI contract between [AppStoreViewModel] and the screens.
  *
  * Screens take a state value plus an actions interface rather than the ViewModel itself,
  * so they can be rendered by a `@Preview` — see `src/screenshotTest`, which is where the
- * store listing images come from. It lives in `util` rather than `ui` so the dependency
- * runs one way: `ui` depends on `util`, and the ViewModel implements these interfaces.
+ * store listing images come from. It lives in `platform` rather than `ui` so the dependency
+ * runs one way: `ui` depends on `platform`, and the ViewModel implements these interfaces.
  *
  * Section titles are plain strings rather than string resources because some of them come
- * from Play at runtime ("Recommended for you", "New releases") and the rest are resolved
- * by the ViewModel, which holds a Context. A preview supplies literals.
+ * from the server at runtime and the rest are resolved by the ViewModel, which holds a
+ * Context. A preview supplies literals.
  */
 
 /** How a row of apps is drawn. */
@@ -40,13 +40,14 @@ data class AppSection(
 )
 
 /** Source filter, shared by search and the library. Ordering here implies no ranking. */
-enum class SourceFilter(val source: AppSource?) {
+enum class SourceFilter(
+    val source: AppSource?,
+) {
     ALL(null),
     MODERN_APPS(AppSource.MODERN_APPS),
     PROPRIETARY(AppSource.PROPRIETARY),
     FDROID(AppSource.FDROID),
     IZZY(AppSource.IZZY),
-    PLAYSTORE(AppSource.PLAYSTORE),
     ACCRESCENT(AppSource.ACCRESCENT),
     WATCH_FACES(AppSource.WATCH_FACES),
 }
@@ -126,8 +127,10 @@ data class AppDetailUiState(
     val isArchived: Boolean get() = installedInfo?.isArchived == true
 
     val hasUpdate: Boolean
-        get() = installedInfo != null && !isArchived &&
-            (app?.versionCode ?: 0L) > installedInfo.versionCode
+        get() =
+            installedInfo != null &&
+                !isArchived &&
+                (app?.versionCode ?: 0L) > installedInfo.versionCode
 }
 
 /**
@@ -190,9 +193,10 @@ internal fun computeLibraryFilterState(
     filter: SourceFilter,
 ): Pair<Map<SourceFilter, Int>, List<UnifiedApp>> {
     val allAttributed = updates + foreignUpdates + upToDateApps
-    val counts = SourceFilter.entries.associateWith { sf ->
-        if (sf.source == null) allAttributed.size else allAttributed.count { it.source == sf.source }
-    }
+    val counts =
+        SourceFilter.entries.associateWith { sf ->
+            if (sf.source == null) allAttributed.size else allAttributed.count { it.source == sf.source }
+        }
     val filteredUpToDate =
         if (filter.source == null) upToDateApps else upToDateApps.filter { it.source == filter.source }
     return counts to filteredUpToDate
@@ -206,6 +210,7 @@ internal fun computeLibraryFilterState(
  */
 interface AppActions {
     fun install(app: UnifiedApp) {}
+
     fun openApp(packageName: String) {}
 
     /** Provides a no-op AppActions for previews and defaults. */
@@ -217,6 +222,7 @@ interface AppActions {
 /** Home-screen callbacks. */
 interface HomeActions : AppActions {
     fun selectCategory(category: String?) {}
+
     fun refresh() {}
 
     /** Provides a no-op HomeActions for previews and defaults. */
@@ -228,6 +234,7 @@ interface HomeActions : AppActions {
 /** Search-screen callbacks. */
 interface SearchActions : AppActions {
     fun setSearch(query: String) {}
+
     fun setSearchFilter(filter: SourceFilter) {}
 
     /** Provides a no-op SearchActions for previews and defaults. */
@@ -239,16 +246,24 @@ interface SearchActions : AppActions {
 /** Detail-screen callbacks. */
 interface AppDetailActions : AppActions {
     fun uninstallApp(packageName: String) {}
+
     fun openInPlayStore(packageName: String) {}
+
     fun openInBrowser(url: String) {}
+
     fun shareApp(app: UnifiedApp) {}
+
     fun dismissInstallFailure(packageName: String) {}
+
     /** Stream this app's APK to the connected watch (user confirms install there). */
     fun sendToWatch(app: UnifiedApp) {}
+
     /** Ask the watch to surface its Install action; the tap still happens on the watch. */
     fun requestWatchInstall(packageName: String) {}
+
     /** Restore an archived app via the platform unarchive flow (API 35+). */
     fun restoreApp(packageName: String) {}
+
     /** Archive an installed app via the platform archive flow (API 35+). */
     fun archiveApp(packageName: String) {}
 
@@ -261,7 +276,9 @@ interface AppDetailActions : AppActions {
 /** Library-screen callbacks. */
 interface LibraryActions : AppActions {
     fun checkForUpdates() {}
+
     fun updateAll() {}
+
     fun setLibraryFilter(filter: SourceFilter) {}
 
     /** Provides a no-op LibraryActions for previews and defaults. */

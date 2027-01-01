@@ -8,13 +8,21 @@ import android.content.pm.SigningInfo
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.appstore.data.play.PlayFile
 import com.sun.net.httpserver.HttpServer
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.play.PlayDownloadFile
+import com.vayunmathur.appstore.data.play.PlayDownloadResponse
 import com.vayunmathur.appstore.data.play.PlayRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import java.io.File
 import java.net.InetSocketAddress
 import java.security.MessageDigest
@@ -24,28 +32,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.runBlocking
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 
 /**
- * Play installs through InstallCoordinator with a fake PlayRepository
- * (details + purchase) and loopback delivery: the purchased file
- * downloads, verifies against the delivery hash and the listing's
- * signer, and commits; an expired first delivery URL is re-purchased
- * once; an empty purchase fails the row.
+ * On-demand Proprietary installs through [InstallCoordinator] with a fake [PlayRepository]
+ * (`resolveDownloadFiles`) and loopback file delivery: returned APKs download, verify
+ * SHA-256 against the server response, and commit; tampered/missing SHA-256 or empty file
+ * sets fail the row without starting an install session.
  */
 @RunWith(RobolectricTestRunner::class)
 class InstallCoordinatorPlayFakeTest {
-
     private val bytes = "play-delivery-bytes".toByteArray()
 
     private fun sha256Hex(data: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(data)
+        MessageDigest
+            .getInstance("SHA-256")
+            .digest(data)
             .joinToString("") { "%02x".format(it) }
 
     private fun certHash(): String {
@@ -53,37 +54,33 @@ class InstallCoordinatorPlayFakeTest {
         return sha256Hex(der)
     }
 
-    private inner class FakePlay(context: Context) : PlayRepository(context) {
-        var purchaseCalls = 0
-        var expireFirstPurchase = false
+    private inner class FakePlay(
+        context: Context,
+    ) : PlayRepository(context) {
+        var downloadCalls = 0
         var returnEmpty = false
+        var overrideSha256: String? = null
         var goodUrl = ""
-        var goneUrl = ""
 
-        override suspend fun details(packageName: String): UnifiedApp = UnifiedApp(
-            packageName = packageName,
-            source = AppSource.PLAYSTORE,
-            name = "Play App",
-            versionCode = 7L,
-            expectedSigners = listOf(certHash()),
-        )
-
-        override suspend fun purchase(
-            packageName: String,
-            versionCode: Long,
-            offerType: Int,
-            certHash: String?,
-        ): List<PlayFile> {
-            purchaseCalls++
-            if (returnEmpty) return emptyList()
-            val url = if (expireFirstPurchase && purchaseCalls == 1) goneUrl else goodUrl
-            return listOf(
-                PlayFile(
-                    name = "base.apk",
-                    url = url,
-                    size = bytes.size.toLong(),
-                    sha256 = sha256Hex(bytes),
-                ),
+        override suspend fun resolveDownloadFiles(packageName: String): PlayDownloadResponse {
+            downloadCalls++
+            if (returnEmpty) {
+                return PlayDownloadResponse(packageName = packageName, versionCode = 7L, files = emptyList())
+            }
+            return PlayDownloadResponse(
+                packageName = packageName,
+                versionCode = 7L,
+                versionName = "7.0",
+                cached = true,
+                files =
+                    listOf(
+                        PlayDownloadFile(
+                            name = "base.apk",
+                            url = goodUrl,
+                            sha256 = overrideSha256 ?: sha256Hex(bytes),
+                            sizeBytes = bytes.size.toLong(),
+                        ),
+                    ),
             )
         }
     }
@@ -103,28 +100,27 @@ class InstallCoordinatorPlayFakeTest {
             exchange.sendResponseHeaders(200, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
         }
-        http.createContext("/gone") { exchange ->
-            exchange.sendResponseHeaders(410, -1)
-            exchange.close()
-        }
         http.start()
 
-        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         scope = CoroutineScope(Dispatchers.Unconfined)
-        fake = FakePlay(context).apply {
-            goodUrl = "http://127.0.0.1:${http.address.port}/apk"
-            goneUrl = "http://127.0.0.1:${http.address.port}/gone"
-        }
-        coordinator = InstallCoordinator(
-            context = context,
-            db = db,
-            play = fake,
-            scope = scope,
-            ownSigningCertificates = { emptySet() },
-        )
+        fake =
+            FakePlay(context).apply {
+                goodUrl = "http://127.0.0.1:${http.address.port}/apk"
+            }
+        coordinator =
+            InstallCoordinator(
+                context = context,
+                db = db,
+                play = fake,
+                scope = scope,
+                ownSigningCertificates = { emptySet() },
+            )
     }
 
     @AfterTest
@@ -138,61 +134,83 @@ class InstallCoordinatorPlayFakeTest {
         val staged = File(DownloadCache.playDir(context.cacheDir, pkg, 7L), "base.apk")
         val der = android.util.Base64.decode(CERT_A, android.util.Base64.DEFAULT)
         val signingInfo = SigningInfo()
-        val setSignatures = Shadows.shadowOf(signingInfo).javaClass
-            .getDeclaredMethod("setSignatures", Array<Signature>::class.java)
+        val setSignatures =
+            Shadows
+                .shadowOf(signingInfo)
+                .javaClass
+                .getDeclaredMethod("setSignatures", Array<Signature>::class.java)
         setSignatures.isAccessible = true
         setSignatures.invoke(Shadows.shadowOf(signingInfo), arrayOf(Signature(der)))
-        val info = PackageInfo().apply {
-            packageName = pkg
-            @Suppress("DEPRECATION")
-            versionCode = 7
-            applicationInfo = ApplicationInfo().apply {
+        val info =
+            PackageInfo().apply {
                 packageName = pkg
-                sourceDir = staged.absolutePath
-                targetSdkVersion = 35
+                @Suppress("DEPRECATION")
+                versionCode = 7
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = pkg
+                        sourceDir = staged.absolutePath
+                        targetSdkVersion = 35
+                    }
+                this.signingInfo = signingInfo
             }
-            this.signingInfo = signingInfo
-        }
         Shadows.shadowOf(context.packageManager).addPackage(info)
     }
 
-    private fun playApp(pkg: String) = UnifiedApp(
-        packageName = pkg,
-        source = AppSource.PLAYSTORE,
-        name = "Play App",
-        versionCode = 7L,
-    )
+    private fun onDemandApp(pkg: String) =
+        UnifiedApp(
+            packageName = pkg,
+            source = AppSource.PROPRIETARY,
+            name = "Proprietary App",
+            versionCode = 7L,
+            apkUrl = null,
+            expectedSigners = listOf(certHash()),
+        )
 
     @Test
-    fun `a purchased delivery downloads verifies and commits`() = runBlocking {
-        val pkg = "com.example.playok"
-        registerArchive(pkg)
-        val outcome = coordinator.install(playApp(pkg))
-        assertTrue(outcome.started, "install did not start: ${outcome.verification}")
-        assertEquals(1, fake.purchaseCalls)
-        assertEquals(InstallStage.Installing, coordinator.stages.value[pkg])
-    }
+    fun `an on-demand proxy download verifies sha256 and commits`() =
+        runBlocking {
+            val pkg = "com.example.playok"
+            registerArchive(pkg)
+            val outcome = coordinator.install(onDemandApp(pkg))
+            assertTrue(outcome.started, "install did not start: ${outcome.verification}")
+            assertEquals(1, fake.downloadCalls)
+            assertEquals(InstallStage.Installing, coordinator.stages.value[pkg])
+        }
 
     @Test
-    fun `an expired delivery url is re-purchased once`() = runBlocking {
-        val pkg = "com.example.playretry"
-        registerArchive(pkg)
-        fake.expireFirstPurchase = true
-        val outcome = coordinator.install(playApp(pkg))
-        assertTrue(outcome.started, "install did not start: ${outcome.verification}")
-        assertEquals(2, fake.purchaseCalls)
-    }
+    fun `a mismatched sha256 is rejected before PackageInstaller sees the file`() =
+        runBlocking {
+            val pkg = "com.example.playbadhash"
+            registerArchive(pkg)
+            fake.overrideSha256 = "0".repeat(64)
+            val outcome = coordinator.install(onDemandApp(pkg))
+            assertFalse(outcome.started)
+            assertTrue(coordinator.stages.value[pkg] is InstallStage.Failed)
+        }
 
     @Test
-    fun `an empty purchase fails the row`() = runBlocking {
-        val pkg = "com.example.playempty"
-        fake.returnEmpty = true
-        val outcome = coordinator.install(playApp(pkg))
-        assertFalse(outcome.started)
-        assertTrue(coordinator.stages.value[pkg] is InstallStage.Failed)
-    }
+    fun `an empty file list fails the row`() =
+        runBlocking {
+            val pkg = "com.example.playempty"
+            fake.returnEmpty = true
+            val outcome = coordinator.install(onDemandApp(pkg))
+            assertFalse(outcome.started)
+            assertTrue(coordinator.stages.value[pkg] is InstallStage.Failed)
+        }
 
     private companion object {
-        const val CERT_A = "MIICvTCCAaWgAwIBAgIED3lFmDANBgkqhkiG9w0BAQsFADAPMQ0wCwYDVQQDEwRUZXN0MB4XDTI2MTEwNzAyNTAyNFoXDTM2MTEwNDAyNTAyNFowDzENMAsGA1UEAxMEVGVzdDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALS7Wkz9gUndEJscrbEZgQHPQh7aVHnWFIXpw7yMZpLlI7QUBg8x8jZPJeHbWJXws/IW66dod0/QmqrG4y21i1KIQW5xwIPo3s3Igrs9ZnO05kd9Um9sgrcagAd4CjnUI0Um10AIogP6Bz6rUFL8WGDNvACq22bJDRaKVVIno7FuwgGQY+7Jrn73B4rQjyOM+PJtAnxNGBcDUVXa6CCGhU9DT/eYCtnjKlOVF8Pmflwe4LlrfYRqq7wJm2d+I6cZHwMX2coH9BwymuRCT4s6NnYkQZVYAvy8BFVI3jvK+Q259oDKDDZBLp+fHs9cUHJQ2TwnKH5rFH7tYXIwvkHgG5ECAwEAAaMhMB8wHQYDVR0OBBYEFM8ej83GSYbEXAs4JDW/shyQY5x1MA0GCSqGSIb3DQEBCwUAA4IBAQCboZxi2u+lovXniEQCy31XZhU+vKXr+u1lyHKREgy88rcDrXquapNJX0XpaJBSLFEc180j3Fr6vWst0JynJxjq7dFHqf7wDSLJQDysXEDEUr2+H6Edkjbw8Lju88uXrD7v7BgHSxsn1ffZ02FfzFKF6zC4M7pp2FkJj/1CdtW4JbfcH2RWqht8k7YSAvWgPm2hzroQzMHe3BxGsSj0t9+9F5GdBtZdnG+/i8iBcOvmk+r7p0xkWuH7qaZmcGqNrX9m31FnZMp9OWkwkCqc8yncKDJ89P810JAcVL6Fp0cBrUMACkNAH5nIpDxAfV1mDp0FW8mDYuW1qnNxg0zdPfWX"
+        const val CERT_A =
+            "MIICvTCCAaWgAwIBAgIED3lFmDANBgkqhkiG9w0BAQsFADAPMQ0wCwYDVQQDEwRUZXN0MB4XDTI2MTEwNzAyNTAyNFoXDTM2" +
+                "MTEwNDAyNTAyNFowDzENMAsGA1UEAxMEVGVzdDCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALS7Wkz9gUnd" +
+                "EJscrbEZgQHPQh7aVHnWFIXpw7yMZpLlI7QUBg8x8jZPJeHbWJXws/IW66dod0/QmqrG4y21i1KIQW5xwIPo3s3Igrs9" +
+                "ZnO05kd9Um9sgrcagAd4CjnUI0Um10AIogP6Bz6rUFL8WGDNvACq22bJDRaKVVIno7FuwgGQY+7Jrn73B4rQjyOM+PJt" +
+                "AnxNGBcDUVXa6CCGhU9DT/eYCtnjKlOVF8Pmflwe4LlrfYRqq7wJm2d+I6cZHwMX2coH9BwymuRCT4s6NnYkQZVYAvy8" +
+                "BFVI3jvK+Q259oDKDDZBLp+fHs9cUHJQ2TwnKH5rFH7tYXIwvkHgG5ECAwEAAaMhMB8wHQYDVR0OBBYEFM8ej83GSYbE" +
+                "XAs4JDW/shyQY5x1MA0GCSqGSIb3DQEBCwUAA4IBAQCboZxi2u+lovXniEQCy31XZhU+vKXr+u1lyHKREgy88rcDrXqu" +
+                "apNJX0XpaJBSLFEc180j3Fr6vWst0JynJxjq7dFHqf7wDSLJQDysXEDEUr2+H6Edkjbw8Lju88uXrD7v7BgHSxsn1ffZ" +
+                "02FfzFKF6zC4M7pp2FkJj/1CdtW4JbfcH2RWqht8k7YSAvWgPm2hzroQzMHe3BxGsSj0t9+9F5GdBtZdnG+/i8iBcOvmk" +
+                "+r7p0xkWuH7qaZmcGqNrX9m31FnZMp9OWkwkCqc8yncKDJ89P810JAcVL6Fp0cBrUMACkNAH5nIpDxAfV1mDp0FW8mDYu" +
+                "W1qnNxg0zdPfWX"
     }
 }

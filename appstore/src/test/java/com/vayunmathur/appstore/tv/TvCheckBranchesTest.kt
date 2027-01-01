@@ -11,22 +11,19 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
-import com.vayunmathur.appstore.data.play.PlayAuthData
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.appstore.platform.TvStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import java.io.IOException
-import java.util.Properties
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import java.io.IOException
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /**
  * The TV update check with Play and Accrescent enabled: Play is asked
@@ -36,7 +33,6 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class TvCheckBranchesTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: TvStoreViewModel
     private lateinit var ownPackage: String
@@ -48,10 +44,12 @@ class TvCheckBranchesTest {
         }
         val app = ApplicationProvider.getApplicationContext<Application>()
         ownPackage = app.packageName
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -63,19 +61,17 @@ class TvCheckBranchesTest {
                 ).toEntity(),
             )
         }
-        val offlinePlay = PlayRepository(
-            app,
-            object : AnonymousAuthRepository() {
-                override suspend fun ensureAuthData(
-                    deviceProps: Properties,
-                    dispenserUrls: List<String>,
-                ): Result<PlayAuthData> = Result.failure(IOException("offline test double"))
-            },
-        )
+        val offlinePlay =
+            object : PlayRepository(app) {
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
         vm = TvStoreViewModel(app, db, playOverride = offlinePlay)
-        vm.enabledSourcesFlow.value = setOf(
-            AppSource.PLAYSTORE, AppSource.ACCRESCENT, AppSource.MODERN_APPS,
-        )
+        vm.enabledSourcesFlow.value =
+            setOf(
+                AppSource.PROPRIETARY,
+                AppSource.ACCRESCENT,
+                AppSource.MODERN_APPS,
+            )
     }
 
     @AfterTest
@@ -87,16 +83,18 @@ class TvCheckBranchesTest {
     fun `check with play and accrescent enabled settles and keeps previous play rows`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val playOnlyPkg = "com.example.playonly"
-        val playPkgInfo = PackageInfo().apply {
-            packageName = playOnlyPkg
-            applicationInfo = ApplicationInfo().apply {
+        val playPkgInfo =
+            PackageInfo().apply {
                 packageName = playOnlyPkg
-                name = "Play Only"
+                applicationInfo =
+                    ApplicationInfo().apply {
+                        packageName = playOnlyPkg
+                        name = "Play Only"
+                    }
+                longVersionCode = 1L
             }
-            longVersionCode = 1L
-        }
         Shadows.shadowOf(app.packageManager).installPackage(playPkgInfo)
-        val previous = UnifiedApp(playOnlyPkg, AppSource.PLAYSTORE, "Previous Play Row")
+        val previous = UnifiedApp(playOnlyPkg, AppSource.PROPRIETARY, "Previous Play Row")
         vm.playUpdatesFlow.value = listOf(previous)
         vm.checkForUpdates()
         pumpUntil("check settled") {

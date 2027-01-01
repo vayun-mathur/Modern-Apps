@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -10,11 +8,8 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +17,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The phone live search: with the network sources switched off in
@@ -31,17 +30,18 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneSearchLiveTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
 
     @BeforeTest
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -58,7 +58,7 @@ class PhoneSearchLiveTest {
         vm = AppStoreViewModel(app, db)
         editSettings {
             vm.settings.setSourceEnabled(AppSource.ACCRESCENT, false)
-            vm.settings.setSourceEnabled(AppSource.PLAYSTORE, false)
+            vm.settings.setSourceEnabled(AppSource.PROPRIETARY, false)
         }
     }
 
@@ -68,7 +68,12 @@ class PhoneSearchLiveTest {
     private fun editSettings(block: suspend () -> Unit) {
         val done = CompletableDeferred<Unit>()
         CoroutineScope(Dispatchers.IO).launch {
-            try { block(); done.complete(Unit) } catch (e: Throwable) { done.completeExceptionally(e) }
+            try {
+                block()
+                done.complete(Unit)
+            } catch (e: Throwable) {
+                done.completeExceptionally(e)
+            }
         }
         pumpUntil("settings edit", stepMs = 400L) { done.isCompleted }
         done.getCompletionExceptionOrNull()?.let { throw it }
@@ -78,18 +83,24 @@ class PhoneSearchLiveTest {
     fun `a query finds the catalogue hit after the debounce`() {
         vm.setSearch("alpha")
         pumpUntil("results", stepMs = 400L) {
-            vm.search.value.results.map { it.packageName } == listOf("com.example.alpha")
+            vm.search.value.results
+                .map { it.packageName } == listOf("com.example.alpha")
         }
         assertTrue(vm.search.value.hasSearched)
         assertEquals("alpha", vm.search.value.query)
-        assertTrue(vm.search.value.playError.isEmpty())
+        assertTrue(
+            vm.search.value.playError
+                .isEmpty(),
+        )
     }
 
     @Test
     fun `a query with no hits settles as searched and empty`() {
         vm.setSearch("zzzznothing")
         pumpUntil("settled empty", stepMs = 400L) {
-            vm.search.value.hasSearched && vm.search.value.results.isEmpty()
+            vm.search.value.hasSearched &&
+                vm.search.value.results
+                    .isEmpty()
         }
     }
 }

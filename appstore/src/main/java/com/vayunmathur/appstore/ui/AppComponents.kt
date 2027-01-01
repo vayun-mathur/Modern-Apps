@@ -16,28 +16,33 @@ import com.vayunmathur.library.ui.Text
 
 /** Where an app came from. Purely factual — the sources are not ranked. */
 @Composable
-fun SourceChip(source: AppSource, modifier: Modifier = Modifier) {
-    val label = stringResource(
-        when (source) {
-            AppSource.MODERN_APPS -> R.string.source_chip_modern_apps
-            AppSource.FDROID -> R.string.source_chip_fdroid
-            AppSource.IZZY -> R.string.source_chip_izzy
-            AppSource.PLAYSTORE -> R.string.source_chip_play
-            AppSource.ACCRESCENT -> R.string.source_chip_accrescent
-            AppSource.PROPRIETARY -> R.string.source_chip_proprietary
-            AppSource.WATCH_FACES -> R.string.source_chip_watch_faces
-        }
-    )
+fun SourceChip(
+    source: AppSource,
+    modifier: Modifier = Modifier,
+    expandedProprietary: Boolean = false,
+) {
+    val label =
+        stringResource(
+            when {
+                source == AppSource.PROPRIETARY && expandedProprietary -> R.string.source_proprietary_expanded
+                source == AppSource.MODERN_APPS -> R.string.source_chip_modern_apps
+                source == AppSource.FDROID -> R.string.source_chip_fdroid
+                source == AppSource.IZZY -> R.string.source_chip_izzy
+                source == AppSource.ACCRESCENT -> R.string.source_chip_accrescent
+                source == AppSource.PROPRIETARY -> R.string.source_chip_proprietary
+                else -> R.string.source_chip_watch_faces
+            },
+        )
     Text(
         label,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
-

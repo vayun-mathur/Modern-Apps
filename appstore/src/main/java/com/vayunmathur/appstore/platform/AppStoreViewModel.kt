@@ -27,8 +27,6 @@ import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.data.partitionUpdates
-import com.vayunmathur.appstore.data.play.PlayAuthState
-import com.vayunmathur.appstore.data.play.PlayHttpClient
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.toUnifiedApp
@@ -70,9 +68,13 @@ class AppStoreViewModel(
     AppDetailActions,
     LibraryActions {
     internal val catalog = CatalogRepository(context, db, viewModelScope)
-    internal val play = playOverride ?: PlayRepository(context)
-    internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
+    internal val play =
+        playOverride ?: PlayRepository(
+            context = context,
+            isEnabledProvider = { AppSource.PROPRIETARY in settings.enabledSources.value },
+        )
+    internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val filteredRepoLookup = filteredLookupOverride ?: FilteredRepoLookup(context)
     internal val installer =
         InstallCoordinator(context, db, play, viewModelScope) { ownSigningCertificates }
@@ -200,19 +202,8 @@ class AppStoreViewModel(
             RowChrome(installed, installed.map { it.packageName }.toSet(), icons, stages)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, RowChrome())
 
-    /**
-     * The transient line under the top bar.
-     *
-     * Being rate-limited by Play outranks whatever else was being said, because it is the
-     * reason nothing appears to be happening: the store is deliberately sitting still for
-     * a few seconds rather than hammering an endpoint that has already refused it. Read
-     * off the transport rather than the session — the limit is on the Play account and is
-     * shared by every caller, including the background update worker's own stack.
-     */
-    private val statusLine: StateFlow<String> =
-        combine(statusMessageFlow, PlayHttpClient.throttled) { message, throttled ->
-            if (throttled) context.getString(R.string.play_rate_limited) else message
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    /** Transient status line under the top bar (syncing or checking updates). */
+    private val statusLine: StateFlow<String> = statusMessageFlow.asStateFlow()
 
     val partitionedUpdates: StateFlow<PartitionedUpdates> =
         combine(
@@ -447,7 +438,14 @@ class AppStoreViewModel(
             val upToDate =
                 rows.installed
                     .filterNot { it.packageName in updatingPackages }
-                    .mapNotNull { info -> sourceOf(info.packageName)?.let { info.toUnifiedApp(it) } }
+                    .mapNotNull { info ->
+                        sourceOf(info.packageName)?.let { src ->
+                            info.toUnifiedApp(
+                                source = src,
+                                expandedProprietary = src == AppSource.PROPRIETARY && info.packageName !in inputs.index,
+                            )
+                        }
+                    }
             val activeFilter =
                 if (filter == SourceFilter.WATCH_FACES && !watchConnected) SourceFilter.ALL else filter
             val (counts, filteredUpToDate) =
@@ -500,12 +498,13 @@ class AppStoreViewModel(
             }
         }
         viewModelScope.launch {
-            // Say so when Play is unreachable. Without this the store just quietly shows
-            // fewer results, which looks like the search finding nothing.
-            play.authState.collect { state ->
+            // Say so when api.maproj.org's proprietary proxy is unreachable. Without this
+            // the store quietly shows fewer results, which looks like nothing matched.
+            play.lastError.collect { message ->
                 playErrorFlow.value =
-                    (state as? PlayAuthState.Error)
-                        ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
+                    message
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it)) }
                         .orEmpty()
             }
         }
@@ -729,15 +728,18 @@ private fun String?.toSourceFilter(): SourceFilter =
     this?.let { runCatching { SourceFilter.valueOf(it) }.getOrNull() } ?: SourceFilter.ALL
 
 /** An installed package as a listing, for the library screen. */
-private fun InstalledInfo.toUnifiedApp(source: AppSource) =
-    UnifiedApp(
-        packageName = packageName,
-        source = source,
-        name = name,
-        versionName = versionName,
-        versionCode = versionCode,
-        lastUpdated = lastUpdateTime,
-    )
+private fun InstalledInfo.toUnifiedApp(
+    source: AppSource,
+    expandedProprietary: Boolean = false,
+) = UnifiedApp(
+    packageName = packageName,
+    source = source,
+    name = name,
+    versionName = versionName,
+    versionCode = versionCode,
+    lastUpdated = lastUpdateTime,
+    isExpandedProprietary = expandedProprietary,
+)
 
 /** Factory creating AppStoreViewModel with its context, database, and SavedStateHandle. */
 class AppStoreViewModelFactory(

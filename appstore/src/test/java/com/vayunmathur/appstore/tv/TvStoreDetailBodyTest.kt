@@ -1,18 +1,17 @@
 package com.vayunmathur.appstore.tv
-import com.vayunmathur.appstore.platform.TvDetailUiState
-import com.vayunmathur.appstore.ui.tv.TvStoreDetailBody
-
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.AppTracker
 import com.vayunmathur.appstore.data.UnifiedApp
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import com.vayunmathur.appstore.platform.TvDetailUiState
+import com.vayunmathur.appstore.ui.tv.TvStoreDetailBody
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * The right-hand detail body: summary/description, What's New with
@@ -21,33 +20,33 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class TvStoreDetailBodyTest {
-
     @get:Rule
     val rule = createComposeRule()
 
-    private fun fullApp(source: AppSource = AppSource.FDROID) = UnifiedApp(
-        packageName = "com.example.body",
-        source = source,
-        name = "Body App",
-        summary = "Body summary",
-        description = "Body description that is longer than the summary.",
-        author = "Body Author",
-        categories = listOf("Tools"),
-        versionName = "2.0",
-        versionCode = 5L,
-        targetSdk = 35,
-        reproducible = true,
-        license = "GPL-3.0",
-        website = "https://example.org",
-        sourceCode = "https://example.org/src",
-        whatsNew = "Body fixes",
-        updatedOn = "Nov 1, 2026",
-        containsAds = true,
-        antiFeatures = listOf("Tracking"),
-        ratingCount = 2500L,
-        permissions = listOf("android.permission.CAMERA", "android.permission.INTERNET"),
-        screenshots = listOf("https://example.org/shot1.png"),
-    )
+    private fun fullApp(source: AppSource = AppSource.FDROID) =
+        UnifiedApp(
+            packageName = "com.example.body",
+            source = source,
+            name = "Body App",
+            summary = "Body summary",
+            description = "Body description that is longer than the summary.",
+            author = "Body Author",
+            categories = listOf("Tools"),
+            versionName = "2.0",
+            versionCode = 5L,
+            targetSdk = 35,
+            reproducible = true,
+            license = "GPL-3.0",
+            website = "https://example.org",
+            sourceCode = "https://example.org/src",
+            whatsNew = "Body fixes",
+            updatedOn = "Nov 1, 2026",
+            containsAds = true,
+            antiFeatures = listOf("Tracking"),
+            ratingCount = 2500L,
+            permissions = listOf("android.permission.CAMERA", "android.permission.INTERNET"),
+            screenshots = listOf("https://example.org/shot1.png"),
+        )
 
     private fun exists(text: String) =
         rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -79,7 +78,7 @@ class TvStoreDetailBodyTest {
     fun `play source body offers the play store link`() {
         rule.setContent {
             TvStoreDetailBody(
-                state = TvDetailUiState(app = fullApp(AppSource.PLAYSTORE)),
+                state = TvDetailUiState(app = fullApp(AppSource.PROPRIETARY)),
                 onOpenInBrowser = {},
                 onOpenInPlayStore = {},
             )
@@ -90,11 +89,12 @@ class TvStoreDetailBodyTest {
 
     @Test
     fun `minimal body renders only what was published`() {
-        val bare = UnifiedApp(
-            packageName = "com.example.bare",
-            source = AppSource.FDROID,
-            name = "Bare",
-        )
+        val bare =
+            UnifiedApp(
+                packageName = "com.example.bare",
+                source = AppSource.FDROID,
+                name = "Bare",
+            )
         rule.setContent {
             TvStoreDetailBody(
                 state = TvDetailUiState(app = bare),

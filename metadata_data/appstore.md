@@ -1,13 +1,12 @@
 An app store that verifies every install and tells you who could update it
 
 Features:
-- Six sources: this project's own repo, a curated proprietary mirror, F-Droid, GrapheneOS, Accrescent, and Play
-- Every download is signature-checked before the system installer ever sees it
+- Unified sources: Modern Apps, Proprietary (curated mirror plus on-demand downloads), F-Droid, IzzyOnDroid, Accrescent, and Watch Faces
+- Every download is signature-checked and SHA-256 verified before the system installer ever sees it
 - A security tier per app, saying plainly who could push you a malicious update
-- F-Droid listings restricted to builds F-Droid's server independently reproduced
-- Anonymous Play access - no Google account, no login
-- One-tap install of the GrapheneOS Sandboxed Google Play bundle
+- F-Droid and IzzyOnDroid listings restricted to independently reproduced builds
+- Zero direct Google Play or Aurora connections from your device — all catalogues and on-demand downloads go through first-party static.maproj.org and api.maproj.org
 - Apps targeting an outdated Android API are refused, not just hidden
 - Material You design with dynamic theming
 
-Requires internet
+Internet only used for: first-party static.maproj.org catalogues and api.maproj.org on-demand proprietary app lookup and downloads

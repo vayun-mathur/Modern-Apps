@@ -91,7 +91,7 @@ fun AppDetailScreen(
                     AppDetailDescription(app, initialExpanded = initialDescriptionExpanded)
                     AppDetailWhatsNew(app)
                     AppDetailChips(app)
-                    AppTrustCard(app.source, state.verification)
+                    AppTrustCard(app.source, state.verification, app.isExpandedProprietary)
                     AppDetailLinks(app, actions)
                     AppDetailDetails(app)
                 }
@@ -127,7 +127,7 @@ private fun AppDetailExpandedBody(
                 AppInstallActions(state, actions, onUninstall = onOpenUninstallDialog)
                 AppWearSection(state, actions)
                 AppDetailFacts(app)
-                AppTrustCard(app.source, state.verification)
+                AppTrustCard(app.source, state.verification, app.isExpandedProprietary)
                 AppDetailLinks(app, actions)
             }
             Column(

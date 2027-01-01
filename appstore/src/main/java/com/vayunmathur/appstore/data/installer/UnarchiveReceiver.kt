@@ -45,38 +45,46 @@ import kotlinx.coroutines.launch
  * only when that source is enabled.
  */
 class UnarchiveReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         // Watch experience has no archiving flow; its installer verdicts
         // belong to InstallResultReceiver.
         if (FormFactor.isWatch(context)) return
         if (!AppArchiving.isSupported()) return
-        val request = UnarchiveRequest.parse(
-            action = intent.action,
-            packageName = intent.getStringExtra(UnarchiveRequest.EXTRA_PACKAGE_NAME),
-            unarchiveId = intent.getIntExtra(UnarchiveRequest.EXTRA_UNARCHIVE_ID, -1),
-            allUsers = intent.getBooleanExtra(UnarchiveRequest.EXTRA_ALL_USERS, false),
-        ) ?: return
+        val request =
+            UnarchiveRequest.parse(
+                action = intent.action,
+                packageName = intent.getStringExtra(UnarchiveRequest.EXTRA_PACKAGE_NAME),
+                unarchiveId = intent.getIntExtra(UnarchiveRequest.EXTRA_UNARCHIVE_ID, -1),
+                allUsers = intent.getBooleanExtra(UnarchiveRequest.EXTRA_ALL_USERS, false),
+            ) ?: return
 
-        val sourceInfo = runCatching {
-            context.packageManager.getInstallSourceInfo(request.packageName)
-        }.getOrNull()
+        val sourceInfo =
+            runCatching {
+                context.packageManager.getInstallSourceInfo(request.packageName)
+            }.getOrNull()
         val installerPackage = sourceInfo?.installingPackageName
-        val updateOwnerPackage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            runCatching { sourceInfo?.updateOwnerPackageName }.getOrNull()
-        } else {
-            null
-        }
-        val restore = UnarchiveRequest.shouldRestore(
-            isArchived = AppArchiving.isArchived(context, request.packageName),
-            installerPackage = installerPackage,
-            updateOwnerPackage = updateOwnerPackage,
-            ownPackage = context.packageName,
-        )
+        val updateOwnerPackage =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                runCatching { sourceInfo?.updateOwnerPackageName }.getOrNull()
+            } else {
+                null
+            }
+        val restore =
+            UnarchiveRequest.shouldRestore(
+                isArchived = AppArchiving.isArchived(context, request.packageName),
+                installerPackage = installerPackage,
+                updateOwnerPackage = updateOwnerPackage,
+                ownPackage = context.packageName,
+            )
         if (!restore) {
             Log.status(TAG, "Ignoring unarchive request for ${request.packageName}: not ours or not archived")
             AppArchiving.reportUnarchivalStatus(
-                context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
+                context,
+                request.unarchiveId,
+                PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
             )
             return
         }
@@ -94,7 +102,10 @@ class UnarchiveReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun restore(context: Context, request: UnarchiveRequest) {
+    private suspend fun restore(
+        context: Context,
+        request: UnarchiveRequest,
+    ) {
         val scope = CoroutineScope(SupervisorJob())
         val db = AppStoreDatabaseRepository.get(context).database
         val catalog = CatalogRepository(context, db, scope)
@@ -105,23 +116,30 @@ class UnarchiveReceiver : BroadcastReceiver() {
             if (app == null) {
                 Log.status(TAG, "No enabled source offers ${request.packageName} to restore")
                 AppArchiving.reportUnarchivalStatus(
-                    context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
+                    context,
+                    request.unarchiveId,
+                    PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
                 )
                 return
             }
             // UNARCHIVAL_OK before the longer download, as the contract
             // requires; it means "will commence", not "has finished".
             AppArchiving.reportUnarchivalStatus(
-                context, request.unarchiveId, PackageInstaller.UNARCHIVAL_OK,
+                context,
+                request.unarchiveId,
+                PackageInstaller.UNARCHIVAL_OK,
             )
-            val coordinator = InstallCoordinator(context, db, play, scope) {
-                ApkCertificates.selfSigners(context)
-            }
+            val coordinator =
+                InstallCoordinator(context, db, play, scope) {
+                    ApkCertificates.selfSigners(context)
+                }
             val outcome = coordinator.install(app, unarchiveId = request.unarchiveId)
             if (!outcome.started) {
                 Log.status(TAG, "Restore of ${request.packageName} did not start: ${outcome.verification}")
                 AppArchiving.reportUnarchivalStatus(
-                    context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
+                    context,
+                    request.unarchiveId,
+                    PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
                 )
             }
         } catch (e: CancellationException) {
@@ -131,7 +149,9 @@ class UnarchiveReceiver : BroadcastReceiver() {
             // receiver: IOException and Room failures all land here.
             Log.error(TAG, "Restore of ${request.packageName} failed", expected)
             AppArchiving.reportUnarchivalStatus(
-                context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
+                context,
+                request.unarchiveId,
+                PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
             )
         } finally {
             scope.cancel()
@@ -146,7 +166,7 @@ class UnarchiveReceiver : BroadcastReceiver() {
         packageName: String,
     ): UnifiedApp? {
         catalog.byPackage(packageName)?.takeIf { it.source in enabled }?.let { return it }
-        if (AppSource.PLAYSTORE in enabled) {
+        if (AppSource.PROPRIETARY in enabled) {
             play.details(packageName)?.let { return it }
         }
         return null
@@ -170,24 +190,29 @@ class UnarchiveReceiver : BroadcastReceiver() {
  * is re-read from PackageManager wherever it is shown.
  */
 class UnarchiveStatusReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (FormFactor.isWatch(context)) return
-        val pkg = intent.getStringExtra(EXTRA_PACKAGE_NAME)
-            ?: intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
+        val pkg =
+            intent.getStringExtra(EXTRA_PACKAGE_NAME)
+                ?: intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)
         if (intent.hasExtra(PackageInstaller.EXTRA_UNARCHIVE_STATUS)) {
-            val status = intent.getIntExtra(
-                PackageInstaller.EXTRA_UNARCHIVE_STATUS,
-                PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
-            )
+            val status =
+                intent.getIntExtra(
+                    PackageInstaller.EXTRA_UNARCHIVE_STATUS,
+                    PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
+                )
             Log.status(TAG, "Unarchive status for $pkg: $status")
             if (status == PackageInstaller.UNARCHIVAL_OK) return
-            val followUp = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            } ?: return
+            val followUp =
+                if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                } ?: return
             followUp.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { context.startActivity(followUp) }
                 .onFailure { Log.status(TAG, "Failed to start unarchive follow-up for $pkg", it) }

@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.data
-import com.vayunmathur.appstore.R
-
 import android.Manifest
 import android.app.Activity
 import android.app.NotificationChannel
@@ -11,7 +9,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
-import com.vayunmathur.library.log.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,11 +23,13 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vayunmathur.appstore.MainActivity
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.appstore.ui.tv.TvMainActivity
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.LiveUpdateSupport
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -58,32 +57,32 @@ class UpdateCheckWorker(
     private val context: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(context, params) {
-
-    override suspend fun doWork(): Result = try {
-        val scope = CoroutineScope(SupervisorJob())
+    override suspend fun doWork(): Result =
         try {
-            runCheck(scope)
-        } finally {
-            scope.cancel()
+            val scope = CoroutineScope(SupervisorJob())
+            try {
+                runCheck(scope)
+            } finally {
+                scope.cancel()
+            }
+            // The settings screen reports when the background check last ran, so a
+            // user can tell a quietly-working scheduler from a hibernated app whose
+            // work the OS stopped running. Recorded only on success: a failed run
+            // that will retry is not a completed check.
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+                putLong(KEY_LAST_CHECK, System.currentTimeMillis())
+            }
+            Result.success()
+        } catch (expected: java.io.IOException) {
+            Log.status(TAG, "Update check failed", expected)
+            Result.retry()
+        } catch (expected: IllegalStateException) {
+            Log.status(TAG, "Update check failed", expected)
+            Result.retry()
+        } catch (expected: SecurityException) {
+            Log.status(TAG, "Update check failed", expected)
+            Result.retry()
         }
-        // The settings screen reports when the background check last ran, so a
-        // user can tell a quietly-working scheduler from a hibernated app whose
-        // work the OS stopped running. Recorded only on success: a failed run
-        // that will retry is not a completed check.
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-            putLong(KEY_LAST_CHECK, System.currentTimeMillis())
-        }
-        Result.success()
-    } catch (expected: java.io.IOException) {
-        Log.status(TAG, "Update check failed", expected)
-        Result.retry()
-    } catch (expected: IllegalStateException) {
-        Log.status(TAG, "Update check failed", expected)
-        Result.retry()
-    } catch (expected: SecurityException) {
-        Log.status(TAG, "Update check failed", expected)
-        Result.retry()
-    }
 
     private data class CheckEnv(
         val scope: CoroutineScope,
@@ -100,25 +99,26 @@ class UpdateCheckWorker(
         // entries to have run (#871).
         DownloadCache.sweepStale(context.cacheDir)
         val db = AppStoreDatabaseRepository.get(context).database
-        val env = CheckEnv(
-            scope = scope,
-            db = db,
-            catalog = CatalogRepository(context, db, scope),
-            installedRepo = InstalledAppsRepository(context),
-            play = PlayRepository(context),
-            settings = SettingsRepository(context, scope),
-        )
+        val env =
+            CheckEnv(
+                scope = scope,
+                db = db,
+                catalog = CatalogRepository(context, db, scope),
+                installedRepo = InstalledAppsRepository(context),
+                play = PlayRepository(context),
+                settings = SettingsRepository(context, scope),
+            )
         val isTv = FormFactor.isTv(context.applicationContext)
-        val enabled = env.settings.readEnabledSources().let {
-            if (isTv) it - AppSource.WATCH_FACES else it
-        }
+        val enabled =
+            env.settings.readEnabledSources().let {
+                if (isTv) it - AppSource.WATCH_FACES else it
+            }
 
         // Drop disabled sources' cached rows before the index is read: the last sync
         // may predate the toggle, and nothing else purges on this path (#845).
         env.catalog.purgeDisabled(enabled)
         env.catalog.sync(enabled)
         env.installedRepo.refresh(loadIcons = false)
-        if (AppSource.PLAYSTORE in enabled) env.play.restore()
 
         val updates = collectUpdates(env, enabled)
         reportUpdates(env, updates)
@@ -130,11 +130,9 @@ class UpdateCheckWorker(
     ): List<UnifiedApp> {
         val installed = env.installedRepo.updatable.value
         val index = env.catalog.indexSnapshot()
-        val offlineOwned = index.filterValues { row ->
-            runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
-        }.keys
+        val higherPriorityOwned = offlinePackagesOutranking(index, AppSource.PROPRIETARY, enabled)
         val fromCatalog = env.catalog.updatesFor(installed)
-        val fromPlay = playUpdates(env, enabled, installed, offlineOwned)
+        val fromPlay = playUpdates(env, enabled, installed, higherPriorityOwned)
         val owners = highestPriorityOwners(index, enabled)
 
         // The surviving row's source decides which download-and-verify path the update takes,
@@ -143,13 +141,11 @@ class UpdateCheckWorker(
         val isTv = FormFactor.isTv(context.applicationContext)
         return AppProvider.filterTvCompatible(
             isTv,
-            (fromCatalog + fromPlay)
+            deduplicateCatalogAndRemote(fromCatalog, fromPlay)
                 .filter { app ->
                     val owner = owners[app.packageName]
                     owner == null || app.source.priority <= owner.priority
-                }
-                .sortedBy { it.source.priority }
-                .distinctBy { it.packageName },
+                },
         )
     }
 
@@ -159,22 +155,28 @@ class UpdateCheckWorker(
         installed: List<InstalledInfo>,
         higherPriorityOwned: Set<String>,
     ): List<UnifiedApp> {
-        // Only Play can answer for packages no higher-priority enabled source lists.
-        if (AppSource.PLAYSTORE !in enabled) return emptyList()
-        val unknown = installed
-            .filter { it.packageName !in higherPriorityOwned }
-            .map { it.packageName }
-        // Null (lookup failed) reads as no Play contribution here rather than wiping:
+        // Only the unified Proprietary proxy answers for packages no higher-priority enabled source lists.
+        if (AppSource.PROPRIETARY !in enabled) return emptyList()
+        val unknown =
+            installed
+                .filter { it.packageName !in higherPriorityOwned }
+                .map { it.packageName }
+        // Null (lookup failed) reads as no proxy contribution here rather than wiping:
         // the worker diffs the merged set against the last notification, so a failed
         // lookup returning rows would silently cancel a standing notification.
-        val remote = AppProvider.filterTargetSdk(env.play.detailsOrNull(unknown).orEmpty())
-            .associateBy { it.packageName }
+        val remote =
+            AppProvider
+                .filterTargetSdk(env.play.checkUpdates(unknown).orEmpty())
+                .associateBy { it.packageName }
         return installed.mapNotNull { inst ->
             remote[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
         }
     }
 
-    private suspend fun reportUpdates(env: CheckEnv, updates: List<UnifiedApp>) {
+    private suspend fun reportUpdates(
+        env: CheckEnv,
+        updates: List<UnifiedApp>,
+    ) {
         val autoInstall = env.settings.readAutoInstallUpdates()
 
         if (!autoInstall || updates.isEmpty()) {
@@ -200,11 +202,13 @@ class UpdateCheckWorker(
         // may answer a "silent" commit with a confirmation prompt the background job
         // cannot usefully answer (see InstallStatusReceiver), so an attempted update
         // whose installed copy is still behind needs its tap after all (#898).
-        val installedVersions = env.installedRepo.updatable.value
-            .associate { it.packageName to it.versionCode }
-        val stillOutstanding = eligible.filter { update ->
-            (installedVersions[update.packageName] ?: 0L) < update.versionCode
-        }
+        val installedVersions =
+            env.installedRepo.updatable.value
+                .associate { it.packageName to it.versionCode }
+        val stillOutstanding =
+            eligible.filter { update ->
+                (installedVersions[update.packageName] ?: 0L) < update.versionCode
+            }
         val remaining = (foreign + stillOutstanding).distinctBy { it.packageName }
         notifyIfChanged(
             remaining.map { it.packageName }.toSortedSet(),
@@ -233,8 +237,11 @@ class UpdateCheckWorker(
      * drops the user onto the phone pager on a device with no touch.
      */
     private fun openActivity(): Class<out Activity> =
-        if (FormFactor.isTv(context.applicationContext)) TvMainActivity::class.java
-        else MainActivity::class.java
+        if (FormFactor.isTv(context.applicationContext)) {
+            TvMainActivity::class.java
+        } else {
+            MainActivity::class.java
+        }
 
     /**
      * Notify only when the set of updatable packages differs from last time.
@@ -246,7 +253,11 @@ class UpdateCheckWorker(
      * will not let us apply unattended, from an ordinary "updates are waiting" nudge. It is part
      * of the de-dupe signature so toggling the setting re-posts with the matching wording.
      */
-    private fun notifyIfChanged(packages: Set<String>, count: Int, needsConfirmation: Boolean) {
+    private fun notifyIfChanged(
+        packages: Set<String>,
+        count: Int,
+        needsConfirmation: Boolean,
+    ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val signature = packages.joinToString(",") + "|$needsConfirmation"
         if (prefs.getString(KEY_LAST_NOTIFIED, "") == signature) return
@@ -264,40 +275,49 @@ class UpdateCheckWorker(
         }
 
         createChannel()
-        val body = context.getString(
-            if (needsConfirmation) R.string.updates_confirm_notification_body
-            else R.string.updates_notification_body
-        )
-        val open = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, openActivity())
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(
-                context.resources.getQuantityString(
-                    if (needsConfirmation) R.plurals.updates_confirm_count
-                    else R.plurals.updates_count,
-                    count,
-                    count,
-                )
+        val body =
+            context.getString(
+                if (needsConfirmation) {
+                    R.string.updates_confirm_notification_body
+                } else {
+                    R.string.updates_notification_body
+                },
             )
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        val open =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, openActivity())
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(
+                    context.resources.getQuantityString(
+                        if (needsConfirmation) {
+                            R.plurals.updates_confirm_count
+                        } else {
+                            R.plurals.updates_count
+                        },
+                        count,
+                        count,
+                    ),
+                ).setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build()
 
         runCatching {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }
 
-/**
+    /**
      * Download and silently install a set of updates, promoting the worker to a foreground
      * service for the duration so the OS doesn't kill it mid-install.
      *
@@ -318,30 +338,33 @@ class UpdateCheckWorker(
             // Foreground promotion can be denied on background-restricted devices; proceed anyway.
             Log.status(TAG, "Foreground promotion denied: ${expected.message}")
         }
-        val installer = InstallCoordinator(
-            context = context,
-            db = db,
-            play = play,
-            scope = scope,
-            ownSigningCertificates = { ApkCertificates.selfSigners(context) },
-        )
+        val installer =
+            InstallCoordinator(
+                context = context,
+                db = db,
+                play = play,
+                scope = scope,
+                ownSigningCertificates = { ApkCertificates.selfSigners(context) },
+            )
         var installed = 0
         var completed = 0
         for (app in apps) {
-            val outcome = try {
-                installer.install(app)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (expected: Exception) {
-                Log.status(TAG, "Auto-install failed for ${app.packageName}: ${expected.message}", expected)
-                null
-            }
+            val outcome =
+                try {
+                    installer.install(app)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    Log.status(TAG, "Auto-install failed for ${app.packageName}: ${expected.message}", expected)
+                    null
+                }
             if (outcome?.started == true) installed++
             completed++
             // Keep the Live Update bar honest between apps (per-app byte
             // progress stays in the in-app install UI, by design).
             runCatching {
-                NotificationManagerCompat.from(context)
+                NotificationManagerCompat
+                    .from(context)
                     .notify(INSTALL_NOTIFICATION_ID, buildInstallingNotification(completed, apps.size))
             }
         }
@@ -355,15 +378,15 @@ class UpdateCheckWorker(
      * update owner. For anything else the OS would raise a confirmation the background job
      * can't usefully answer, so those are left to the notification instead.
      */
-    private fun canSilentlyUpdate(packageName: String): Boolean {
-        return runCatching {
+    private fun canSilentlyUpdate(packageName: String): Boolean =
+        runCatching {
             val info = context.packageManager.getInstallSourceInfo(packageName)
             val self = context.packageName
-            val ownsUpdate = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                info.updateOwnerPackageName == self
+            val ownsUpdate =
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                    info.updateOwnerPackageName == self
             ownsUpdate || info.installingPackageName == self
         }.getOrDefault(false)
-    }
 
     /**
      * The auto-install foreground notification. On Android 16+ (API 36) it is
@@ -371,26 +394,31 @@ class UpdateCheckWorker(
      * `done/total` chip, promoted where the platform supports it. Below 36
      * it degrades to the same determinate progress bar.
      */
-    private fun buildInstallingNotification(completed: Int, total: Int): android.app.Notification {
+    private fun buildInstallingNotification(
+        completed: Int,
+        total: Int,
+    ): android.app.Notification {
         createChannel()
         val safeTotal = total.coerceAtLeast(1)
         val percent = (completed.coerceIn(0, safeTotal) * 100) / safeTotal
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(
-                context.resources.getQuantityString(R.plurals.updates_installing, total, total)
-            )
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            // Promotion requires a colorized notification with a content title.
-            .setColorized(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(
+                    context.resources.getQuantityString(R.plurals.updates_installing, total, total),
+                ).setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                // Promotion requires a colorized notification with a content title.
+                .setColorized(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
         if (LiveUpdateSupport.isStyleSupported()) {
             builder.setStyle(
-                NotificationCompat.ProgressStyle()
+                NotificationCompat
+                    .ProgressStyle()
                     .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(100)))
-                    .setProgress(percent)
+                    .setProgress(percent),
             )
             builder.setShortCriticalText("$completed/$total")
             if (LiveUpdateSupport.canPostPromoted(context)) {
@@ -414,25 +442,28 @@ class UpdateCheckWorker(
     private fun notifyInstalled(count: Int) {
         if (!canPostNotifications()) return
         createChannel()
-        val open = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, openActivity())
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(
-                context.resources.getQuantityString(R.plurals.updates_installed, count, count)
+        val open =
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, openActivity())
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        val notification =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle(
+                    context.resources.getQuantityString(R.plurals.updates_installed, count, count),
+                ).setContentIntent(open)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ActivityCompat.checkSelfPermission(
-                context, Manifest.permission.POST_NOTIFICATIONS,
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
         ) {
             runCatching {
@@ -453,7 +484,7 @@ class UpdateCheckWorker(
                 CHANNEL_ID,
                 context.getString(R.string.updates_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
-            ).apply { description = context.getString(R.string.updates_channel_description) }
+            ).apply { description = context.getString(R.string.updates_channel_description) },
         )
     }
 
@@ -486,14 +517,15 @@ class UpdateCheckWorker(
          * request only fires on an unmetered connection.
          */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.UNMETERED)
-                        .setRequiresBatteryNotLow(true)
-                        .build()
-                )
-                .build()
+            val request =
+                PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+                    .setConstraints(
+                        Constraints
+                            .Builder()
+                            .setRequiredNetworkType(NetworkType.UNMETERED)
+                            .setRequiresBatteryNotLow(true)
+                            .build(),
+                    ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
@@ -509,10 +541,12 @@ class UpdateCheckWorker(
          * Read by the settings status row alongside the foreground check time,
          * so "last checked" reflects reality whichever path ran most recently.
          */
-        fun lastCheckTimeMs(context: Context): Long = runCatching {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getLong(KEY_LAST_CHECK, 0L)
-        }.getOrDefault(0L)
+        fun lastCheckTimeMs(context: Context): Long =
+            runCatching {
+                context
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getLong(KEY_LAST_CHECK, 0L)
+            }.getOrDefault(0L)
 
         /**
          * State of the unique periodic work, or null when nothing is enqueued.
@@ -523,12 +557,14 @@ class UpdateCheckWorker(
          * query, so call off the main thread. Null on any failure rather than
          * reporting "not scheduled" for a query that never ran.
          */
-        fun workerStateNow(context: Context): WorkInfo.State? = runCatching {
-            WorkManager.getInstance(context)
-                .getWorkInfosForUniqueWork(WORK_NAME)
-                .get()
-                .firstOrNull { !it.state.isFinished }
-                ?.state
-        }.getOrNull()
+        fun workerStateNow(context: Context): WorkInfo.State? =
+            runCatching {
+                WorkManager
+                    .getInstance(context)
+                    .getWorkInfosForUniqueWork(WORK_NAME)
+                    .get()
+                    .firstOrNull { !it.state.isFinished }
+                    ?.state
+            }.getOrNull()
     }
 }

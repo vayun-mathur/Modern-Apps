@@ -1,8 +1,4 @@
 package com.vayunmathur.appstore.tv
-import com.vayunmathur.appstore.platform.TvStoreViewModel
-import com.vayunmathur.appstore.ui.tv.TvStoreSources
-import com.vayunmathur.appstore.ui.tv.TvStoreSourcesScreen
-
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
@@ -17,12 +13,15 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
-import kotlin.test.Test
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import com.vayunmathur.appstore.platform.TvStoreViewModel
+import com.vayunmathur.appstore.ui.tv.TvStoreSources
+import com.vayunmathur.appstore.ui.tv.TvStoreSourcesScreen
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * TV sources screen: every source row in phone order, the all-disabled
@@ -30,7 +29,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class TvStoreSourcesScreenTest {
-
     @get:Rule
     val rule = createComposeRule()
 
@@ -86,10 +84,12 @@ class TvStoreSourcesScreenTest {
     @Test
     fun `wrapper reads the view model flows`() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         // Not closed: the ViewModel's scope keeps collecting DB flows, and
         // closing under it surfaces as a background failure in a later test.
         // The in-memory DB dies with the Robolectric sandbox.
@@ -110,18 +110,23 @@ class TvStoreSourcesScreenTest {
             }
         }
         val expected = AppSource.PRIORITY.filter { it != AppSource.WATCH_FACES }
-        val tops = expected.map { source ->
-            val title = when (source) {
-                AppSource.MODERN_APPS -> "Modern Apps"
-                AppSource.PROPRIETARY -> "Proprietary"
-                AppSource.ACCRESCENT -> "Accrescent"
-                AppSource.FDROID -> "F-Droid"
-                AppSource.IZZY -> "IzzyOnDroid"
-                AppSource.PLAYSTORE -> "Play Store (anonymous)"
-                AppSource.WATCH_FACES -> error("WATCH_FACES excluded on TV")
+        val tops =
+            expected.map { source ->
+                val title =
+                    when (source) {
+                        AppSource.MODERN_APPS -> "Modern Apps"
+                        AppSource.PROPRIETARY -> "Proprietary"
+                        AppSource.ACCRESCENT -> "Accrescent"
+                        AppSource.FDROID -> "F-Droid"
+                        AppSource.IZZY -> "IzzyOnDroid"
+                        AppSource.WATCH_FACES -> error("WATCH_FACES excluded on TV")
+                    }
+                source to
+                    rule
+                        .onNodeWithText(title)
+                        .fetchSemanticsNode()
+                        .boundsInRoot.top
             }
-            source to rule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.top
-        }
         for (i in 0 until tops.lastIndex) {
             val (first, firstTop) = tops[i]
             val (second, secondTop) = tops[i + 1]
@@ -131,13 +136,14 @@ class TvStoreSourcesScreenTest {
             )
         }
         assertTrue(exists("First-party apps built and signed by Modern Apps"))
-        assertTrue(exists("Curated proprietary apps mirrored from Google Play"))
+        assertTrue(
+            exists("Curated proprietary apps from static.maproj.org, plus on-demand downloads via api.maproj.org"),
+        )
         assertTrue(exists("Developer-signed apps from our verified mirror"))
         assertTrue(exists("Open-source reproducible builds from our verified mirror"))
         assertTrue(exists("Community reproducible builds from our verified mirror"))
-        assertTrue(exists("Anonymous Google Play access without an account"))
+        assertFalse(exists("Play Store (anonymous)"))
         assertFalse(exists("https://"))
-        assertFalse(exists("static.maproj.org"))
         assertFalse(exists("github.com"))
         assertFalse(exists("play.google.com"))
     }

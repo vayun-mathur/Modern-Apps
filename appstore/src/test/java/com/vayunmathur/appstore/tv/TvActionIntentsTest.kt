@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.tv
-import com.vayunmathur.appstore.platform.TvStoreViewModel
-
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
@@ -10,15 +8,16 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.platform.TvStoreViewModel
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows
 
 /**
  * TV ViewModel actions that leave the app: opening an installed app,
@@ -28,7 +27,6 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class TvActionIntentsTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: TvStoreViewModel
     private lateinit var app: Application
@@ -36,16 +34,21 @@ class TvActionIntentsTest {
     @BeforeTest
     fun setUp() {
         app = ApplicationProvider.getApplicationContext()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         vm = TvStoreViewModel(app, db)
     }
 
     private fun nextStarted(): Intent? = Shadows.shadowOf(app).nextStartedActivity
 
-    private fun await(description: String, condition: () -> Boolean) {
+    private fun await(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         try {
             pumpUntil(description, condition)
         } catch (e: AssertionError) {
@@ -63,7 +66,10 @@ class TvActionIntentsTest {
      * previous 10-30s System.currentTimeMillis deadlines fired early
      * under a 5-CPU cap while the terminal state was still landing).
      */
-    private fun pumpUntil(description: String, condition: () -> Boolean) {
+    private fun pumpUntil(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         var steps = 0
         while (true) {
             // Pump first, then check: the loops this replaces always
@@ -76,7 +82,8 @@ class TvActionIntentsTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle()
             if (condition()) break
             java.util.concurrent.locks.LockSupport.parkNanos(
-                java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(PARK_MS),
+                java.util.concurrent.TimeUnit.MILLISECONDS
+                    .toNanos(PARK_MS),
             )
             if (++steps >= MAX_PUMP_STEPS) {
                 throw AssertionError("timed out (step-bounded): $description after $MAX_PUMP_STEPS pumps")
@@ -136,11 +143,12 @@ class TvActionIntentsTest {
 
     @Test
     fun `installing an app with no download fails its stage`() {
-        val target = UnifiedApp(
-            packageName = "com.example.nodownload",
-            source = AppSource.FDROID,
-            name = "No Download",
-        )
+        val target =
+            UnifiedApp(
+                packageName = "com.example.nodownload",
+                source = AppSource.FDROID,
+                name = "No Download",
+            )
         vm.install(target)
         await("install stage failed") {
             vm.installer.stages.value["com.example.nodownload"] != null
@@ -154,18 +162,20 @@ class TvActionIntentsTest {
 
     @Test
     fun `toggling a source off drops its in-memory contributions`() {
-        vm.playUpdatesFlow.value = listOf(
-            UnifiedApp("com.example.play", AppSource.PLAYSTORE, "Play App"),
-        )
-        vm.sectionsFlow.value = listOf(
-            com.vayunmathur.appstore.platform.TvSection(
-                id = "accrescent",
-                title = "On Accrescent",
-                source = AppSource.ACCRESCENT,
-                apps = listOf(UnifiedApp("com.example.acc", AppSource.ACCRESCENT, "Acc App")),
-            ),
-        )
-        vm.setSourceEnabled(AppSource.PLAYSTORE, false)
+        vm.playUpdatesFlow.value =
+            listOf(
+                UnifiedApp("com.example.play", AppSource.PROPRIETARY, "Play App"),
+            )
+        vm.sectionsFlow.value =
+            listOf(
+                com.vayunmathur.appstore.platform.TvSection(
+                    id = "accrescent",
+                    title = "On Accrescent",
+                    source = AppSource.ACCRESCENT,
+                    apps = listOf(UnifiedApp("com.example.acc", AppSource.ACCRESCENT, "Acc App")),
+                ),
+            )
+        vm.setSourceEnabled(AppSource.PROPRIETARY, false)
         await("play contributions forgotten") { vm.playUpdatesFlow.value.isEmpty() }
         vm.setSourceEnabled(AppSource.ACCRESCENT, false)
         await("accrescent contributions forgotten") {

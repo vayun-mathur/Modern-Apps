@@ -131,7 +131,7 @@ private suspend fun AppStoreViewModel.resolveUncachedDetail(
     val fallbackName = installedName ?: packageName
     if (knownListing != null) {
         detailAppFlow.value = knownListing
-        if (AppSource.PLAYSTORE in enabled) {
+        if (AppSource.PROPRIETARY in enabled) {
             play.details(packageName)?.let { detailAppFlow.value = it }
         }
         if (fromDeepLink) {
@@ -141,13 +141,14 @@ private suspend fun AppStoreViewModel.resolveUncachedDetail(
         return
     }
     if (!fromDeepLink) {
-        detailAppFlow.value = UnifiedApp(packageName, AppSource.PLAYSTORE, fallbackName)
-        if (AppSource.PLAYSTORE in enabled) {
+        detailAppFlow.value =
+            UnifiedApp(packageName, AppSource.PROPRIETARY, fallbackName, isExpandedProprietary = true)
+        if (AppSource.PROPRIETARY in enabled) {
             play.details(packageName)?.let { detailAppFlow.value = it }
         }
         return
     }
-    val playDetails = if (AppSource.PLAYSTORE in enabled) play.details(packageName) else null
+    val playDetails = if (AppSource.PROPRIETARY in enabled) play.details(packageName) else null
     if (playDetails != null) {
         detailAppFlow.value = playDetails
         notifyIfHiddenFromOrigin(packageName, playDetails.source, originRepo, playDetails.name)
@@ -162,7 +163,8 @@ private suspend fun AppStoreViewModel.resolveUncachedDetail(
         onFilteredMissing?.invoke()
         return
     }
-    detailAppFlow.value = UnifiedApp(packageName, AppSource.PLAYSTORE, fallbackName)
+    detailAppFlow.value =
+        UnifiedApp(packageName, AppSource.PROPRIETARY, fallbackName, isExpandedProprietary = true)
 }
 
 private suspend fun AppStoreViewModel.notifyIfHiddenFromOrigin(

@@ -8,9 +8,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
-import com.vayunmathur.appstore.data.play.PlayAuthData
+import com.vayunmathur.appstore.data.play.PlayDownloadResponse
 import com.vayunmathur.appstore.data.play.PlayRepository
+import com.vayunmathur.appstore.data.play.ServerPlayClient
+import com.vayunmathur.appstore.data.play.ServerPlayException
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.platform.formatInstallOutcomeMessage
@@ -22,7 +23,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import java.util.Properties
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.LockSupport
 import kotlin.test.AfterTest
@@ -34,9 +34,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Regression tests for rageshake 6b35b382 / #1048: transient Play dispenser errors
- * (`RateLimited`, `Unknown(502)`) must surface the human-readable dispenser error reason
- * and real app name (or full package ID when unknown) — never `"mobile was blocked: download failed"`.
+ * Regression tests: transient `api.maproj.org/api/play/` errors (429 with `Retry-After`,
+ * 503 unavailable) must surface the human-readable error reason and real app name — never
+ * `"mobile was blocked: download failed"`.
  */
 @RunWith(RobolectricTestRunner::class)
 class InstallCoordinatorAuthErrorTest {
@@ -62,15 +62,16 @@ class InstallCoordinatorAuthErrorTest {
         db.close()
     }
 
-    private fun failingCoordinator(error: Throwable): InstallCoordinator {
+    private fun failingCoordinator(error: ServerPlayException): InstallCoordinator {
         val play =
             PlayRepository(
                 app,
-                object : AnonymousAuthRepository() {
-                    override suspend fun ensureAuthData(
-                        deviceProps: Properties,
-                        dispenserUrls: List<String>,
-                    ): Result<PlayAuthData> = Result.failure(error)
+                object : ServerPlayClient(app) {
+                    override suspend fun requestDownload(
+                        packageName: String,
+                        abi: String,
+                        locale: String,
+                    ): PlayDownloadResponse = throw error
                 },
             )
         return InstallCoordinator(
@@ -83,22 +84,23 @@ class InstallCoordinatorAuthErrorTest {
     }
 
     @Test
-    fun `rate limited Play dispenser surfaces clear reason and real app name`() =
+    fun `rate limited proxy surfaces Retry-After reason and real app name`() =
         runBlocking {
-            val coordinator = failingCoordinator(AnonymousAuthRepository.AuthError.RateLimited)
+            val expectedReason = ServerPlayClient.formatErrorMessage(429, 30_000L)
+            val coordinator = failingCoordinator(ServerPlayException(429, 30_000L, expectedReason))
             val target =
                 UnifiedApp(
                     packageName = "com.tracearr.mobile",
-                    source = AppSource.PLAYSTORE,
+                    source = AppSource.PROPRIETARY,
                     name = "Tracearr",
                     versionCode = 12L,
+                    apkUrl = null,
                 )
 
             val outcome = coordinator.install(target)
             assertFalse(outcome.started)
             assertTrue(outcome.transientFailure)
 
-            val expectedReason = AnonymousAuthRepository.errorMessage(AnonymousAuthRepository.AuthError.RateLimited)
             val stage = assertIs<InstallStage.Failed>(coordinator.stages.value[target.packageName])
             assertEquals(expectedReason, stage.reason)
 
@@ -111,30 +113,29 @@ class InstallCoordinatorAuthErrorTest {
         }
 
     @Test
-    fun `502 Play dispenser error surfaces dispenser status instead of blocked`() =
+    fun `503 proxy error surfaces human-readable reason instead of blocked`() =
         runBlocking {
-            val err502 = AnonymousAuthRepository.AuthError.Unknown(502, "<html>Bad Gateway</html>")
-            val coordinator = failingCoordinator(err502)
+            val expectedReason = ServerPlayClient.formatErrorMessage(503, 0L)
+            val coordinator = failingCoordinator(ServerPlayException(503, 0L, expectedReason))
             val target =
                 UnifiedApp(
                     packageName = "com.tracearr.mobile",
-                    source = AppSource.PLAYSTORE,
+                    source = AppSource.PROPRIETARY,
                     name = "Tracearr",
                     versionCode = 12L,
+                    apkUrl = null,
                 )
 
             val outcome = coordinator.install(target)
             assertFalse(outcome.started)
             assertTrue(outcome.transientFailure)
 
-            val expectedReason = AnonymousAuthRepository.errorMessage(err502)
-            assertEquals("Dispenser error 502", expectedReason)
             val stage = assertIs<InstallStage.Failed>(coordinator.stages.value[target.packageName])
             assertEquals(expectedReason, stage.reason)
 
             val message = formatInstallOutcomeMessage(app, target, outcome)
             assertTrue(message.contains("Tracearr"), "message was: $message")
-            assertTrue(message.contains("Dispenser error 502"), "message was: $message")
+            assertTrue(message.contains(expectedReason), "message was: $message")
             assertFalse(message.contains("was blocked"), "must not say 'was blocked': $message")
             assertFalse(message.contains("download failed"), "must not say 'download failed': $message")
         }
@@ -144,7 +145,7 @@ class InstallCoordinatorAuthErrorTest {
         val target =
             UnifiedApp(
                 packageName = "com.tracearr.mobile",
-                source = AppSource.PLAYSTORE,
+                source = AppSource.PROPRIETARY,
                 name = "Tracearr",
             )
         val outcome =
@@ -160,15 +161,9 @@ class InstallCoordinatorAuthErrorTest {
     @Test
     fun `loadDetail preserves known display name or full package id instead of truncating to mobile`() {
         val offlinePlay =
-            PlayRepository(
-                app,
-                object : AnonymousAuthRepository() {
-                    override suspend fun ensureAuthData(
-                        deviceProps: Properties,
-                        dispenserUrls: List<String>,
-                    ): Result<PlayAuthData> = Result.failure(AnonymousAuthRepository.AuthError.RateLimited)
-                },
-            )
+            object : PlayRepository(app) {
+                override suspend fun details(packageName: String): UnifiedApp? = null
+            }
         // Not closed: viewModelScope keeps collecting Room flows; the in-memory DB dies with the sandbox.
         val vmDb =
             Room
@@ -178,7 +173,6 @@ class InstallCoordinatorAuthErrorTest {
                 .build()
         val vm = AppStoreViewModel(app, vmDb, playOverride = offlinePlay)
 
-        // Unknown package without display name keeps full package ID, never "mobile".
         vm.loadDetail("com.tracearr.mobile")
         pumpUntil("unknown package detail") {
             vm.detail.value.app
@@ -191,12 +185,11 @@ class InstallCoordinatorAuthErrorTest {
                 ?.name,
         )
 
-        // Known listing from search preserves the real display name even when Play fails.
         vm.searchResultsFlow.value =
             listOf(
                 UnifiedApp(
                     packageName = "com.tracearr.mobile",
-                    source = AppSource.PLAYSTORE,
+                    source = AppSource.PROPRIETARY,
                     name = "Tracearr",
                 ),
             )

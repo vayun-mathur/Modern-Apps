@@ -1,7 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.loadHome
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -11,13 +8,15 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.loadHome
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * loadHome with Play enabled: the offline rows still fill from Room,
@@ -27,16 +26,17 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneLoadHomePlayTest {
-
     private lateinit var vm: AppStoreViewModel
 
     @BeforeTest
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        val db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         runBlocking {
             db.cachedAppDao().upsert(
                 UnifiedApp(
@@ -48,38 +48,34 @@ class PhoneLoadHomePlayTest {
                 ).toEntity(),
             )
         }
-        // Hermetic offline: Play dispensing always fails, whatever
-        // network the host running the tests happens to have.
-        val offlinePlay = com.vayunmathur.appstore.data.play.PlayRepository(
-            app,
-            object : com.vayunmathur.appstore.data.play.AnonymousAuthRepository() {
-                override suspend fun ensureAuthData(
-                    deviceProps: java.util.Properties,
-                    dispenserUrls: List<String>,
-                ): Result<com.vayunmathur.appstore.data.play.PlayAuthData> =
-                    Result.failure(java.io.IOException("offline test double"))
-            },
-        )
+        val offlinePlay =
+            object : com.vayunmathur.appstore.data.play.PlayRepository(app) {
+                override suspend fun topCharts(): List<com.vayunmathur.appstore.data.play.PlayCluster> = emptyList()
+
+                override suspend fun checkUpdates(packages: List<String>): List<UnifiedApp>? = null
+            }
         vm = AppStoreViewModel(app, db, playOverride = offlinePlay)
     }
 
     @Test
-    fun `loadHome with play enabled fills offline rows and leaves play empty`() = runBlocking {
-        vm.loadHome(setOf(AppSource.MODERN_APPS, AppSource.PLAYSTORE))
-        assertTrue(
-            vm.modernRecentFlow.value.any { it.packageName == "com.example.modern" },
-            "modern recent was ${vm.modernRecentFlow.value}",
-        )
-        assertTrue(vm.playSectionsFlow.value.isEmpty())
-        assertTrue(vm.playFullClustersFlow.value.isEmpty())
-        assertEquals(false, vm.isLoadingHomeFlow.value)
-    }
+    fun `loadHome with play enabled fills offline rows and leaves play empty`() =
+        runBlocking {
+            vm.loadHome(setOf(AppSource.MODERN_APPS, AppSource.PROPRIETARY))
+            assertTrue(
+                vm.modernRecentFlow.value.any { it.packageName == "com.example.modern" },
+                "modern recent was ${vm.modernRecentFlow.value}",
+            )
+            assertTrue(vm.playSectionsFlow.value.isEmpty())
+            assertTrue(vm.playFullClustersFlow.value.isEmpty())
+            assertEquals(false, vm.isLoadingHomeFlow.value)
+        }
 
     @Test
-    fun `loadHome with only play enabled clears the offline rows`() = runBlocking {
-        vm.loadHome(setOf(AppSource.PLAYSTORE))
-        assertTrue(vm.modernRecentFlow.value.isEmpty())
-        assertTrue(vm.recentlyUpdatedFlow.value.isEmpty())
-        assertEquals(false, vm.isLoadingHomeFlow.value)
-    }
+    fun `loadHome with only play enabled clears the offline rows`() =
+        runBlocking {
+            vm.loadHome(setOf(AppSource.PROPRIETARY))
+            assertTrue(vm.modernRecentFlow.value.isEmpty())
+            assertTrue(vm.recentlyUpdatedFlow.value.isEmpty())
+            assertEquals(false, vm.isLoadingHomeFlow.value)
+        }
 }

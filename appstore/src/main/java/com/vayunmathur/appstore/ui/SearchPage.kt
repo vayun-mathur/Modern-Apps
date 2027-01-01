@@ -38,13 +38,13 @@ internal fun Loading() {
     Box(Modifier.fillMaxSize())
 }
 
-internal fun SourceFilter.labelRes(): Int = when (this) {
-    SourceFilter.ALL -> R.string.filter_all
-    SourceFilter.MODERN_APPS -> R.string.source_chip_modern_apps
-    SourceFilter.PROPRIETARY -> R.string.source_chip_proprietary
-    SourceFilter.FDROID -> R.string.source_chip_fdroid
-    SourceFilter.IZZY -> R.string.source_chip_izzy
-    SourceFilter.PLAYSTORE -> R.string.source_chip_play
-    SourceFilter.ACCRESCENT -> R.string.source_chip_accrescent
-    SourceFilter.WATCH_FACES -> R.string.source_chip_watch_faces
-}
+internal fun SourceFilter.labelRes(): Int =
+    when (this) {
+        SourceFilter.ALL -> R.string.filter_all
+        SourceFilter.MODERN_APPS -> R.string.source_chip_modern_apps
+        SourceFilter.PROPRIETARY -> R.string.source_chip_proprietary
+        SourceFilter.FDROID -> R.string.source_chip_fdroid
+        SourceFilter.IZZY -> R.string.source_chip_izzy
+        SourceFilter.ACCRESCENT -> R.string.source_chip_accrescent
+        SourceFilter.WATCH_FACES -> R.string.source_chip_watch_faces
+    }

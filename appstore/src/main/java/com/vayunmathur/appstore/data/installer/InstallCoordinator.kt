@@ -9,10 +9,9 @@ import com.vayunmathur.appstore.data.PinnedStampEntity
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.WatchCatalogFilter
-import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
-import com.vayunmathur.appstore.data.play.CertUtil
-import com.vayunmathur.appstore.data.play.PlayException
 import com.vayunmathur.appstore.data.play.PlayRepository
+import com.vayunmathur.appstore.data.play.ServerPlayException
+import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.platform.FormFactor
@@ -102,7 +101,7 @@ class InstallCoordinator internal constructor(
     )
 
     private val sessionInstaller = SessionInstaller(context)
-    private val playDownloader = PlayDownloader(context)
+    private val playDownloader = PlayDownloader(context, sslSocketFactoryOverride)
 
     /**
      * Whether this device is a TV. Read once: the leanback feature set cannot change
@@ -270,8 +269,9 @@ class InstallCoordinator internal constructor(
                 return finishInstall(app.packageName, outcome)
             }
             val outcome =
-                when (effectiveApp.source) {
-                    AppSource.PLAYSTORE -> installFromPlay(effectiveApp, unarchiveId)
+                when {
+                    effectiveApp.source == AppSource.PROPRIETARY && effectiveApp.apkUrl == null ->
+                        installFromPlayProxy(effectiveApp, unarchiveId)
                     else -> installFromUrl(effectiveApp, unarchiveId)
                 }
             record(app.packageName, outcome.verification)
@@ -287,18 +287,15 @@ class InstallCoordinator internal constructor(
                 )
             record(app.packageName, outcome.verification)
             finishInstall(app.packageName, outcome)
+        } catch (e: ServerPlayException) {
+            failInstall(app.packageName, e)
         } catch (e: IOException) {
             failInstall(app.packageName, e)
         } catch (e: SecurityException) {
             failInstall(app.packageName, e)
         } catch (e: IllegalStateException) {
             failInstall(app.packageName, e)
-        } catch (e: PlayException) {
-            // Purchase throttled (e.g. 429, issue #797/#812): withApi covers reads,
-            // but purchase() throws — fail the row instead of crashing the tap.
-            failInstall(app.packageName, e)
         } catch (e: Exception) {
-            // Dispenser AuthError, Room, etc. A tap on Update must never crash the store (issue #812).
             failInstall(app.packageName, e)
         }
     }
@@ -343,8 +340,7 @@ class InstallCoordinator internal constructor(
 
     private fun failureReason(e: Throwable): String =
         when (e) {
-            is AnonymousAuthRepository.AuthError -> AnonymousAuthRepository.errorMessage(e)
-            is PlayException -> play.failureMessage(e)
+            is ServerPlayException -> e.message
             else -> e.message?.takeIf { it.isNotBlank() } ?: "download failed"
         }
 
@@ -517,84 +513,69 @@ class InstallCoordinator internal constructor(
         }
     }
 
-    // --- Play ----------------------------------------------------------------------
+    // --- First-party on-demand proprietary proxy (api.maproj.org/api/play/download/<pkg>) ---
 
-    private suspend fun installFromPlay(
+    private suspend fun installFromPlayProxy(
         app: UnifiedApp,
         unarchiveId: Int? = null,
     ): SessionInstaller.Outcome =
         withContext(Dispatchers.IO) {
-            // The listing that got the user here may be a cluster entry with no version
-            // code, and purchase() needs one that matches what Play will serve.
-            // details() already applies the TV filter, so a null on a TV for a
-            // TV-incompatible listing is a refusal, not a missing read: propagate it
-            // instead of falling back to the unfiltered cluster entry. A null for any
-            // other reason (no auth, network) keeps the old fallback. Phones are
-            // untouched — tvRefusal() is null there unconditionally.
-            val details =
-                play.details(app.packageName) ?: run {
-                    tvRefusal(app)?.let { reason ->
-                        return@withContext SessionInstaller.Outcome(
-                            false,
-                            VerificationResult.Rejected(reason),
-                        )
-                    }
-                    app
-                }
-            val versionCode = details.versionCode.takeIf { it > 0 } ?: app.versionCode
-            val offerType = details.offerType
+            val response = play.resolveDownloadFiles(app.packageName)
+            val files = response.files
+            if (files.isEmpty()) {
+                throw IOException("the server returned no files to download")
+            }
+            val missingHash = files.firstOrNull { ApkCertificates.normalizeFingerprint(it.sha256) == null }
+            if (missingHash != null) {
+                return@withContext SessionInstaller.Outcome(
+                    false,
+                    VerificationResult.Rejected("server response omitted a valid SHA-256 for ${missingHash.name}"),
+                )
+            }
+            val versionCode = response.versionCode.takeIf { it > 0L } ?: app.versionCode
 
-            // Key rotation: Play wants the certificate of the copy already on the device
-            // so it can serve a delivery the installer will accept as an update.
-            val certHash =
-                runCatching {
-                    CertUtil.getEncodedCertificateHashes(context, app.packageName).lastOrNull()
-                }.getOrNull()
-
-            var files = purchase(app.packageName, versionCode, offerType, certHash)
-            if (files.isEmpty()) throw java.io.IOException("Play returned no files to download")
-
-            // The package's whole Play tree goes away in the finally: the resume
-            // cache keys per version and is only ever resumed within one
-            // attempt, so old version dirs can never pay off — and they are
-            // what grew the cache to gigabytes (#871).
             try {
-                var downloaded =
-                    playDownloader.downloadFiles(app.packageName, versionCode, files) { f ->
-                        stage(app.packageName, InstallStage.Downloading(f))
+                val downloaded =
+                    playDownloader.downloadFiles(app.packageName, versionCode, files) { fraction ->
+                        stage(app.packageName, InstallStage.Downloading(fraction))
                     }
-
-                // Delivery URLs are short-lived; one expiry is worth a second purchase call
-                // rather than making the user tap install again.
-                if (downloaded.exceptionOrNull() is PlayDownloader.ExpiredUrlException) {
-                    files = purchase(app.packageName, versionCode, offerType, certHash)
-                    downloaded =
-                        playDownloader.downloadFiles(app.packageName, versionCode, files) { f ->
-                            stage(app.packageName, InstallStage.Downloading(f))
-                        }
-                }
                 val localFiles = downloaded.getOrThrow()
+                if (localFiles.size != files.size) {
+                    throw IOException("downloaded ${localFiles.size} of ${files.size} files")
+                }
 
                 stage(app.packageName, InstallStage.Verifying)
 
-                // Everything Play can actually give us, all enforced:
-                //  - per-split SHA-256 from the delivery response (PlayFile.sha256)
-                //  - the expected signing certificate from AppDetails.certificateSet
-                //  - the source stamp, pinned TOFU (survives Play App Signing)
-                //  - continuity with the installed copy (InstallVerifier, always)
-                val expectedHashes =
-                    files
-                        .mapNotNull { f ->
-                            val name = f.name.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                            f.sha256.takeIf { it.isNotBlank() }?.let { name to it }
-                        }.toMap()
+                // Verify EVERY downloaded file's SHA-256 against the server response before
+                // handing anything to InstallVerifier / PackageInstaller.
+                val expectedHashes = LinkedHashMap<String, String>(files.size)
+                for ((index, localFile) in localFiles.withIndex()) {
+                    val expectedSha =
+                        ApkCertificates.normalizeFingerprint(files[index].sha256)
+                            ?: return@withContext SessionInstaller.Outcome(
+                                false,
+                                VerificationResult.Rejected(
+                                    "server response omitted a valid SHA-256 for ${localFile.name}",
+                                ),
+                            )
+                    val actualSha = ApkCertificates.sha256(localFile)
+                    if (!actualSha.equals(expectedSha, ignoreCase = true)) {
+                        return@withContext SessionInstaller.Outcome(
+                            false,
+                            VerificationResult.Rejected(
+                                "${localFile.name} does not match the hash the source published",
+                            ),
+                        )
+                    }
+                    expectedHashes[localFile.name] = expectedSha
+                }
 
                 val requirement =
                     InstallRequirement(
                         expectedPackage = app.packageName,
-                        requiredSigners = details.expectedSigners.toSet(),
+                        requiredSigners = app.expectedSigners.toSet(),
                         expectedSha256 = expectedHashes,
-                        signerOrigin = "Google",
+                        signerOrigin = "this store's Proprietary server",
                         pinnedStamp = db.pinnedStampDao().byPackage(app.packageName)?.stampSha256,
                         requireTvCompatible = isTv,
                     )
@@ -610,22 +591,6 @@ class InstallCoordinator internal constructor(
                 DownloadCache.deletePlayDownloads(context.cacheDir, app.packageName)
             }
         }
-
-    /** Retries once without the installed-copy certificate, which Play sometimes rejects. */
-    private suspend fun purchase(
-        packageName: String,
-        versionCode: Long,
-        offerType: Int,
-        certHash: String?,
-    ) = try {
-        play.purchase(packageName, versionCode, offerType, certHash)
-    } catch (expected: IOException) {
-        if (certHash == null) throw expected
-        play.purchase(packageName, versionCode, offerType, null)
-    } catch (expected: IllegalStateException) {
-        if (certHash == null) throw expected
-        play.purchase(packageName, versionCode, offerType, null)
-    }
 
     // --- Bookkeeping ----------------------------------------------------------------
 
@@ -733,7 +698,7 @@ internal fun urlInstallRequirement(
                 expectedPackage = app.packageName,
                 requiredSigners = app.expectedSigners.toSet(),
                 expectedSha256 = expectedSha256ByFile(app),
-                signerOrigin = "this store's Play mirror",
+                signerOrigin = "this store's Proprietary repo",
                 requireTvCompatible = requireTvCompatible,
             )
         // Faces are signed with this store's release key and the signed index
