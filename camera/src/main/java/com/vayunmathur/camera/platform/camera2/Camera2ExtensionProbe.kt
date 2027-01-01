@@ -3,7 +3,7 @@ package com.vayunmathur.camera.platform.camera2
 import android.hardware.camera2.CameraExtensionCharacteristics
 import android.util.Range
 
-/**
+/*
  * Camera2 migration Phase 6: NIGHT availability probe over the Phase-0
  * facade snapshot, mirroring the CameraX probe's contract in
  * `CameraNightMode.kt` (`isNightExtensionAvailable`):
@@ -65,12 +65,15 @@ data class ExtensionProbeResult(
 }
 
 object Camera2ExtensionProbe {
-
     /** The only extension mode Phase 6 routes. */
     const val NIGHT_MODE: Int = CameraExtensionCharacteristics.EXTENSION_NIGHT
 
     /** Probes [mode] on [snapshot]; pure and deterministic. */
-    fun probe(snapshot: LensCharacteristicsSnapshot, mode: Int): ExtensionProbeResult {
+    fun probe(
+        snapshot: LensCharacteristicsSnapshot,
+        mode: Int,
+        stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    ): ExtensionProbeResult {
         if (!snapshot.hasExtension(mode)) {
             return ExtensionProbeResult(
                 mode = mode,
@@ -83,8 +86,18 @@ object Camera2ExtensionProbe {
             )
         }
         val support = snapshot.extensionSupportFor(mode)
-        val previewSizes = support?.previewSizes.orEmpty().map { FrameSize.from(it) }.distinct()
-        val jpegSizes = support?.jpegSizes.orEmpty().map { FrameSize.from(it) }.distinct()
+        val previewSizes =
+            support
+                ?.previewSizes
+                .orEmpty()
+                .map { FrameSize.from(it) }
+                .distinct()
+        val jpegSizes =
+            support
+                ?.jpegSizes
+                .orEmpty()
+                .map { FrameSize.from(it) }
+                .distinct()
         if (previewSizes.isEmpty() || jpegSizes.isEmpty()) {
             return ExtensionProbeResult(
                 mode = mode,
@@ -93,32 +106,42 @@ object Camera2ExtensionProbe {
                 previewSize = null,
                 stillSize = null,
                 estimatedCaptureLatencyRangeMillis = null,
-                rejectionReason = "extension $mode advertises no preview+JPEG size pair " +
-                    "(preview=${previewSizes.size}, jpeg=${jpegSizes.size})",
+                rejectionReason =
+                    "extension $mode advertises no preview+JPEG size pair " +
+                        "(preview=${previewSizes.size}, jpeg=${jpegSizes.size})",
             )
         }
-        // Still: largest native-aspect advertised JPEG (avoids picking
-        // wider screen-aspect sizes on height-capped lists).
-        val still = StreamSelection.selectBestStillSize(jpegSizes, snapshot)
+        // Still: respects user's photo resolution tier & aspect ratio (or native aspect when default).
+        val still =
+            StreamSelection.selectBestStillSize(
+                jpegSizes,
+                snapshot,
+                photoResolutionTier = stillResolution.tier,
+                aspectRatio = stillResolution.aspectRatio,
+            )
         // Preview: largest advertised preview size; the session re-selects
         // against the actual surface size at open time.
-        val preview = previewSizes.maxWithOrNull(
-            compareBy({ it.area }, { it.width }, { it.height }),
-        )
+        val preview =
+            previewSizes.maxWithOrNull(
+                compareBy({ it.area }, { it.width }, { it.height }),
+            )
         return ExtensionProbeResult(
             mode = mode,
             available = true,
             sessionConfigSupported = true,
             previewSize = preview,
             stillSize = still,
-            estimatedCaptureLatencyRangeMillis = still?.let { selected ->
-                support?.estimatedLatencyFor(selected.toSize())
-            },
+            estimatedCaptureLatencyRangeMillis =
+                still?.let { selected ->
+                    support?.estimatedLatencyFor(selected.toSize())
+                },
             rejectionReason = null,
         )
     }
 
     /** Probes `EXTENSION_NIGHT` on [snapshot]. */
-    fun probeNight(snapshot: LensCharacteristicsSnapshot): ExtensionProbeResult =
-        probe(snapshot, NIGHT_MODE)
+    fun probeNight(
+        snapshot: LensCharacteristicsSnapshot,
+        stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    ): ExtensionProbeResult = probe(snapshot, NIGHT_MODE, stillResolution)
 }

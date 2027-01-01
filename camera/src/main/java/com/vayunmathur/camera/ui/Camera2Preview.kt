@@ -19,6 +19,7 @@ import com.vayunmathur.camera.domain.FlashSetting
 import com.vayunmathur.camera.domain.LensFacing
 import com.vayunmathur.camera.platform.camera2.AnalysisConsumer
 import com.vayunmathur.camera.platform.camera2.Camera2Session
+import com.vayunmathur.camera.platform.camera2.StillResolutionTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -44,12 +45,13 @@ internal fun Camera2Preview(
     onError: (String) -> Unit = {},
     onBindRequested: () -> Unit = {},
     analysisConsumer: AnalysisConsumer? = null,
+    stillResolution: StillResolutionTarget = StillResolutionTarget(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val sessionHolder =
-        remember(lensFacing) {
-            Camera2PreviewSession(context, lensFacing, onError, analysisConsumer)
+        remember(lensFacing, stillResolution) {
+            Camera2PreviewSession(context, lensFacing, onError, analysisConsumer, stillResolution)
         }
     var session by remember(sessionHolder) { mutableStateOf<Camera2Session?>(null) }
     val rebuildScope = rememberCoroutineScope()

@@ -37,6 +37,8 @@ class Camera2Session(
     internal val ultraHdrEnabled: Boolean = true,
     /** Whether `getHighResolutionOutputSizes` still sizes may be configured. */
     internal val highResolutionStillEnabled: Boolean = true,
+    /** User-selected still photo resolution tier and aspect ratio for JPEG/JPEG_R sizing. */
+    internal val stillResolution: StillResolutionTarget = StillResolutionTarget(),
 ) {
     /** Session lifecycle notifications; all fire on the executor thread. */
     interface Listener {

@@ -31,6 +31,7 @@ import com.vayunmathur.camera.platform.camera2.LensCharacteristicsSnapshot
 import com.vayunmathur.camera.platform.camera2.OnceErrorReporter
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceBridge
 import com.vayunmathur.camera.platform.camera2.PreviewSurfaceEvent
+import com.vayunmathur.camera.platform.camera2.StillResolutionTarget
 import com.vayunmathur.camera.platform.camera2.StreamSelection
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
@@ -53,12 +54,13 @@ internal fun Camera2NightPreview(
     onError: (String) -> Unit = {},
     wearPreviewActive: Boolean = false,
     onWearPreviewBitmap: ((Bitmap, Int) -> Unit)? = null,
+    stillResolution: StillResolutionTarget = StillResolutionTarget(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val sessionHolder =
-        remember(cameraId, lensFacing) {
-            Camera2NightPreviewSession(context, lensFacing, onError)
+        remember(cameraId, lensFacing, stillResolution) {
+            Camera2NightPreviewSession(context, lensFacing, onError, stillResolution)
         }
     var session by remember(sessionHolder) { mutableStateOf<Camera2ExtensionSession?>(null) }
     var textureView by remember { mutableStateOf<TextureView?>(null) }
@@ -119,6 +121,7 @@ private class Camera2NightPreviewSession(
     private val context: Context,
     private val lensFacing: LensFacing?,
     onError: (String) -> Unit = {},
+    private val stillResolution: StillResolutionTarget = StillResolutionTarget(),
 ) {
     val executor = Camera2Executor("Camera2NightPreview-${lensFacing?.name ?: "unknown"}")
 
@@ -223,6 +226,7 @@ private class Camera2NightPreviewSession(
                                 driver = driver,
                                 executor = executor,
                                 snapshot = facade.snapshot,
+                                stillResolution = stillResolution,
                                 listener =
                                     object : Camera2ExtensionSession.Listener {
                                         override fun onStreaming(

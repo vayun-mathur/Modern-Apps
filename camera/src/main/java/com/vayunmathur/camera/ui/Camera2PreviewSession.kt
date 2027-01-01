@@ -18,6 +18,7 @@ import com.vayunmathur.camera.platform.camera2.RawRingConfig
 import com.vayunmathur.camera.platform.camera2.RawRingGate
 import com.vayunmathur.camera.platform.camera2.ReprocessRingConfig
 import com.vayunmathur.camera.platform.camera2.ReprocessRingGate
+import com.vayunmathur.camera.platform.camera2.StillResolutionTarget
 import com.vayunmathur.camera.platform.camera2.StreamSelection
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,7 @@ internal class Camera2PreviewSession(
     private val lensFacing: LensFacing?,
     onError: (String) -> Unit = {},
     private val analysisConsumer: com.vayunmathur.camera.platform.camera2.AnalysisConsumer? = null,
+    private val stillResolution: StillResolutionTarget = StillResolutionTarget(),
 ) {
     val executor = Camera2Executor("Camera2Preview-${lensFacing?.name ?: "unknown"}")
 
@@ -203,6 +205,7 @@ internal class Camera2PreviewSession(
             analysisConsumer = if (profileIndex < 3) analysisConsumer else null,
             ultraHdrEnabled = profileIndex < 1,
             highResolutionStillEnabled = profileIndex < 4,
+            stillResolution = stillResolution,
             listener =
                 object : Camera2Session.Listener {
                     override fun onStreaming(previewSize: FrameSize) {

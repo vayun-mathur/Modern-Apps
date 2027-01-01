@@ -1,18 +1,18 @@
 package com.vayunmathur.camera.ui
 
 import android.graphics.Bitmap
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.vayunmathur.camera.platform.AspectRatioOption
-import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
-import com.vayunmathur.camera.platform.isBackCameraOnly
 import com.vayunmathur.camera.platform.FlashMode
 import com.vayunmathur.camera.platform.TimerDuration
 import com.vayunmathur.camera.platform.VideoCodec
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
+import com.vayunmathur.camera.platform.isBackCameraOnly
 
 /**
  * All UI state read by [CameraScreen], collected from [CameraViewModel] flows in one
@@ -22,7 +22,7 @@ import com.vayunmathur.camera.platform.VideoCodec
  * Collection happens in [rememberCameraScreenState] (a @Composable context); this class is a
  * plain snapshot holder so the screen stays a thin layout.
  */
-    internal class CameraScreenState(
+internal class CameraScreenState(
     val cameraMode: CameraMode,
     val lensFacing: Int,
     val selectedLens: com.vayunmathur.camera.domain.PhysicalLens?,
@@ -103,29 +103,41 @@ import com.vayunmathur.camera.platform.VideoCodec
     val bindNightModeActive: Boolean = nightModeActive,
     /** Night-extension usability held across an in-flight capture/burst for preview session binding. */
     val bindNightExtAvailable: Boolean = nightExtAvailable,
+    /** Photo-resolution tier held across an in-flight capture/recording for session binding. */
+    val bindPhotoResolution: com.vayunmathur.camera.domain.PhotoResolutionTier =
+        com.vayunmathur.camera.domain.PhotoResolutionTier.FULL,
 ) {
     var activeSetting by activeSettingState
     var maskBitmap by maskBitmapState
     var deviceRotation by deviceRotationState
 
-    val isPhotoType get() = cameraMode in listOf(CameraMode.PHOTO, CameraMode.PORTRAIT, CameraMode.PANORAMA, CameraMode.PHOTOSPHERE)
+    val isPhotoType get() =
+        cameraMode in
+            listOf(CameraMode.PHOTO, CameraMode.PORTRAIT, CameraMode.PANORAMA, CameraMode.PHOTOSPHERE)
     val isSloMo get() = cameraMode == CameraMode.SLOW_MO
     val isBackCameraOnly get() = cameraMode.isBackCameraOnly()
-    val isVideoType get() = cameraMode == CameraMode.VIDEO || cameraMode == CameraMode.TIMELAPSE || cameraMode == CameraMode.CINEMATIC
+    val isVideoType get() =
+        cameraMode == CameraMode.VIDEO ||
+            cameraMode == CameraMode.TIMELAPSE ||
+            cameraMode == CameraMode.CINEMATIC
     val isPanoType get() = cameraMode == CameraMode.PANORAMA || cameraMode == CameraMode.PHOTOSPHERE
     val isPortrait get() = cameraMode == CameraMode.PORTRAIT
-    val sessionKind get() = when {
-        isSloMo -> SessionKind.HIGH_SPEED
-        isVideoType -> SessionKind.VIDEO
-        isPanoType -> SessionKind.PANORAMA
-        isPortrait -> SessionKind.PORTRAIT
-        else -> SessionKind.PHOTO
-    }
+    val sessionKind get() =
+        when {
+            isSloMo -> SessionKind.HIGH_SPEED
+            isVideoType -> SessionKind.VIDEO
+            isPanoType -> SessionKind.PANORAMA
+            isPortrait -> SessionKind.PORTRAIT
+            else -> SessionKind.PHOTO
+        }
 
     // Auto night: when luminance reports a dark scene in PHOTO mode and the extension is usable,
     // bind the vendor NIGHT extension preview — held across any in-flight still/burst capture.
-    val useNightPreview get() = sessionKind == SessionKind.PHOTO && cameraMode == CameraMode.PHOTO &&
-        bindNightModeActive && bindNightExtAvailable
+    val useNightPreview get() =
+        sessionKind == SessionKind.PHOTO &&
+            cameraMode == CameraMode.PHOTO &&
+            bindNightModeActive &&
+            bindNightExtAvailable
 
     /**
      * True when the Camera2 preview engine owns the viewfinder (gate on +
@@ -137,8 +149,9 @@ import com.vayunmathur.camera.platform.VideoCodec
         get() {
             val cameraId = selectedLens?.logicalCameraId
             if (cameraId.isNullOrEmpty()) return false
-            val bindKey = com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
-                .bindKey(cameraId, cameraMode)
+            val bindKey =
+                com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
+                    .bindKey(cameraId, cameraMode)
             return com.vayunmathur.camera.platform.camera2.PreviewEnginePolicy.usesCamera2(
                 cameraMode,
                 fallbackLatched = camera2FallbackBindKey == bindKey,
@@ -161,8 +174,9 @@ import com.vayunmathur.camera.platform.VideoCodec
             if (cameraMode != CameraMode.PHOTO || !bindNightModeActive) return false
             val cameraId = selectedLens?.logicalCameraId
             if (cameraId.isNullOrEmpty()) return false
-            val bindKey = com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
-                .bindKey(cameraId, cameraMode)
+            val bindKey =
+                com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
+                    .bindKey(cameraId, cameraMode)
             return camera2NightFallbackBindKey != bindKey
         }
 
@@ -179,8 +193,9 @@ import com.vayunmathur.camera.platform.VideoCodec
             if (cameraMode != CameraMode.SLOW_MO) return false
             val cameraId = selectedLens?.logicalCameraId
             if (cameraId.isNullOrEmpty()) return false
-            val bindKey = com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
-                .bindKey(cameraId, cameraMode)
+            val bindKey =
+                com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
+                    .bindKey(cameraId, cameraMode)
             return com.vayunmathur.camera.platform.camera2.SloMoPreviewPolicy.livePreviewSelected(
                 isSlowMoMode = true,
                 fallbackLatched = camera2SloMoFallbackBindKey == bindKey,
@@ -210,30 +225,33 @@ import com.vayunmathur.camera.platform.VideoCodec
             }
         }
 
-    val previewAspectRatio get() = when {
-        // The still crop only exists on the photo sessions (PHOTO/PORTRAIT ImageCapture).
-        // Video/HFR/pano never crop to it, so letterboxing their preview to it lies about
-        // the framing — they show their native 4:3 frame instead.
-        cameraMode == CameraMode.PHOTO || cameraMode == CameraMode.PORTRAIT -> when (aspectRatio) {
-            AspectRatioOption.RATIO_16_9 -> 9f / 16f
-            AspectRatioOption.RATIO_4_3 -> 3f / 4f
-            AspectRatioOption.RATIO_3_2 -> 2f / 3f
-            AspectRatioOption.RATIO_1_1 -> 1f
+    val previewAspectRatio get() =
+        when {
+            // The still crop only exists on the photo sessions (PHOTO/PORTRAIT ImageCapture).
+            // Video/HFR/pano never crop to it, so letterboxing their preview to it lies about
+            // the framing — they show their native 4:3 frame instead.
+            cameraMode == CameraMode.PHOTO || cameraMode == CameraMode.PORTRAIT ->
+                when (aspectRatio) {
+                    AspectRatioOption.RATIO_16_9 -> 9f / 16f
+                    AspectRatioOption.RATIO_4_3 -> 3f / 4f
+                    AspectRatioOption.RATIO_3_2 -> 2f / 3f
+                    AspectRatioOption.RATIO_1_1 -> 1f
+                }
+            else -> 3f / 4f
         }
-        else -> 3f / 4f
-    }
 
     val mirrorPreview get() = lensFacing == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT && !mirrorFront
 
     /** Front lens with no LED unit: stills flash via the screen instead. */
-    val screenFlashAvailable get() = com.vayunmathur.camera.domain.FlashModePolicy.usesScreenFlash(
-        if (lensFacing == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT) {
-            com.vayunmathur.camera.domain.LensFacing.FRONT
-        } else {
-            com.vayunmathur.camera.domain.LensFacing.BACK
-        },
-        hasFlashUnit,
-    )
+    val screenFlashAvailable get() =
+        com.vayunmathur.camera.domain.FlashModePolicy.usesScreenFlash(
+            if (lensFacing == android.hardware.camera2.CameraMetadata.LENS_FACING_FRONT) {
+                com.vayunmathur.camera.domain.LensFacing.FRONT
+            } else {
+                com.vayunmathur.camera.domain.LensFacing.BACK
+            },
+            hasFlashUnit,
+        )
 }
 
 /**

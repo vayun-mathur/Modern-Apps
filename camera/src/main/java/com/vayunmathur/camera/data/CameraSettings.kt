@@ -5,6 +5,8 @@ import android.location.LocationManager
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.camera.domain.PhotoResolutionTier
+import com.vayunmathur.camera.domain.VideoResolutionTier
 import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.CodecSupport
@@ -50,6 +52,8 @@ private fun CameraViewModel.loadCaptureSettings() {
     ds.getString("camera_photo_format")?.let {
         runCatching { photoFormatMutable.value = PhotoFormat.valueOf(it) }
     }
+    photoResolutionMutable.value = parsePhotoResolutionSetting(ds.getString(KEY_PHOTO_RESOLUTION))
+    videoResolutionMutable.value = parseVideoResolutionSetting(ds.getString(KEY_VIDEO_RESOLUTION))
     loadMotionPhotoSetting()
     // Physical input device (id+type), not an AudioSource type. A stale
     // or malformed stored value parses to no explicit choice, never crashes.
@@ -81,9 +85,21 @@ private fun CameraViewModel.loadPreferenceToggles() {
 }
 
 internal const val KEY_PALM_GESTURE = "camera_palm_gesture"
+internal const val KEY_PHOTO_RESOLUTION = "camera_photo_resolution"
+internal const val KEY_VIDEO_RESOLUTION = "camera_video_resolution"
 
 /** Parses the persisted palm-gesture shutter toggle (defaults to off when absent or malformed). */
 internal fun parsePalmGestureSetting(stored: String?): Boolean = stored?.toBoolean() ?: false
+
+/** Parses the persisted photo-resolution tier (defaults to [PhotoResolutionTier.FULL]). */
+internal fun parsePhotoResolutionSetting(stored: String?): PhotoResolutionTier =
+    stored?.let { runCatching { PhotoResolutionTier.valueOf(it) }.getOrNull() }
+        ?: PhotoResolutionTier.FULL
+
+/** Parses the persisted video-resolution tier (defaults to [VideoResolutionTier.FHD_1080P]). */
+internal fun parseVideoResolutionSetting(stored: String?): VideoResolutionTier =
+    stored?.let { runCatching { VideoResolutionTier.valueOf(it) }.getOrNull() }
+        ?: VideoResolutionTier.FHD_1080P
 
 /**
  * Resolves the single Motion Photo setting from stored values. The current
@@ -203,6 +219,18 @@ fun CameraViewModel.setPhotoFormat(format: PhotoFormat) {
 fun CameraViewModel.setVideoCodec(codec: VideoCodec) {
     videoCodecMutable.value = codec
     viewModelScope.launch { ds.setString("camera_video_codec", codec.name) }
+}
+
+/** Persists the user's selected still-photo resolution tier (applied on next bind/when idle). */
+fun CameraViewModel.setPhotoResolution(tier: PhotoResolutionTier) {
+    photoResolutionMutable.value = tier
+    viewModelScope.launch { ds.setString(KEY_PHOTO_RESOLUTION, tier.name) }
+}
+
+/** Persists the user's selected video recording resolution tier (applied on next recording). */
+fun CameraViewModel.setVideoResolution(tier: VideoResolutionTier) {
+    videoResolutionMutable.value = tier
+    viewModelScope.launch { ds.setString(KEY_VIDEO_RESOLUTION, tier.name) }
 }
 
 /**

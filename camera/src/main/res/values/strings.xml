@@ -93,6 +93,32 @@
     <!-- SettingsPage: AVIF photo format description: smaller files but slower to save -->
     <string name="photo_format_avif_description">Smaller files, slower to save</string>
 
+    <!-- SettingsPage: section header for still-photo capture resolution -->
+    <string name="settings_photo_resolution">Photo resolution</string>
+    <!-- SettingsPage: full photo resolution option label (100% sensor resolution) -->
+    <string name="photo_resolution_full">Full</string>
+    <!-- SettingsPage: medium photo resolution option label (~8 MP cap) -->
+    <string name="photo_resolution_medium">Medium</string>
+    <!-- SettingsPage: small photo resolution option label (~3 MP cap) -->
+    <string name="photo_resolution_small">Small</string>
+    <!-- SettingsPage: photo resolution option paired with resolved megapixels. {tier} = Full/Medium/Small, {megapixels} = resolved MP e.g. 12 MP -->
+    <string name="photo_resolution_option_with_mp"><xliff:g id="tier" example="Full">%1$s</xliff:g> (<xliff:g id="megapixels" example="12 MP">%2$s</xliff:g>)</string>
+
+    <!-- SettingsPage: section header for video recording resolution -->
+    <string name="settings_video_resolution">Video resolution</string>
+    <!-- SettingsPage: 4K video resolution option label -->
+    <string name="video_resolution_uhd_label">4K</string>
+    <!-- SettingsPage: 4K video resolution option description (2160p Ultra HD) -->
+    <string name="video_resolution_uhd_description">2160p</string>
+    <!-- SettingsPage: 1080p video resolution option label -->
+    <string name="video_resolution_fhd_label">1080p</string>
+    <!-- SettingsPage: 1080p video resolution option description (Full HD) -->
+    <string name="video_resolution_fhd_description">Full HD</string>
+    <!-- SettingsPage: 720p video resolution option label -->
+    <string name="video_resolution_hd_label">720p</string>
+    <!-- SettingsPage: 720p video resolution option description (HD) -->
+    <string name="video_resolution_hd_description">HD</string>
+
     <!-- SettingsPage: section header for the motion-photo picker -->
     <string name="settings_motion_photo">Motion photo</string>
     <!-- SettingsPage: Off entry of the single motion-photo dropdown -->

@@ -13,6 +13,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.camera.data.SaveTarget
 import com.vayunmathur.camera.domain.MotionSaveQueue
+import com.vayunmathur.camera.domain.PhotoResolutionTier
+import com.vayunmathur.camera.domain.VideoResolutionTier
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CoroutineDispatcher
@@ -225,6 +228,12 @@ class CameraViewModel(
 
     internal val photoFormatMutable = MutableStateFlow(PhotoFormat.JPEG)
     val photoFormat = photoFormatMutable.asStateFlow()
+
+    internal val photoResolutionMutable = MutableStateFlow(PhotoResolutionTier.FULL)
+    val photoResolution = photoResolutionMutable.asStateFlow()
+
+    internal val videoResolutionMutable = MutableStateFlow(VideoResolutionTier.FHD_1080P)
+    val videoResolution = videoResolutionMutable.asStateFlow()
 
     // The single Motion Photo setting: OFF or a clip length (issue #712).
     // Default THREE (on, 3s ≈ the old ~1.5s-12-frame buffer) preserves the
@@ -475,12 +484,22 @@ class CameraViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     /** The user's chosen bind-time settings, before any recording/capture deferral. */
+    private val defaultBindSettings =
+        BindTimeSettings(
+            CodecSupport.defaultVideoCodec,
+            AudioInputDeviceSelection.AUTO,
+            true,
+        )
     private val desiredBindSettings =
         combine(
             videoCodecMutable,
             audioInputDeviceMutable,
             mirrorFrontMutable,
-        ) { video, device, mirror -> BindTimeSettings(video, device, mirror) }
+            photoResolutionMutable,
+            videoResolutionMutable,
+        ) { video, device, mirror, photoRes, videoRes ->
+            BindTimeSettings(video, device, mirror, photoRes, videoRes)
+        }
 
     /**
      * Bind-time settings snapshot held unchanged while a recording or still/burst capture is in
@@ -489,22 +508,8 @@ class CameraViewModel(
     val bindTimeSettings =
         combine(desiredBindSettings, isRecordingMutable, captureInFlight) { desired, recording, capturing ->
             BindSettingsGate(desired, recording || capturing)
-        }.runningFold(
-            BindTimeSettings(
-                CodecSupport.defaultVideoCodec,
-                com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
-                true,
-            ),
-        ) { held, gate -> if (gate.deferRebind) held else gate.settings }
-            .stateIn(
-                viewModelScope,
-                SharingStarted.Eagerly,
-                BindTimeSettings(
-                    CodecSupport.defaultVideoCodec,
-                    com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection.AUTO,
-                    true,
-                ),
-            )
+        }.runningFold(defaultBindSettings) { held, gate -> if (gate.deferRebind) held else gate.settings }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, defaultBindSettings)
 
     /** True while a bind-time setting changed mid-recording or mid-capture and awaits completion. */
     val deferredBindSettingsPending =

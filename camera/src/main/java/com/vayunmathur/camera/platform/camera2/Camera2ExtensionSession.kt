@@ -20,6 +20,7 @@ class Camera2ExtensionSession(
     private val snapshot: LensCharacteristicsSnapshot,
     stateMachine: SessionStateMachine = SessionStateMachine(),
     private val listener: Listener? = null,
+    private val stillResolution: StillResolutionTarget = StillResolutionTarget(),
 ) {
     /** Session lifecycle notifications; all fire on the executor thread. */
     interface Listener {
@@ -109,7 +110,7 @@ class Camera2ExtensionSession(
         requestedSize: FrameSize,
     ) {
         coordinator.open(OpenParams(cameraId, surface, requestedSize)) { params ->
-            val probe = Camera2ExtensionProbe.probeNight(snapshot)
+            val probe = Camera2ExtensionProbe.probeNight(snapshot, stillResolution)
             probeResult = probe
             if (!probe.usable) {
                 coordinator.reportError(

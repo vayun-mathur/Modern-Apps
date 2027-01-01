@@ -19,6 +19,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.camera.R
+import com.vayunmathur.camera.domain.PhotoResolutionOption
+import com.vayunmathur.camera.domain.PhotoResolutionTier
+import com.vayunmathur.camera.domain.ResolutionSize
+import com.vayunmathur.camera.domain.VideoResolutionTier
 import com.vayunmathur.camera.domain.WifiQrConfig
 import com.vayunmathur.camera.domain.WifiSecurity
 import com.vayunmathur.camera.platform.AspectRatioOption
@@ -50,11 +54,12 @@ private const val FIDO_UNKNOWN_URI = "FIDO:/000"
 private const val ESIM_QR_URI = "LPA:1\$smdp.example.org\$MATCHING-ID"
 private const val SAMPLE_WIFI_SSID = "HomeNet"
 private val FIXTURE_ZOOM_LEVELS = listOf("0.5x" to 0.5f, "1x" to 1f, "2x" to 2f)
-private val FIXTURE_UNSELECTED_AUDIO = AudioInputDeviceSelection(
-    deviceId = -1,
-    deviceType = 0,
-    productName = "",
-)
+private val FIXTURE_UNSELECTED_AUDIO =
+    AudioInputDeviceSelection(
+        deviceId = -1,
+        deviceType = 0,
+        productName = "",
+    )
 
 /**
  * Translator-only screenshot previews (`group = "translate"`) for `:camera`.
@@ -65,7 +70,6 @@ private val FIXTURE_UNSELECTED_AUDIO = AudioInputDeviceSelection(
  * red-box coordinates for `git.maproj.org/translate`.
  */
 class TranslatePreviews {
-
     @PreviewTest
     @Preview(name = "90-video-recording", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
@@ -316,11 +320,12 @@ class TranslatePreviews {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 FakeCameraPreview(Modifier.fillMaxSize())
                 Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(Color(0x99000000))
-                        .padding(vertical = 16.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .background(Color(0x99000000))
+                            .padding(vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -357,10 +362,11 @@ class TranslatePreviews {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 FakeCameraPreview(Modifier.fillMaxSize())
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.Center)
-                        .padding(horizontal = 8.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.Center)
+                            .padding(horizontal = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -390,12 +396,13 @@ class TranslatePreviews {
                         context = context,
                     )
                     WifiQrCard(
-                        config = WifiQrConfig(
-                            ssid = SAMPLE_WIFI_SSID,
-                            password = null,
-                            security = WifiSecurity.OPEN,
-                            hidden = false,
-                        ),
+                        config =
+                            WifiQrConfig(
+                                ssid = SAMPLE_WIFI_SSID,
+                                password = null,
+                                security = WifiSecurity.OPEN,
+                                hidden = false,
+                            ),
                         onDismiss = {},
                         context = context,
                     )
@@ -438,9 +445,10 @@ class TranslatePreviews {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 tonalElevation = 3.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
                             ) {
                                 Column {
                                     VideoCodec.entries.forEach { codec ->
@@ -490,9 +498,10 @@ class TranslatePreviews {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 tonalElevation = 3.dp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
                             ) {
                                 Column {
                                     PhotoFormat.entries.forEach { format ->
@@ -555,16 +564,17 @@ class TranslatePreviews {
     fun Preview98CaptureSnackbars() {
         DynamicTheme(darkTheme = true) {
             SnackbarPreviewDeck(
-                messages = listOf(
-                    stringResource(R.string.setting_applies_after_recording),
-                    stringResource(R.string.switch_blocked_while_recording),
-                    stringResource(R.string.lower_bitrate_low_storage),
-                    stringResource(R.string.lower_bitrate_thermal),
-                    stringResource(R.string.camera_recording_failed),
-                    stringResource(R.string.camera_capture_failed),
-                    stringResource(R.string.camera_save_failed),
-                    stringResource(R.string.panorama_stitch_failed),
-                ),
+                messages =
+                    listOf(
+                        stringResource(R.string.setting_applies_after_recording),
+                        stringResource(R.string.switch_blocked_while_recording),
+                        stringResource(R.string.lower_bitrate_low_storage),
+                        stringResource(R.string.lower_bitrate_thermal),
+                        stringResource(R.string.camera_recording_failed),
+                        stringResource(R.string.camera_capture_failed),
+                        stringResource(R.string.camera_save_failed),
+                        stringResource(R.string.panorama_stitch_failed),
+                    ),
             )
         }
     }
@@ -575,17 +585,121 @@ class TranslatePreviews {
     fun Preview99QrAndSettingsSnackbars() {
         DynamicTheme(darkTheme = true) {
             SnackbarPreviewDeck(
-                messages = listOf(
-                    stringResource(R.string.no_app_to_add_esim),
-                    stringResource(R.string.no_app_to_open_url),
-                    stringResource(R.string.wifi_connect_suggested, SAMPLE_WIFI_SSID),
-                    stringResource(R.string.wifi_already_suggested, SAMPLE_WIFI_SSID),
-                    stringResource(R.string.wifi_connect_use_settings, SAMPLE_WIFI_SSID),
-                    stringResource(R.string.wifi_connect_failed, SAMPLE_WIFI_SSID),
-                    stringResource(R.string.a11y_invalid_capture_output),
-                    stringResource(R.string.settings_save_location_error),
-                ),
+                messages =
+                    listOf(
+                        stringResource(R.string.no_app_to_add_esim),
+                        stringResource(R.string.no_app_to_open_url),
+                        stringResource(R.string.wifi_connect_suggested, SAMPLE_WIFI_SSID),
+                        stringResource(R.string.wifi_already_suggested, SAMPLE_WIFI_SSID),
+                        stringResource(R.string.wifi_connect_use_settings, SAMPLE_WIFI_SSID),
+                        stringResource(R.string.wifi_connect_failed, SAMPLE_WIFI_SSID),
+                        stringResource(R.string.a11y_invalid_capture_output),
+                        stringResource(R.string.settings_save_location_error),
+                    ),
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99b-settings-resolution-menus", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99bSettingsResolutionMenus() {
+        val options =
+            listOf(
+                PhotoResolutionOption(PhotoResolutionTier.FULL, ResolutionSize(4032, 3024), "12 MP"),
+                PhotoResolutionOption(PhotoResolutionTier.MEDIUM, ResolutionSize(3264, 2448), "8 MP"),
+                PhotoResolutionOption(PhotoResolutionTier.SMALL, ResolutionSize(2048, 1536), "3.1 MP"),
+            )
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(
+                title = stringResource(R.string.settings),
+                onNavigateBack = {},
+            ) { padding ->
+                DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
+                    Column(Modifier.fillMaxSize()) {
+                        SettingsSection(title = stringResource(R.string.settings_photo_resolution)) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                tonalElevation = 3.dp,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                            ) {
+                                Column {
+                                    options.forEach { option ->
+                                        SelectableDropdownMenuItem(
+                                            selected = option.tier == PhotoResolutionTier.FULL,
+                                            onClick = {},
+                                            text = {
+                                                Column {
+                                                    Text(
+                                                        photoResolutionOptionLabel(option),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Text(
+                                                        stringResource(photoResolutionTierLabelRes(option.tier)),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            },
+                                            selectedLeadingIcon = { IconCheck() },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        SettingsSection(title = stringResource(R.string.settings_video_resolution)) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                tonalElevation = 3.dp,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                            ) {
+                                Column {
+                                    VideoResolutionTier.entries.forEach { tier ->
+                                        SelectableDropdownMenuItem(
+                                            selected = tier == VideoResolutionTier.FHD_1080P,
+                                            onClick = {},
+                                            text = {
+                                                Column {
+                                                    Text(
+                                                        stringResource(videoResolutionLabelRes(tier)),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Text(
+                                                        stringResource(videoResolutionDescriptionRes(tier)),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            },
+                                            selectedLeadingIcon = { IconCheck() },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        CameraPostProcessingSettings(
+                            noiseReductionEnabled = true,
+                            edgeSharpeningEnabled = true,
+                            motionPhotoDuration = MotionPhotoDuration.THREE,
+                            onNoiseReductionChange = {},
+                            onEdgeSharpeningChange = {},
+                            onMotionDurationChange = {},
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -595,10 +709,11 @@ private fun SnackbarPreviewDeck(messages: List<String>) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         FakeCameraPreview(Modifier.fillMaxSize())
         Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 24.dp),
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             messages.forEach { message ->

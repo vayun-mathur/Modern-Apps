@@ -92,6 +92,7 @@ rustNativeTests {
     isolatedClasses.addAll(
         listOf(
             "com.vayunmathur.camera.MainActivityExtraTest",
+            "com.vayunmathur.camera.data.CameraResolutionSettingsTest",
             "com.vayunmathur.camera.data.SafPrepareExtraTest",
             "com.vayunmathur.camera.platform.AeConvergenceGateTest",
             "com.vayunmathur.camera.platform.CameraCovC2CapabilitiesTest",

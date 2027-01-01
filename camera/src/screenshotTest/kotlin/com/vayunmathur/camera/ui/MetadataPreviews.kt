@@ -15,6 +15,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.data.SaveTarget
+import com.vayunmathur.camera.domain.PhotoResolutionOption
+import com.vayunmathur.camera.domain.PhotoResolutionTier
+import com.vayunmathur.camera.domain.ResolutionSize
+import com.vayunmathur.camera.domain.VideoResolutionTier
 import com.vayunmathur.camera.platform.AspectRatioOption
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.FlashMode
@@ -64,7 +68,6 @@ private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
  * are class members.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-wide-controls-expanded", device = EXPANDED, group = "large-tablet", showSystemUi = true)
     @Composable
@@ -153,6 +156,10 @@ class MetadataPreviews {
                         mirrorFront = true,
                         palmGestureEnabled = true,
                         photoFormat = PhotoFormat.JPEG,
+                        photoResolution = PhotoResolutionTier.FULL,
+                        photoResolutionOptions = FIXTURE_PHOTO_RESOLUTION_OPTIONS,
+                        videoResolution = VideoResolutionTier.FHD_1080P,
+                        supportsUhd4k = true,
                         noiseReductionEnabled = true,
                         edgeSharpeningEnabled = true,
                         motionPhotoDuration = MotionPhotoDuration.THREE,
@@ -176,17 +183,26 @@ class MetadataPreviews {
 }
 
 /** The one fixture microphone: a literal built-in mic, selected in the picker. */
-private val FIXTURE_AUDIO_DEVICE = AudioInputDeviceSelection(
-    deviceId = 3,
-    deviceType = AudioDeviceInfo.TYPE_BUILTIN_MIC,
-    productName = "Built-in microphone",
-)
+private val FIXTURE_AUDIO_DEVICE =
+    AudioInputDeviceSelection(
+        deviceId = 3,
+        deviceType = AudioDeviceInfo.TYPE_BUILTIN_MIC,
+        productName = "Built-in microphone",
+    )
 
-private val FIXTURE_AUDIO_DEVICE_OPTION = AudioInputDeviceOption(
-    selection = FIXTURE_AUDIO_DEVICE,
-    label = "Built-in microphone",
-    description = "This device",
-)
+private val FIXTURE_AUDIO_DEVICE_OPTION =
+    AudioInputDeviceOption(
+        selection = FIXTURE_AUDIO_DEVICE,
+        label = "Built-in microphone",
+        description = "This device",
+    )
+
+private val FIXTURE_PHOTO_RESOLUTION_OPTIONS =
+    listOf(
+        PhotoResolutionOption(PhotoResolutionTier.FULL, ResolutionSize(4032, 3024), "12 MP"),
+        PhotoResolutionOption(PhotoResolutionTier.MEDIUM, ResolutionSize(3264, 2448), "8 MP"),
+        PhotoResolutionOption(PhotoResolutionTier.SMALL, ResolutionSize(2048, 1536), "3.1 MP"),
+    )
 
 @Composable
 private fun FixtureShutterPane() {

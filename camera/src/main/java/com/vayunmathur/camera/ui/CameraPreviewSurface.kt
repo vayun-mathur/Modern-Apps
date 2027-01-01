@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.camera2.StillResolutionTarget
 import com.vayunmathur.camera.platform.camera2AnalysisConsumer
 import com.vayunmathur.camera.platform.dispatchWearPreviewBitmap
 import com.vayunmathur.camera.platform.noteCamera2BindRequested
@@ -22,6 +23,7 @@ import com.vayunmathur.camera.platform.registerCamera2HighSpeedSession
 import com.vayunmathur.camera.platform.registerCamera2Session
 import com.vayunmathur.camera.platform.registerCamera2SloMoControl
 import com.vayunmathur.camera.platform.retrySessionBind
+import com.vayunmathur.camera.platform.still.toCameraAspectRatio
 import com.vayunmathur.library.ui.ErrorState
 
 /**
@@ -59,6 +61,11 @@ internal fun CameraPreviewSurface(
     val useCamera2NightPreview = state.useCamera2NightPreview
     val useCamera2SloMoPreview = state.useCamera2SloMoPreview
     val wearPreviewActive by viewModel.wearPreviewActive.collectAsState()
+    val stillResolution =
+        StillResolutionTarget(
+            tier = state.bindPhotoResolution,
+            aspectRatio = state.aspectRatio.toCameraAspectRatio(),
+        )
 
     if (
         com.vayunmathur.camera.platform.camera2.RecordingPreviewPolicy
@@ -118,6 +125,7 @@ internal fun CameraPreviewSurface(
                 onError = { viewModel.onCamera2NightPreviewFailed(nightCamera2Id) },
                 wearPreviewActive = wearPreviewActive,
                 onWearPreviewBitmap = { bmp, rot -> viewModel.dispatchWearPreviewBitmap(bmp, rot) },
+                stillResolution = stillResolution,
                 modifier = previewModifier,
             )
         } else {
@@ -143,14 +151,15 @@ internal fun CameraPreviewSurface(
                 zoomRatio = state.zoomRatio,
                 torchOn = state.torchEnabled,
                 exposureCompEv = state.exposureComp,
-                flashSetting = when (state.flashMode) {
-                    com.vayunmathur.camera.platform.FlashMode.ON ->
-                        com.vayunmathur.camera.domain.FlashSetting.ON
-                    com.vayunmathur.camera.platform.FlashMode.AUTO ->
-                        com.vayunmathur.camera.domain.FlashSetting.AUTO
-                    com.vayunmathur.camera.platform.FlashMode.OFF ->
-                        com.vayunmathur.camera.domain.FlashSetting.OFF
-                },
+                flashSetting =
+                    when (state.flashMode) {
+                        com.vayunmathur.camera.platform.FlashMode.ON ->
+                            com.vayunmathur.camera.domain.FlashSetting.ON
+                        com.vayunmathur.camera.platform.FlashMode.AUTO ->
+                            com.vayunmathur.camera.domain.FlashSetting.AUTO
+                        com.vayunmathur.camera.platform.FlashMode.OFF ->
+                            com.vayunmathur.camera.domain.FlashSetting.OFF
+                    },
                 onSessionChanged = { session ->
                     viewModel.registerCamera2Session(session)
                 },
@@ -159,6 +168,7 @@ internal fun CameraPreviewSurface(
                 // panorama, video motion) is installed by the screen
                 // effects — see Camera2AnalysisGlue.
                 analysisConsumer = viewModel.camera2AnalysisConsumer(),
+                stillResolution = stillResolution,
                 onError = { viewModel.onCamera2PreviewFailed(camera2Id) },
                 onBindRequested = { viewModel.noteCamera2BindRequested() },
                 modifier = previewModifier,

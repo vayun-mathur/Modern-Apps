@@ -2,9 +2,13 @@ package com.vayunmathur.camera.platform.camera2
 
 import android.graphics.ImageFormat
 import android.util.Size
+import com.vayunmathur.camera.domain.PhotoResolutionTier
+import com.vayunmathur.camera.domain.ResolutionPolicy
+import com.vayunmathur.camera.domain.ResolutionSize
+import com.vayunmathur.camera.domain.still.CameraAspectRatio
 import kotlin.math.abs
 
-/**
+/*
  * Camera2 migration Phase 2: deterministic preview stream selection from the
  * [CharacteristicsFacade] snapshot. The requested preview size is validated
  * against the `StreamConfigurationMap` summary *before* any device is opened —
@@ -17,8 +21,12 @@ import kotlin.math.abs
  */
 
 /** Plain width/height pair so selection math needs no Android types. */
-data class FrameSize(val width: Int, val height: Int) {
+data class FrameSize(
+    val width: Int,
+    val height: Int,
+) {
     val area: Int get() = width * height
+
     /** width / height as a float; 0 for a degenerate height. */
     val aspect: Float get() = if (height == 0) 0f else width.toFloat() / height
 
@@ -29,17 +37,24 @@ data class FrameSize(val width: Int, val height: Int) {
     }
 }
 
+/** Desired still-image resolution tier and optional aspect ratio for stream planning. */
+data class StillResolutionTarget(
+    val tier: PhotoResolutionTier = PhotoResolutionTier.FULL,
+    val aspectRatio: CameraAspectRatio? = null,
+)
+
 /** Why a preview-size request cannot be honoured. */
 sealed interface PreviewSizeRejection {
     /** The HAL reported no preview-capable sizes at all. */
     data object NoSupportedSizes : PreviewSizeRejection
 
     /** [requested] is not in the supported list and no close substitute exists. */
-    data class Unsupported(val requested: FrameSize) : PreviewSizeRejection
+    data class Unsupported(
+        val requested: FrameSize,
+    ) : PreviewSizeRejection
 }
 
 object StreamSelection {
-
     /** Aspect ratios within this absolute tolerance count as the same shape. */
     const val ASPECT_TOLERANCE = 0.02f
 
@@ -68,17 +83,20 @@ object StreamSelection {
      */
     fun supportedPreviewSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> {
         val config = snapshot.streamConfig
-        val sizes = when {
-            config.surfaceTextureSizes.isNotEmpty() -> config.surfaceTextureSizes
-            config.sizesFor(ImageFormat.PRIVATE).isNotEmpty() -> config.sizesFor(ImageFormat.PRIVATE)
-            else -> config.sizesFor(ImageFormat.YUV_420_888)
-        }
+        val sizes =
+            when {
+                config.surfaceTextureSizes.isNotEmpty() -> config.surfaceTextureSizes
+                config.sizesFor(ImageFormat.PRIVATE).isNotEmpty() -> config.sizesFor(ImageFormat.PRIVATE)
+                else -> config.sizesFor(ImageFormat.YUV_420_888)
+            }
         return sizes.map { FrameSize.from(it) }.distinct()
     }
 
     /** True only when [requested] is exactly one of the supported sizes. */
-    fun isSupported(requested: FrameSize, supported: List<FrameSize>): Boolean =
-        requested in supported
+    fun isSupported(
+        requested: FrameSize,
+        supported: List<FrameSize>,
+    ): Boolean = requested in supported
 
     /**
      * Picks the preview size for [requested]:
@@ -91,17 +109,22 @@ object StreamSelection {
      * Returns null only when [supported] is empty — the caller must not open
      * the device in that case.
      */
-    fun selectPreviewSize(requested: FrameSize, supported: List<FrameSize>): FrameSize? {
+    fun selectPreviewSize(
+        requested: FrameSize,
+        supported: List<FrameSize>,
+    ): FrameSize? {
         if (supported.isEmpty()) return null
         if (requested in supported) return requested
         val sameAspect = supported.filter { abs(it.aspect - requested.aspect) <= ASPECT_TOLERANCE }
         if (sameAspect.isNotEmpty()) {
             val covering = sameAspect.filter { it.area >= requested.area }
-            return (if (covering.isNotEmpty()) {
-                covering.minWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
-            } else {
-                sameAspect.maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
-            })
+            return (
+                if (covering.isNotEmpty()) {
+                    covering.minWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
+                } else {
+                    sameAspect.maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
+                }
+            )
         }
         return supported.minWithOrNull(
             compareBy(
@@ -125,8 +148,9 @@ object StreamSelection {
         if (supported.isEmpty()) {
             return Result.failure(IllegalStateException("no supported preview sizes"))
         }
-        val selected = selectPreviewSize(requested, supported)
-            ?: return Result.failure(IllegalStateException("no supported preview sizes"))
+        val selected =
+            selectPreviewSize(requested, supported)
+                ?: return Result.failure(IllegalStateException("no supported preview sizes"))
         return Result.success(selected)
     }
 
@@ -141,45 +165,66 @@ object StreamSelection {
         includeHighResolution: Boolean = true,
     ): List<FrameSize> {
         val standard = snapshot.streamConfig.sizesFor(ImageFormat.JPEG)
-        val highRes = if (includeHighResolution) {
-            snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG)
-        } else {
-            emptyList()
-        }
+        val highRes =
+            if (includeHighResolution) {
+                snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG)
+            } else {
+                emptyList()
+            }
         return (standard + highRes).map { FrameSize.from(it) }.distinct()
     }
 
     /**
-     * Picks the best still size from [sizes] for [snapshot]: prefers the
-     * largest size matching the sensor's native aspect ratio (active array,
-     * defaulting to 4:3) so height-capped stream lists do not pick a wider
-     * screen-aspect crop (e.g. 2336x1080 over 1440x1080), unless another
-     * aspect yields more than 2x the usable pixels after cropping to native.
+     * Picks the best still size from [sizes] for [snapshot], honoring
+     * [photoResolutionTier] and optional [aspectRatio].
+     *
+     * When [aspectRatio] is supplied, delegates directly to
+     * [ResolutionPolicy.selectPhotoOutputSize]. When [aspectRatio] is null and
+     * [photoResolutionTier] is [PhotoResolutionTier.FULL], preserves the native
+     * active-array (default 4:3) selection with the 2x usable-area safeguard for
+     * height-capped stream lists.
      */
     fun selectBestStillSize(
         sizes: List<FrameSize>,
         snapshot: LensCharacteristicsSnapshot,
+        photoResolutionTier: PhotoResolutionTier = PhotoResolutionTier.FULL,
+        aspectRatio: CameraAspectRatio? = null,
     ): FrameSize? {
         if (sizes.isEmpty()) return null
-        val nativeAspect = if (snapshot.activeArrayWidth > 0 && snapshot.activeArrayHeight > 0) {
-            snapshot.activeArrayWidth.toFloat() / snapshot.activeArrayHeight.toFloat()
-        } else {
-            NATIVE_STILL_ASPECT
+        if (aspectRatio != null) {
+            val domainSizes = sizes.map { ResolutionSize(it.width, it.height) }
+            return ResolutionPolicy
+                .selectPhotoOutputSize(domainSizes, aspectRatio, photoResolutionTier)
+                ?.let { FrameSize(it.width, it.height) }
         }
-        val bestNative = sizes
-            .filter { abs(it.aspect - nativeAspect) <= STILL_ASPECT_TOLERANCE }
-            .maxWithOrNull(
-                compareBy({ it.width.toLong() * it.height.toLong() }, { it.width }, { it.height }),
+        val nativeAspect =
+            if (snapshot.activeArrayWidth > 0 && snapshot.activeArrayHeight > 0) {
+                snapshot.activeArrayWidth.toFloat() / snapshot.activeArrayHeight.toFloat()
+            } else {
+                NATIVE_STILL_ASPECT
+            }
+        if (photoResolutionTier != PhotoResolutionTier.FULL) {
+            val domainSizes = sizes.map { ResolutionSize(it.width, it.height) }
+            return ResolutionPolicy
+                .selectPhotoOutputSizeForAspect(domainSizes, nativeAspect, photoResolutionTier)
+                ?.let { FrameSize(it.width, it.height) }
+        }
+        val bestNative =
+            sizes
+                .filter { abs(it.aspect - nativeAspect) <= STILL_ASPECT_TOLERANCE }
+                .maxWithOrNull(
+                    compareBy({ it.width.toLong() * it.height.toLong() }, { it.width }, { it.height }),
+                )
+        val bestCropped =
+            sizes.maxWithOrNull(
+                compareBy(
+                    { usableStillArea(it, nativeAspect) },
+                    { -abs(it.aspect - nativeAspect) },
+                    { it.width.toLong() * it.height.toLong() },
+                    { it.width },
+                    { it.height },
+                ),
             )
-        val bestCropped = sizes.maxWithOrNull(
-            compareBy(
-                { usableStillArea(it, nativeAspect) },
-                { -abs(it.aspect - nativeAspect) },
-                { it.width.toLong() * it.height.toLong() },
-                { it.width },
-                { it.height },
-            ),
-        )
         if (bestNative == null) return bestCropped
         if (bestCropped == null) return bestNative
         val nativePixels = bestNative.width.toLong() * bestNative.height.toLong()
@@ -190,7 +235,10 @@ object StreamSelection {
         }
     }
 
-    private fun usableStillArea(size: FrameSize, targetAspect: Float): Long {
+    private fun usableStillArea(
+        size: FrameSize,
+        targetAspect: Float,
+    ): Long {
         if (size.width <= 0 || size.height <= 0 || targetAspect <= 0f) return 0L
         val w = size.width.toDouble()
         val h = size.height.toDouble()
@@ -203,19 +251,22 @@ object StreamSelection {
     }
 
     /**
-     * The JPEG still size to configure: largest native-aspect still size
-     * (including `getHighResolutionOutputSizes(JPEG)` when
-     * [includeHighResolution] is true). Null when the lens reports no JPEG
-     * sizes — preview still works, still capture is unavailable
+     * The JPEG still size to configure, honoring [stillResolution] and
+     * optional `getHighResolutionOutputSizes(JPEG)`. Null when the lens
+     * reports no JPEG sizes — preview still works, still capture is unavailable
      * ([StillEnginePolicy] excludes it).
      */
     fun selectJpegSize(
         snapshot: LensCharacteristicsSnapshot,
         includeHighResolution: Boolean = true,
-    ): FrameSize? = selectBestStillSize(
-        supportedJpegSizes(snapshot, includeHighResolution),
-        snapshot,
-    )
+        stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    ): FrameSize? =
+        selectBestStillSize(
+            supportedJpegSizes(snapshot, includeHighResolution),
+            snapshot,
+            photoResolutionTier = stillResolution.tier,
+            aspectRatio = stillResolution.aspectRatio,
+        )
 
     /** Supported JPEG_R (Ultra HDR) still sizes in facade order. */
     fun supportedJpegRSizes(
@@ -223,11 +274,12 @@ object StreamSelection {
         includeHighResolution: Boolean = true,
     ): List<FrameSize> {
         val standard = snapshot.streamConfig.sizesFor(ImageFormat.JPEG_R)
-        val highRes = if (includeHighResolution) {
-            snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG_R)
-        } else {
-            emptyList()
-        }
+        val highRes =
+            if (includeHighResolution) {
+                snapshot.streamConfig.highResolutionSizesFor(ImageFormat.JPEG_R)
+            } else {
+                emptyList()
+            }
         return (standard + highRes).map { FrameSize.from(it) }.distinct()
     }
 
@@ -240,15 +292,21 @@ object StreamSelection {
     fun selectJpegRSize(
         snapshot: LensCharacteristicsSnapshot,
         includeHighResolution: Boolean = true,
-    ): FrameSize? = selectBestStillSize(
-        supportedJpegRSizes(snapshot, includeHighResolution),
-        snapshot,
-    )
+        stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    ): FrameSize? =
+        selectBestStillSize(
+            supportedJpegRSizes(snapshot, includeHighResolution),
+            snapshot,
+            photoResolutionTier = stillResolution.tier,
+            aspectRatio = stillResolution.aspectRatio,
+        )
 
     /** Supported YUV_420_888 sizes in facade order (empty = no ring). */
     fun supportedYuvSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> =
-        snapshot.streamConfig.sizesFor(ImageFormat.YUV_420_888)
-            .map { FrameSize.from(it) }.distinct()
+        snapshot.streamConfig
+            .sizesFor(ImageFormat.YUV_420_888)
+            .map { FrameSize.from(it) }
+            .distinct()
 
     /**
      * The ring size: the largest advertised reprocess-input size that is
@@ -293,7 +351,10 @@ object StreamSelection {
     /** Supported RAW sizes for the facade's RAW ring format (empty = no RAW ring). */
     fun supportedRawSizes(snapshot: LensCharacteristicsSnapshot): List<FrameSize> {
         val format = snapshot.rawRingFormat?.toImageFormat() ?: return emptyList()
-        return snapshot.streamConfig.sizesFor(format).map { FrameSize.from(it) }.distinct()
+        return snapshot.streamConfig
+            .sizesFor(format)
+            .map { FrameSize.from(it) }
+            .distinct()
     }
 
     /**
@@ -329,7 +390,10 @@ object StreamSelection {
             android.hardware.camera2.CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_3
 
     /** Largest YUV size at or under [capPixels], else the smallest YUV size; null when no YUV. */
-    fun selectYuvSizeAtMost(snapshot: LensCharacteristicsSnapshot, capPixels: Long): FrameSize? {
+    fun selectYuvSizeAtMost(
+        snapshot: LensCharacteristicsSnapshot,
+        capPixels: Long,
+    ): FrameSize? {
         val yuv = supportedYuvSizes(snapshot)
         if (yuv.isEmpty()) return null
         val under = yuv.filter { it.area.toLong() <= capPixels }
@@ -372,8 +436,14 @@ object StreamSelection {
         ultraHdrEnabled: Boolean,
         hasAnalysisConsumer: Boolean,
         allowHighResolutionStill: Boolean = true,
+        stillResolution: StillResolutionTarget = StillResolutionTarget(),
     ): SessionStreamPlan {
-        val jpeg = selectJpegSize(snapshot, includeHighResolution = allowHighResolutionStill)
+        val jpeg =
+            selectJpegSize(
+                snapshot,
+                includeHighResolution = allowHighResolutionStill,
+                stillResolution = stillResolution,
+            )
         if (isLimitedOrLower(snapshot)) {
             return SessionStreamPlan(
                 jpeg = jpeg,
@@ -381,11 +451,12 @@ object StreamSelection {
                 // The single YUV serves the ring only when no analysis consumer
                 // exists and the lens supports hardware YUV reprocessing (never
                 // allocate a YUV ring solely for software YuvImage fallback).
-                ring = if (!hasAnalysisConsumer && ringEnabled && snapshot.supportsYuvRingReprocess) {
-                    selectYuvSizeAtMost(snapshot, LIMITED_STREAM_MAX_PIXELS)
-                } else {
-                    null
-                },
+                ring =
+                    if (!hasAnalysisConsumer && ringEnabled && snapshot.supportsYuvRingReprocess) {
+                        selectYuvSizeAtMost(snapshot, LIMITED_STREAM_MAX_PIXELS)
+                    } else {
+                        null
+                    },
                 raw = null,
                 // Analysis is per-frame processed (plane stats), so it gets
                 // the preview-class cap (<=1280x960), not a 1080p frame:
@@ -396,11 +467,16 @@ object StreamSelection {
         }
         return SessionStreamPlan(
             jpeg = jpeg,
-            jpegR = if (ultraHdrEnabled && snapshot.supportsJpegR) {
-                selectJpegRSize(snapshot, includeHighResolution = allowHighResolutionStill)
-            } else {
-                null
-            },
+            jpegR =
+                if (ultraHdrEnabled && snapshot.supportsJpegR) {
+                    selectJpegRSize(
+                        snapshot,
+                        includeHighResolution = allowHighResolutionStill,
+                        stillResolution = stillResolution,
+                    )
+                } else {
+                    null
+                },
             ring = if (ringEnabled && snapshot.supportsYuvRingReprocess) selectRingSize(snapshot) else null,
             raw = if (rawEnabled) selectRawRingSize(snapshot) else null,
             analysis = if (hasAnalysisConsumer) selectAnalysisSize(snapshot) else null,
@@ -431,14 +507,18 @@ object StreamSelection {
         displayRotationDegrees: Int,
         facing: com.vayunmathur.camera.domain.LensFacing?,
     ): FrameSize? {
-        val rotation = com.vayunmathur.camera.domain.AnalysisRotation.rotationDegrees(
-            sensorOrientationDegrees, displayRotationDegrees, facing,
-        )
-        val oriented = if (rotation == 90 || rotation == 270) {
-            FrameSize(requested.height, requested.width)
-        } else {
-            requested
-        }
+        val rotation =
+            com.vayunmathur.camera.domain.AnalysisRotation.rotationDegrees(
+                sensorOrientationDegrees,
+                displayRotationDegrees,
+                facing,
+            )
+        val oriented =
+            if (rotation == 90 || rotation == 270) {
+                FrameSize(requested.height, requested.width)
+            } else {
+                requested
+            }
         return selectPreviewSize(oriented, supported)
     }
 
@@ -460,16 +540,21 @@ object StreamSelection {
         displayRotationDegrees: Int = 0,
     ): FrameSize? {
         val allSupported = supportedPreviewSizes(snapshot)
-        val supported = if (isLimitedOrLower(snapshot)) {
-            allSupported.filter {
-                it.area.toLong() <= LIMITED_STREAM_MAX_PIXELS
-            }.ifEmpty { allSupported }
-        } else {
-            allSupported
-        }
+        val supported =
+            if (isLimitedOrLower(snapshot)) {
+                allSupported
+                    .filter {
+                        it.area.toLong() <= LIMITED_STREAM_MAX_PIXELS
+                    }.ifEmpty { allSupported }
+            } else {
+                allSupported
+            }
         return selectPreviewSizeForView(
-            requested, supported,
-            snapshot.sensorOrientationDegrees, displayRotationDegrees, snapshot.lensFacing,
+            requested,
+            supported,
+            snapshot.sensorOrientationDegrees,
+            displayRotationDegrees,
+            snapshot.lensFacing,
         )
     }
 
@@ -477,10 +562,11 @@ object StreamSelection {
     fun rejectionFor(
         requested: FrameSize,
         supported: List<FrameSize>,
-    ): PreviewSizeRejection? = when {
-        supported.isEmpty() -> PreviewSizeRejection.NoSupportedSizes
-        selectPreviewSize(requested, supported) == null ->
-            PreviewSizeRejection.Unsupported(requested)
-        else -> null
-    }
+    ): PreviewSizeRejection? =
+        when {
+            supported.isEmpty() -> PreviewSizeRejection.NoSupportedSizes
+            selectPreviewSize(requested, supported) == null ->
+                PreviewSizeRejection.Unsupported(requested)
+            else -> null
+        }
 }

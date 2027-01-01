@@ -89,10 +89,12 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/domain/StylizedQrPreprocess.kt — integral-image local adaptive binarizer, percentile contrast stretch, morphological dot-bridging + soft smoothing, 2x downscale, and center-crop helpers for stylized QR codes
 - com/vayunmathur/camera/domain/StylizedQrDetector.kt — shape-invariant concentric-blob finder pattern localizer + 3x3 area-averaged affine grid sampler feeding ZXing's ISO 18004 Reed-Solomon decoder for circular/rounded/squircle finder eyes and center-logo QR codes
 - com/vayunmathur/camera/domain/PalmGestureStateMachine.kt — pure 0.5 s open-palm hold-to-trigger state machine with 180 ms drop grace, spatial-jump rejection, and cooldown/busy suppression
+- com/vayunmathur/camera/domain/ResolutionPolicy.kt — pure photo (`FULL`/`MEDIUM`/`SMALL`) and video (`UHD_4K`/`FHD_1080P`/`HD_720P`) resolution selection, megapixel formatting, low-MP option deduplication, and per-lens fallback without mutating saved preferences
 ### domain/still/ — pure still-pipeline models and planner
 - com/vayunmathur/camera/domain/still/StillModels.kt — Android-free still pipeline types (`PixelOrientation`, `CameraAspectRatio`, `ColorAdjustments`, `CaptureCoordinates`, `StillSourceTag`, `CapturedStillMeta`, `StillProcessingSpec`, `StillSaveStage`) and deterministic `planStillPipeline(...)` decision function choosing between `PASS_THROUGH_JPEG`, `DECODED_PIPELINE`, and `ULTRA_HDR_AVIF`
 ### platform/ — capability queries
 - com/vayunmathur/camera/platform/CameraCapabilities.kt
+- com/vayunmathur/camera/platform/CameraResolutionCapabilities.kt — off-main Camera2 characteristics probe for back-lens JPEG sizes and device-wide 4K video support, plus recording tier resolution against per-lens PRIVATE sizes and codec caps
 - com/vayunmathur/camera/platform/WearCameraSync.kt — phone conduit client node; mirrored state/thumbnail publish, op handling, preview streaming; wire protocol `com.vayunmathur.library.wearlink.camera.WearCameraProtocol` (WCF1 frames) in `:library:wearlink`; this module's `WearCameraProtocolTest` pins the golden JSON/frame bytes
 - com/vayunmathur/camera/platform/LensSelector.kt
 ### ui/ — single screen + settings + panes
@@ -119,6 +121,8 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/ui/CameraWideLayout.kt
 - com/vayunmathur/camera/ui/ZoomBar.kt — the single zoom row (shown by default in `CameraSettingsColumn` when no setting pane is selected, hidden in zoom-locked panorama/photosphere; there is no zoom entry in the config row below it): continuous relative scrub (live via `setZoomRatioLive`, committed on release) + lens-stop chips, numbers rotating with device orientation. Scrub mapping is the pure `domain/ZoomScrub.kt` (log-scale, slop-compensated, monotonic across lens stops, chip set frozen mid-scrub)
 - com/vayunmathur/camera/ui/SettingsPage.kt
+- com/vayunmathur/camera/ui/CameraSaveLocationSettings.kt — Settings section displaying and updating the photo/video save folder
+- com/vayunmathur/camera/ui/CameraResolutionSettings.kt — Settings dropdown pickers for Photo resolution (with dynamic per-tier MP labels and low-MP deduplication) and Video resolution (gating 4K on hardware support)
 - com/vayunmathur/camera/ui/CameraPostProcessingSettings.kt
 - com/vayunmathur/camera/ui/CameraPalmGestureSettings.kt — Settings toggle section for the offline palm-gesture 3-second photo timer
 - com/vayunmathur/camera/ui/PalmGestureEffect.kt — lifecycle-managed `PalmGestureAnalyzer` tap host in PHOTO/PORTRAIT modes

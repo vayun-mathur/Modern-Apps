@@ -149,35 +149,15 @@ internal fun CameraViewModel.startRecording() {
             ?.streamConfig
             ?.sizesFor(android.graphics.ImageFormat.PRIVATE)
             .orEmpty()
-    val tiers =
-        listOf(
-            com.vayunmathur.camera.domain.VideoQualityTier.UHD,
-            com.vayunmathur.camera.domain.VideoQualityTier.FHD,
-            com.vayunmathur.camera.domain.VideoQualityTier.HD,
-            com.vayunmathur.camera.domain.VideoQualityTier.SD,
-        )
-    fun fitsCamera(candidate: com.vayunmathur.camera.domain.VideoQualityTier): Boolean =
-        privateSizes.isEmpty() ||
-            privateSizes.any { it.width == candidate.width && it.height == candidate.height }
-    // Never fall back to a tier outside `privateSizes` when the camera advertises a matching
-    // rung (e.g. a 720p-max lens or software encoder with a narrower bitrate range): requesting
-    // an unadvertised 1080p stream fails Camera2 capture-session configuration.
+    // Honor the user's requested video resolution tier, falling back cleanly to
+    // the highest supported resolution <= requested for this lens/codec without
+    // mutating the saved preference.
     val tier =
-        tiers.firstOrNull { candidate ->
-            fitsCamera(candidate) &&
-                CodecSupport.supportsVideoBitrate(
-                    mime,
-                    candidate.width,
-                    candidate.height,
-                    30,
-                    candidate.baseBitrateBps,
-                )
-        } ?: tiers.firstOrNull { candidate ->
-            fitsCamera(candidate) &&
-                CodecSupport.supportsVideoFrameRate(mime, candidate.width, candidate.height, 30)
-        } ?: tiers.firstOrNull { candidate ->
-            fitsCamera(candidate)
-        } ?: com.vayunmathur.camera.domain.VideoQualityTier.FHD
+        resolveRecordingVideoTier(
+            requested = bindTimeSettings.value.videoResolution,
+            privateSizes = privateSizes,
+            mime = mime,
+        )
     boundVideoQualityTier = tier
 
     val decision = computeAdaptiveBitrateDecision(tier, useAv1 = useAv1, useHevc = useHevc)

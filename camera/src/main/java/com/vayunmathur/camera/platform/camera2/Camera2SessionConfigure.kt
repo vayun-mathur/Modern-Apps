@@ -29,6 +29,7 @@ internal fun Camera2Session.configureSession(
             ultraHdrEnabled = ultraHdrEnabled,
             hasAnalysisConsumer = consumer != null && !analysisComboDropped,
             allowHighResolutionStill = highResolutionStillEnabled,
+            stillResolution = stillResolution,
         )
     val jpegSize = plan.jpeg
     val output =
