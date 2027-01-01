@@ -81,7 +81,7 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         outRoot.deleteRecursively()
 
         val drawableDir = outRoot.resolve("drawable").apply { mkdirs() }
-        drawableDir.resolve("ic_launcher_foreground.xml").writeText(wrap(pathData))
+        drawableDir.resolve("ic_launcher_foreground.xml").writeText(wrap(pathData, LIGHT_TINT))
 
         // Emit the adaptive-icon wrapper too, so no ic_launcher.xml is committed per app.
         // It references the generated foreground, the standard monochrome layer, and the
@@ -90,13 +90,23 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         mipmapDir.resolve("ic_launcher.xml").writeText(ADAPTIVE_ICON)
         mipmapDir.resolve("ic_launcher_round.xml").writeText(ADAPTIVE_ICON)
 
-        // Per-app splash theme: :library's Theme.General.Base cannot name
-        // @mipmap/ic_launcher (a library link has no app icon), so the app
-        // module — where the generated icon above does resolve — defines
-        // Theme.General itself as Base plus its own splash icon. One values
-        // file is enough: Base resolves per configuration (night/v33) through
-        // the parent chain.
+        // Per-app splash theme + transparent splash logo: :library's
+        // Theme.General.Base cannot name an app's icon (a library link has no
+        // app icon), so the app module — where the generated icon above does
+        // resolve — defines Theme.General itself as Base plus its own splash
+        // icon. Pointing windowSplashScreenAnimatedIcon at a dedicated
+        // transparent foreground vector (@drawable/ic_splash_logo) instead of
+        // @mipmap/ic_launcher avoids the opaque adaptive-icon background box
+        // on OEM/square-mask launchers while keeping ic_launcher_foreground
+        // pinned to black over @color/ic_launcher_background (#FFFFFF). Day
+        // and night drawables provide high-contrast black-on-light and
+        // white-on-dark glyphs over Theme.General.Base's ?android:attr/colorBackground
+        // without relying on theme-attribute resolution inside SystemUI's
+        // starting-window drawer.
         if (splashTheme.orNull == true) {
+            drawableDir.resolve("ic_splash_logo.xml").writeText(wrap(pathData, LIGHT_TINT))
+            val drawableNightDir = outRoot.resolve("drawable-night").apply { mkdirs() }
+            drawableNightDir.resolve("ic_splash_logo.xml").writeText(wrap(pathData, DARK_TINT))
             val valuesDir = outRoot.resolve("values").apply { mkdirs() }
             valuesDir.resolve("generated_splash_theme.xml").writeText(SPLASH_THEME)
         }
@@ -143,7 +153,7 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         return text
     }
 
-    private fun wrap(pathData: String): String {
+    private fun wrap(pathData: String, tint: String): String {
         val s = scale.get()
         val translate = (VIEWPORT - VIEWPORT * s) / 2.0
         return """
@@ -152,7 +162,7 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         |    android:height="108dp"
         |    android:viewportWidth="960"
         |    android:viewportHeight="960"
-        |    android:tint="#000000">
+        |    android:tint="$tint">
         |  <group android:scaleX="${fmt(s)}"
         |      android:scaleY="${fmt(s)}"
         |      android:translateX="${fmt(translate)}"
@@ -173,6 +183,8 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
 
     private companion object {
         const val VIEWPORT = 960.0
+        const val LIGHT_TINT = "#000000"
+        const val DARK_TINT = "#FFFFFF"
         val PATH_DATA = Regex("""android:pathData="([^"]*)"""")
         val ADAPTIVE_ICON = """
             |<?xml version="1.0" encoding="utf-8"?>
@@ -185,11 +197,13 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         """.trimMargin()
         val SPLASH_THEME = """
             |<?xml version="1.0" encoding="utf-8"?>
-            |<!-- Generated per app: this app's launcher icon as the Android 12+ splash
-            |     icon, over the shared splash background from Theme.General.Base. -->
+            |<!-- Generated per app: this app's transparent foreground logo
+            |     (black in light mode, white in dark mode) as the Android 12+
+            |     splash icon, over the shared splash background from
+            |     Theme.General.Base. -->
             |<resources>
             |    <style name="Theme.General" parent="Theme.General.Base">
-            |        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+            |        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
             |    </style>
             |</resources>
             |

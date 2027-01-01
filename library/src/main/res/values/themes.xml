@@ -2,17 +2,15 @@
 <resources>
 
     <!-- Custom splash (Android 12+ SplashScreen API, installed by MaActivity):
-         the app's own launcher icon centred on the theme background, no text,
-         no spinner, removed the moment the first frame is ready. The icon is
-         referenced as @mipmap/ic_launcher, which resolves per app at link
-         time to the adaptive icon build-logic generates from that app's
-         launcherIcon symbol, so this one shared theme gives every app its
-         own icon: build-logic generates Theme.General per app as this style
-         plus windowSplashScreenAnimatedIcon=@mipmap/ic_launcher (a library
-         cannot reference an app's icon). windowDisablePreview is deliberately
-         absent: the splash surface is wanted now (it previously only
-         suppressed a blank/default splash, and it does not reliably
-         suppress anything on current Android). The background is the window background, so the
+         the app's own transparent foreground logo centred on the theme
+         background, no text, no spinner, removed the moment the first frame
+         is ready. Build-logic generates each app's Theme.General from this
+         base style plus windowSplashScreenAnimatedIcon=@drawable/ic_splash_logo
+         (day `#000000` / night `#FFFFFF` transparent vector from that app's
+         launcherIcon symbol; a library cannot reference an app's icon), so
+         no opaque adaptive-icon background box appears on OEM/square-mask
+         launchers. windowDisablePreview is deliberately absent: the splash
+         surface is wanted. The background is the window background, so the
          first app frame continues from the splash with no colour jump. -->
     <style name="Theme.General.Base" parent="android:Theme.Material.Light.NoActionBar">
         <!-- adjustNothing keeps ViewRootImpl from auto-resolving adjustUnspecified to adjustPan

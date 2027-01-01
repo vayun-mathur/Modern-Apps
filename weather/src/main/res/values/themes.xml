@@ -4,8 +4,8 @@
         <item name="android:windowBackground">@color/window_background</item>
         <!-- The splash must match this app's own window background, not the shared
              Theme.General colour, or cold start flashes between the two. The
-             splash icon is inherited from Theme.General (@mipmap/ic_launcher,
-             resolved to this app's generated adaptive icon). -->
+             splash icon is inherited from Theme.General (@drawable/ic_splash_logo,
+             resolved to this app's generated transparent foreground logo). -->
         <item name="android:windowSplashScreenBackground">@color/window_background</item>
     </style>
 </resources>
