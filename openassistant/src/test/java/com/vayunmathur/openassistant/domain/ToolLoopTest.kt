@@ -199,4 +199,43 @@ class ToolLoopTest {
             assertIs<ToolLoopOutcome.Finished>(outcome)
             assertEquals(listOf("start:web_search", "exec:web_search", "end:web_search=ok"), events)
         }
+
+    @Test
+    fun preflightCheckShortCircuitsPendingAndFeedsResultToModel() =
+        runBlocking<Unit> {
+            val generator =
+                FakeGenerator(
+                    listOf(
+                        "<|tool_call>call:create_note{title:T,content:C}<tool_call|>",
+                        "Notes is not installed.",
+                    ),
+                )
+            var executed = 0
+            var pendingCalls = 0
+            val pending = PendingToolCall("p1", "create_note", mapOf("title" to "T"), "create_note: title=T", 0L)
+            val outcome =
+                runToolLoop(
+                    generator,
+                    parse,
+                    {
+                        executed++
+                        "ok"
+                    },
+                    render,
+                    preflightCheck = { "The Notes app is required but not installed." },
+                    pendingFor = {
+                        pendingCalls++
+                        pending
+                    },
+                ) { true }
+            val finished = assertIs<ToolLoopOutcome.Finished>(outcome)
+            assertEquals("Notes is not installed.", finished.text)
+            assertEquals(0, executed)
+            assertEquals(0, pendingCalls)
+            assertEquals(
+                listOf(ExecutedToolCall("create_note", "The Notes app is required but not installed.")),
+                finished.executedTools,
+            )
+            assertTrue(generator.continuations[1].contains("The Notes app is required but not installed."))
+        }
 }

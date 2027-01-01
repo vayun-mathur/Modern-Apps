@@ -2,6 +2,8 @@ package com.vayunmathur.openassistant.platform
 
 import android.content.Context
 import com.vayunmathur.library.ml.Gemma4Handle
+import com.vayunmathur.library.util.IntentLauncher
+import com.vayunmathur.library.util.IntentTargetStatus
 import com.vayunmathur.openassistant.data.MemoryDao
 import com.vayunmathur.openassistant.domain.ASSISTANT_TOOL_SPECS
 import com.vayunmathur.openassistant.domain.InMemoryPendingToolCallStore
@@ -38,7 +40,7 @@ fun ToolSpec.toDeclaration(): Gemma4Handle.ToolDeclaration =
 
 /** The assistant's tools: [ASSISTANT_TOOL_SPECS] bound to the intent and device back ends. */
 class AssistantTools(
-    context: Context,
+    private val context: Context,
     private val memoryDao: MemoryDao?,
     private val pendingStore: PendingToolCallStore = InMemoryPendingToolCallStore(),
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
@@ -85,6 +87,25 @@ class AssistantTools(
     }
 
     fun specFor(name: String): ToolSpec? = specs[ToolCallNormalizer.normalizeToolName(name)]
+
+    /**
+     * Checks whether the companion app and explicit intent activity required for a
+     * `WRITE_CONFIRM` tool call can resolve before prompting the user to confirm.
+     * Returns a friendly missing/outdated-app message when unavailable, or null when
+     * available (or when the tool does not launch a companion app).
+     */
+    fun unavailableTargetMessage(call: ParsedToolCall): String? {
+        val canonicalName = ToolCallNormalizer.normalizeToolName(call.name)
+        val spec = specs[canonicalName] ?: return null
+        if (spec.risk != ToolRisk.WRITE_CONFIRM) return null
+        if (coerceToolArgs(spec, call.arguments) is ToolArgsResult.Invalid) return null
+        val (pkg, cls) = AssistantToolIntents.WRITE_CONFIRM_INTENT_TARGETS[spec.name] ?: return null
+        return when (IntentLauncher.resolveTargetStatus(context.packageManager, pkg, cls)) {
+            IntentTargetStatus.AVAILABLE -> null
+            IntentTargetStatus.APP_NOT_INSTALLED -> intents.handleMissingApp(pkg, needsUpdate = false)
+            IntentTargetStatus.ACTIVITY_MISSING -> intents.handleMissingApp(pkg, needsUpdate = true)
+        }
+    }
 
     /** Creates a pending call for a WRITE_CONFIRM tool, or null if not gated/invalid. */
     fun createPending(call: ParsedToolCall): PendingToolCall? {

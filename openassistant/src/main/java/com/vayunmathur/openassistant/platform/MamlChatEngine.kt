@@ -350,6 +350,7 @@ open class MamlChatEngine(
                     }
                 },
                 renderToolResponse = Gemma4Handle::renderToolResponse,
+                preflightCheck = { call -> tools.unavailableTargetMessage(call) },
                 pendingFor = { call -> tools.createPending(call) },
                 onToolStart = onToolStart,
                 onToolEnd = onToolEnd,

@@ -1,5 +1,7 @@
 package com.vayunmathur.openassistant.platform
 
+import com.vayunmathur.openassistant.domain.ASSISTANT_TOOL_SPECS
+import com.vayunmathur.openassistant.domain.ToolRisk
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
@@ -151,8 +153,37 @@ class CrossAppContractIntegrityTest {
                 failures +=
                     "openassistant manifest missing <uses-permission android:name=\"$permission\" /> for $className"
             }
+            val sourceRelPath = className.replace('.', '/') + ".kt"
+            val sourceFile = File(modDir, "src/main/java/$sourceRelPath")
+            if (!sourceFile.isFile) {
+                failures += "Missing Kotlin source for $className at ${sourceFile.relativeTo(repoRoot)}"
+            }
         }
 
         assertTrue(failures.isEmpty(), "Cross-app contract violations:\n" + failures.joinToString("\n"))
+    }
+
+    @Test
+    fun writeConfirmIntentTargetsCoverEveryCrossAppGatedTool() {
+        val repoRoot = findRepoRoot()
+        val launchedTargets = extractLaunchedTargets(repoRoot).toSet()
+        val localOnlyWriteConfirmTools = setOf("remove_memory")
+        val expectedCrossAppGatedTools =
+            ASSISTANT_TOOL_SPECS
+                .filter { it.risk == ToolRisk.WRITE_CONFIRM && it.name !in localOnlyWriteConfirmTools }
+                .map { it.name }
+                .toSet()
+
+        assertEquals(
+            expectedCrossAppGatedTools,
+            AssistantToolIntents.WRITE_CONFIRM_INTENT_TARGETS.keys,
+            "WRITE_CONFIRM_INTENT_TARGETS must cover every companion-app WRITE_CONFIRM tool",
+        )
+        for ((toolName, target) in AssistantToolIntents.WRITE_CONFIRM_INTENT_TARGETS) {
+            assertTrue(
+                target in launchedTargets,
+                "WRITE_CONFIRM_INTENT_TARGETS[$toolName] = $target is not launched by AssistantToolIntents",
+            )
+        }
     }
 }

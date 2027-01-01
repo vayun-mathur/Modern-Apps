@@ -6,7 +6,10 @@ import com.vayunmathur.library.log.Log
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.os.BadParcelableException
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -106,6 +109,18 @@ abstract class AssistantIntent<Input : Any, Output : Any>(
     }
 }
 
+/** Result of checking whether an explicit cross-app [AssistantIntent] activity can be launched. */
+enum class IntentTargetStatus {
+    /** The companion package is installed and the explicit target activity resolves. */
+    AVAILABLE,
+
+    /** The companion package is not installed (or not visible via `<queries>`). */
+    APP_NOT_INSTALLED,
+
+    /** The companion package is installed, but the explicit activity is absent (update required). */
+    ACTIVITY_MISSING,
+}
+
 /**
  * Bridges a suspend call to another app's [AssistantIntent] activity.
  *
@@ -132,6 +147,8 @@ abstract class AssistantIntent<Input : Any, Output : Any>(
 class IntentLauncher(private val activity: ComponentActivity) {
     private val mutex = Mutex()
 
+    internal var timeoutMs: Long = INTENT_TIMEOUT_MS
+
     @SuppressLint("QueryPermissionsNeeded")
     @OptIn(InternalSerializationApi::class)
     suspend fun <Input : Any> launch(
@@ -141,8 +158,17 @@ class IntentLauncher(private val activity: ComponentActivity) {
         serializer: SerializationStrategy<Input>,
         input: Input
     ): String = mutex.withLock {
-        val result = withTimeoutOrNull(INTENT_TIMEOUT_MS) {
+        val result = withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
+                // Query PackageManager directly: Intent.resolveActivity(pm) short-circuits
+                // and returns mComponent without checking PackageManager whenever setClassName
+                // is set, which previously let launches proceed to ActivityNotFoundException.
+                val status = resolveTargetStatus(context.packageManager, packageName, className)
+                if (status != IntentTargetStatus.AVAILABLE) {
+                    cont.resume(unavailableResult(status, packageName, className))
+                    return@suspendCancellableCoroutine
+                }
+
                 // The target answers over this binder callback (main thread),
                 // decoupled from the activity's task and lifecycle.
                 val receiver = SecureResultReceiver(Handler(Looper.getMainLooper())) handler@{ code, data ->
@@ -159,13 +185,6 @@ class IntentLauncher(private val activity: ComponentActivity) {
                     setClassName(packageName, className)
                     putExtra("DATA", Json.encodeToString(serializer, input))
                     putExtra("RECEIVER", receiver.forIpc())
-                }
-
-                // Not installed / not resolvable: report back so callers can raise a
-                // MissingAppException rather than waiting for a result that never comes.
-                if (intent.resolveActivity(context.packageManager) == null) {
-                    cont.resume("package $packageName doesn't exist")
-                    return@suspendCancellableCoroutine
                 }
 
                 // Launch into the caller's (openassistant's) task via the Activity
@@ -186,7 +205,15 @@ class IntentLauncher(private val activity: ComponentActivity) {
                         if (cont.isActive) cont.resumeWithException(security)
                     } catch (notFound: ActivityNotFoundException) {
                         Log.error(INTENT_TAG, "Failed to launch $className in $packageName", notFound)
-                        if (cont.isActive) cont.resumeWithException(notFound)
+                        if (cont.isActive) {
+                            val fallbackStatus =
+                                if (isPackageInstalled(context.packageManager, packageName)) {
+                                    IntentTargetStatus.ACTIVITY_MISSING
+                                } else {
+                                    IntentTargetStatus.APP_NOT_INSTALLED
+                                }
+                            cont.resume(unavailableResult(fallbackStatus, packageName, className))
+                        }
                     } catch (illegalState: IllegalStateException) {
                         Log.error(INTENT_TAG, "Failed to launch $className in $packageName", illegalState)
                         if (cont.isActive) cont.resumeWithException(illegalState)
@@ -213,9 +240,78 @@ class IntentLauncher(private val activity: ComponentActivity) {
         }
     }
 
-    /** Launch timeout for [IntentLauncher] calls. */
+    /** Target-resolution helpers and constants for [IntentLauncher]. */
     companion object {
         private const val INTENT_TIMEOUT_MS = 30_000L
         private const val INTENT_TAG = "IntentLauncher"
+
+        /** Sentinel returned by [launch] when [packageName] is not installed. */
+        fun missingPackageResult(packageName: String): String = "package $packageName doesn't exist"
+
+        /** Sentinel returned by [launch] when [packageName] is installed without [className]. */
+        fun missingActivityResult(
+            packageName: String,
+            className: String,
+        ): String = "activity $className in $packageName doesn't exist"
+
+        /**
+         * Checks via [PackageManager.resolveActivity] whether the explicit activity
+         * `[packageName]/[className]` exists, distinguishing an uninstalled package from
+         * an installed package that predates the activity.
+         */
+        @SuppressLint("QueryPermissionsNeeded")
+        fun resolveTargetStatus(
+            pm: PackageManager,
+            packageName: String,
+            className: String,
+        ): IntentTargetStatus {
+            val explicit = Intent().setClassName(packageName, className)
+            if (resolveExplicitActivity(pm, explicit) != null) {
+                return IntentTargetStatus.AVAILABLE
+            }
+            return if (isPackageInstalled(pm, packageName)) {
+                IntentTargetStatus.ACTIVITY_MISSING
+            } else {
+                IntentTargetStatus.APP_NOT_INSTALLED
+            }
+        }
+
+        private fun unavailableResult(
+            status: IntentTargetStatus,
+            packageName: String,
+            className: String,
+        ): String =
+            when (status) {
+                IntentTargetStatus.APP_NOT_INSTALLED -> missingPackageResult(packageName)
+                IntentTargetStatus.ACTIVITY_MISSING -> missingActivityResult(packageName, className)
+                IntentTargetStatus.AVAILABLE -> missingPackageResult(packageName)
+            }
+
+        @Suppress("DEPRECATION")
+        private fun resolveExplicitActivity(
+            pm: PackageManager,
+            intent: Intent,
+        ): ResolveInfo? =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                pm.resolveActivity(intent, 0)
+            }
+
+        @Suppress("DEPRECATION")
+        private fun isPackageInstalled(
+            pm: PackageManager,
+            packageName: String,
+        ): Boolean =
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+                } else {
+                    pm.getPackageInfo(packageName, 0)
+                }
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            }
     }
 }

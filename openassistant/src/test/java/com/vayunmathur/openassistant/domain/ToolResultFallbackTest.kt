@@ -47,6 +47,16 @@ class ToolResultFallbackTest {
                 "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps).",
             ToolResultFallback.format(listOf(ExecutedToolCall("get_weather_by_name", liveInfoMissing))),
         )
+
+        val outdatedNotes =
+            "The Notes app is installed but needs an update to support this action. " +
+                "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps). " +
+                "Try to help the user with your own knowledge instead."
+        assertEquals(
+            "The Notes app is installed but needs an update to support this action. " +
+                "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps).",
+            ToolResultFallback.format(listOf(ExecutedToolCall("create_note", outdatedNotes))),
+        )
     }
 
     @Test

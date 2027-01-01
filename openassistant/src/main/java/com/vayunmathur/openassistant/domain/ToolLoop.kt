@@ -58,6 +58,7 @@ suspend fun runToolLoop(
     executeTool: suspend (ParsedToolCall) -> String,
     renderToolResponse: (name: String, value: String) -> String,
     maxRounds: Int = MAX_TOOL_ROUNDS,
+    preflightCheck: (ParsedToolCall) -> String? = { null },
     pendingFor: (ParsedToolCall) -> PendingToolCall? = { null },
     onToolStart: suspend (ParsedToolCall) -> Unit = {},
     onToolEnd: suspend (ParsedToolCall, String) -> Unit = { _, _ -> },
@@ -81,20 +82,29 @@ suspend fun runToolLoop(
         if (halted) return ToolLoopOutcome.Halted(visible)
         if (!hasCompleteToolCall(reply) || round == maxRounds - 1) break
         val call = parseCall(reply)
-        if (call != null) {
+        val preflightError = if (call != null) preflightCheck(call) else null
+        if (call != null && preflightError == null) {
             pendingFor(call)?.let { pending ->
                 return ToolLoopOutcome.PendingConfirmation(visible, call.name, pending.id)
             }
         }
         val (name, result) =
-            if (call == null) {
-                toolCallNameGuess(reply) to "Error: malformed tool call; use name{arg:value}"
-            } else {
-                onToolStart(call)
-                val output = executeTool(call)
-                executedTools += ExecutedToolCall(call.name, output)
-                onToolEnd(call, output)
-                call.name to output
+            when {
+                call == null ->
+                    toolCallNameGuess(reply) to "Error: malformed tool call; use name{arg:value}"
+                preflightError != null -> {
+                    onToolStart(call)
+                    executedTools += ExecutedToolCall(call.name, preflightError)
+                    onToolEnd(call, preflightError)
+                    call.name to preflightError
+                }
+                else -> {
+                    onToolStart(call)
+                    val output = executeTool(call)
+                    executedTools += ExecutedToolCall(call.name, output)
+                    onToolEnd(call, output)
+                    call.name to output
+                }
             }
         continuation += reply.substringBefore(TOOL_CALL_CLOSE) + TOOL_CALL_CLOSE +
             renderToolResponse(name, result)

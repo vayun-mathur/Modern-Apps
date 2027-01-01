@@ -245,15 +245,31 @@ class LibraryWave2DataTest {
         assertEquals("7", IntentHelper.getFileName(ctx, Uri.parse("content://com.wave2.empty/items/7")))
     }
 
-    // ---- IntentLauncher: unresolvable package returns immediately ----
-    @Test fun intentLauncherMissingPackageTimesOut(): Unit = runBlocking {
+    // ---- IntentLauncher: unresolvable package returns immediately; hung target times out ----
+    @Test fun intentLauncherMissingPackageReturnsImmediatelyAndHungTargetTimesOut(): Unit = runBlocking {
         val activity = Robolectric.buildActivity(androidx.activity.ComponentActivity::class.java).create().get()
-        val launcher = IntentLauncher(activity)
-        // Robolectric resolves the component but no target ever answers, so the
-        // bounded launch must surface TimeoutException instead of hanging.
+        val launcher = IntentLauncher(activity).apply { timeoutMs = 200L }
+        assertEquals(
+            IntentLauncher.missingPackageResult("com.wave2.absent"),
+            launcher.launch(
+                ctx,
+                "com.wave2.absent",
+                "com.wave2.absent.Nope",
+                NoteData.serializer(),
+                NoteData("t", "c"),
+            ),
+        )
+        // Registered target that never answers must still time out instead of hanging.
+        val hungComponent = android.content.ComponentName("com.wave2.hung", "com.wave2.hung.NeverAnswers")
+        org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(hungComponent)
         kotlin.test.assertFailsWith<java.util.concurrent.TimeoutException> {
-            launcher.launch(ctx, "com.wave2.absent", "com.wave2.absent.Nope",
-                NoteData.serializer(), NoteData("t", "c"))
+            launcher.launch(
+                ctx,
+                "com.wave2.hung",
+                "com.wave2.hung.NeverAnswers",
+                NoteData.serializer(),
+                NoteData("t", "c"),
+            )
         }
     }
 
@@ -317,14 +333,21 @@ class LibraryWave2DataTest {
     }
 
     @Test fun intentLauncherStartFailuresSurface(): Unit = runBlocking {
+        val component = android.content.ComponentName("com.wave2.present", "com.wave2.present.Target")
+        org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(component)
         for (m in listOf(1, 2)) {
             ThrowingActivity.mode = m
             val activity = Robolectric.buildActivity(ThrowingActivity::class.java).create().get()
             val launcher = IntentLauncher(activity)
             val deferred = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).async {
                 runCatching {
-                    launcher.launch(ctx, "com.wave2.absent", "com.wave2.absent.Nope",
-                        NoteData.serializer(), NoteData("t", "c"))
+                    launcher.launch(
+                        ctx,
+                        "com.wave2.present",
+                        "com.wave2.present.Target",
+                        NoteData.serializer(),
+                        NoteData("t", "c"),
+                    )
                 }
             }
             val deadline = System.currentTimeMillis() + 15_000
@@ -333,7 +356,15 @@ class LibraryWave2DataTest {
                 Thread.sleep(20)
             }
             assertTrue(deferred.isCompleted, "launcher must complete for mode $m")
-            assertTrue(deferred.await().isFailure, "mode $m must fail: ${deferred.await()}")
+            val outcome = deferred.await()
+            if (m == 1) {
+                assertTrue(outcome.isFailure, "SecurityException must fail: $outcome")
+            } else {
+                assertEquals(
+                    IntentLauncher.missingActivityResult("com.wave2.present", "com.wave2.present.Target"),
+                    outcome.getOrThrow(),
+                )
+            }
         }
     }
 }

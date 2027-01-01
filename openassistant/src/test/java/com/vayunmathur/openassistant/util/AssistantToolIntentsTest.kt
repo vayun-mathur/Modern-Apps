@@ -46,7 +46,6 @@ import kotlin.test.assertTrue
  * run against a real in-memory DAO.
  */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
-@org.robolectric.annotation.Config(shadows = [ShadowUnresolvableIntent::class])
 class AssistantToolIntentsTest {
     private lateinit var tools: AssistantToolIntents
     private lateinit var db: AppDatabase
@@ -408,4 +407,116 @@ class AssistantToolIntentsTest {
                 .endsWith("Try to help the user with your own knowledge instead."),
         )
     }
+
+    class ThrowingNotFoundActivity : ComponentActivity() {
+        override fun startActivity(intent: android.content.Intent) {
+            val component = intent.component
+            throw android.content.ActivityNotFoundException(
+                "Unable to find explicit activity class {${component?.packageName}/${component?.className}}; " +
+                    "have you declared this activity in your AndroidManifest.xml?",
+            )
+        }
+    }
+
+    @Test fun outdatedCompanionAppReportsUpdateNeededWithoutRawException() =
+        runTest {
+            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val pkg = "com.vayunmathur.notes"
+            org.robolectric.Shadows.shadowOf(ctx.packageManager).installPackage(
+                android.content.pm.PackageInfo().apply { packageName = pkg },
+            )
+            val err = assertFailsWith<MissingAppException> { tools.insertNote(NoteData("T", "C")) }
+            assertTrue(err.needsUpdate, "installed package missing activity should set needsUpdate")
+            val message = tools.runTool {
+                tools.insertNote(NoteData("T", "C"))
+                "ok"
+            }
+            assertTrue(message.contains("The Notes app is installed but needs an update"), message)
+            assertTrue(!message.contains("ActivityNotFoundException"), message)
+            assertTrue(!message.contains("AndroidManifest.xml"), message)
+        }
+
+    @Test fun activityNotFoundFromStartActivityNeverLeaksRawManifestError() =
+        runTest {
+            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val shadowPm = org.robolectric.Shadows.shadowOf(ctx.packageManager)
+            val targets =
+                listOf(
+                    "com.vayunmathur.notes" to "com.vayunmathur.notes.intents.InsertIntent",
+                    "com.vayunmathur.clock" to "com.vayunmathur.clock.intents.SetAlarmIntent",
+                    "com.vayunmathur.calendar" to "com.vayunmathur.calendar.intents.InsertIntent",
+                    "com.vayunmathur.contacts" to "com.vayunmathur.contacts.intents.InsertIntent",
+                    "com.vayunmathur.todo" to "com.vayunmathur.todo.intents.InsertTodoIntent",
+                    "com.vayunmathur.communicate" to "com.vayunmathur.communicate.intents.SendMessageIntent",
+                )
+            for ((pkg, cls) in targets) {
+                shadowPm.addActivityIfNotPresent(android.content.ComponentName(pkg, cls))
+            }
+            val throwingActivity = Robolectric.buildActivity(ThrowingNotFoundActivity::class.java).setup().get()
+            val saved = MainActivity.intentLauncherOrNull
+            MainActivity.intentLauncher = IntentLauncher(throwingActivity)
+            try {
+                val calls: List<Pair<String, suspend () -> String>> =
+                    listOf(
+                        "Notes" to {
+                            tools.runTool {
+                                tools.insertNote(NoteData("T", "C"))
+                                "ok"
+                            }
+                        },
+                        "Clock" to {
+                            tools.runTool {
+                                tools.setAlarm(SetAlarmData(7, 30))
+                                "ok"
+                            }
+                        },
+                        "Calendar" to {
+                            tools.runTool {
+                                tools.insertCalendarEvent(EventData("Meet", 1L, 2L))
+                                "ok"
+                            }
+                        },
+                        "Contacts" to {
+                            tools.runTool {
+                                tools.insertContact(ContactData("Ann", "123"))
+                                "ok"
+                            }
+                        },
+                        "Todo" to {
+                            tools.runTool { tools.insertTodo(InsertTodoData("Buy milk")) }
+                        },
+                        "Communicate" to {
+                            tools.runTool {
+                                tools
+                                    .sendMessageV2(
+                                        com.vayunmathur.library.intents.communicate
+                                            .SendMessageRequest("+1", "Sim", "hi"),
+                                    ).toString()
+                            }
+                        },
+                    )
+                for ((appLabel, invokeCall) in calls) {
+                    val result = invokeCall()
+                    assertTrue(result.contains("The $appLabel app"), "$appLabel: $result")
+                    assertTrue(!result.contains("Unable to find explicit activity class"), "$appLabel: $result")
+                    assertTrue(!result.contains("AndroidManifest.xml"), "$appLabel: $result")
+                }
+            } finally {
+                MainActivity.intentLauncher = saved
+            }
+        }
+
+    @Test fun runToolCatchesDirectActivityNotFoundExceptionCleanly() =
+        runTest {
+            val result =
+                tools.runTool {
+                    throw android.content.ActivityNotFoundException(
+                        "Unable to find explicit activity class {com.vayunmathur.notes/com.vayunmathur.notes.intents.InsertIntent}; " +
+                            "have you declared this activity in your AndroidManifest.xml?",
+                    )
+                }
+            assertTrue(result.contains("not installed or needs an update"), result)
+            assertTrue(!result.contains("AndroidManifest.xml"), result)
+            assertTrue(!result.contains("Unable to find explicit activity class"), result)
+        }
 }

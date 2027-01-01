@@ -52,7 +52,7 @@
 - com/vayunmathur/library/util/NavigationMotion.kt — `NavMotion` + `DetailPage`/`ZoomPage`/`FullscreenPage`/`SiblingPage`/`MorphPage`/`LoadingPage` metadata helpers
 - com/vayunmathur/library/util/NavigationOverlay.kt — `OverlayPage()` route kind for panels on a persistent host: an `OverlaySceneStrategy` (registered in `MainNavigation` beside dialog/list-detail) holds host + overlay entries in one `OverlayScene` keyed by the host, the overlay entry's content is published into `OverlayHostState` and rendered by the host's `OverlayHostSlot` (its sheet/side panel), and with no host slot composed the scene renders the entry as a bottom-anchored panel over the still-composed host; the host is composed exactly once across overlay push/pop
 - com/vayunmathur/library/util/NavigationResults.kt
-- com/vayunmathur/library/util/AssistantIntent.kt
+- com/vayunmathur/library/util/AssistantIntent.kt — `AssistantIntent` base activity, `IntentTargetStatus` (`AVAILABLE`/`APP_NOT_INSTALLED`/`ACTIVITY_MISSING`), and `IntentLauncher` (queries `PackageManager.resolveActivity` directly for explicit components and degrades `ActivityNotFoundException` to typed unavailable-target results)
 - com/vayunmathur/library/util/AppMessages.kt — `AppMessages.show()` (never `Toast`)
 - com/vayunmathur/library/util/Notifications.kt
 - com/vayunmathur/library/util/RoomViewModel.kt

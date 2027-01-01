@@ -40,6 +40,7 @@ import com.vayunmathur.library.intents.travel.TripSummaryData
 import com.vayunmathur.library.intents.travel.TripsQuery
 import com.vayunmathur.library.intents.youpipe.SubsLatestQuery
 import com.vayunmathur.library.intents.youpipe.VideoHitData
+import com.vayunmathur.library.util.IntentLauncher
 import com.vayunmathur.openassistant.MainActivity
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
@@ -102,12 +103,37 @@ internal class AssistantToolIntents(
                 "com.vayunmathur.translate",
             )
 
+        internal val WRITE_CONFIRM_INTENT_TARGETS: Map<String, Pair<String, String>> =
+            mapOf(
+                "create_note" to ("com.vayunmathur.notes" to "com.vayunmathur.notes.intents.InsertIntent"),
+                "create_todo" to ("com.vayunmathur.todo" to "com.vayunmathur.todo.intents.InsertTodoIntent"),
+                "complete_todo" to ("com.vayunmathur.todo" to "com.vayunmathur.todo.intents.CompleteTodoIntent"),
+                "create_contact" to ("com.vayunmathur.contacts" to "com.vayunmathur.contacts.intents.InsertIntent"),
+                "create_calendar_event" to
+                    ("com.vayunmathur.calendar" to "com.vayunmathur.calendar.intents.InsertIntent"),
+                "create_location_share_link" to
+                    ("com.vayunmathur.findfamily" to "com.vayunmathur.findfamily.intents.CreateLinkIntent"),
+                "play_music" to ("com.vayunmathur.music" to "com.vayunmathur.music.intents.PlayIntent"),
+                "set_alarm" to ("com.vayunmathur.clock" to "com.vayunmathur.clock.intents.SetAlarmIntent"),
+                "set_timer" to ("com.vayunmathur.clock" to "com.vayunmathur.clock.intents.SetTimerIntent"),
+                "send_message_v2" to
+                    ("com.vayunmathur.communicate" to "com.vayunmathur.communicate.intents.SendMessageIntent"),
+            )
+
         fun appNameFor(packageName: String): String = APP_NAMES[packageName] ?: packageName
 
-        fun getMissingAppMessage(packageName: String): String {
+        fun getMissingAppMessage(
+            packageName: String,
+            needsUpdate: Boolean = false,
+        ): String {
             val appName = appNameFor(packageName)
-            return "The $appName app is required but not installed. " +
-                "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps)."
+            return if (needsUpdate) {
+                "The $appName app is installed but needs an update to support this action. " +
+                    "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps)."
+            } else {
+                "The $appName app is required but not installed. " +
+                    "[Download from GitHub](https://github.com/vayun-mathur/Modern-Apps)."
+            }
         }
 
         fun getLauncherUnavailableMessage(packageName: String): String =
@@ -403,10 +429,17 @@ internal class AssistantToolIntents(
         )
 }
 
-/** Missing App Exception: a string implementation for missing app exception. */
+/** Thrown when a required companion app is not installed or needs an update. */
 class MissingAppException(
     val packageName: String,
-) : Exception("App $packageName is not installed.")
+    val needsUpdate: Boolean = false,
+) : Exception(
+        if (needsUpdate) {
+            "App $packageName needs an update to support this action."
+        } else {
+            "App $packageName is not installed."
+        },
+    )
 
 /** Thrown when a cross-app intent runs before [MainActivity] has registered its [IntentLauncher]. */
 class LauncherUnavailableException(
@@ -449,7 +482,12 @@ suspend inline fun <reified Input : Any, reified Output : Any> launchIntent(
             serializer<Input>(),
             input,
         )
-    if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
+    if (stringOutput == IntentLauncher.missingPackageResult(packageName)) {
+        throw MissingAppException(packageName, needsUpdate = false)
+    }
+    if (stringOutput == IntentLauncher.missingActivityResult(packageName, className)) {
+        throw MissingAppException(packageName, needsUpdate = true)
+    }
     return Json.decodeFromString(serializer<Output>(), stringOutput)
 }
 
@@ -469,5 +507,10 @@ suspend inline fun <reified Input : Any> launchIntentU(
             serializer<Input>(),
             input,
         )
-    if (stringOutput == "package $packageName doesn't exist") throw MissingAppException(packageName)
+    if (stringOutput == IntentLauncher.missingPackageResult(packageName)) {
+        throw MissingAppException(packageName, needsUpdate = false)
+    }
+    if (stringOutput == IntentLauncher.missingActivityResult(packageName, className)) {
+        throw MissingAppException(packageName, needsUpdate = true)
+    }
 }

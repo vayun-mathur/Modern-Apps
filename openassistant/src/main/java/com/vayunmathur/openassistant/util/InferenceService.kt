@@ -28,6 +28,7 @@ import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.ReplyStreamBuffer
 import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
+import com.vayunmathur.openassistant.domain.ToolResultFallback
 import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.TurnGate
 import com.vayunmathur.openassistant.domain.applyStreamChunks
@@ -563,12 +564,14 @@ class InferenceService : Service() {
             Json.parseToJsonElement(json).jsonObject
                 .mapValues { it.value.jsonPrimitive.content }
         }.getOrNull() ?: return true
-        val pending = tools.createPending(ParsedToolCall("send_message_v2", args))
+        val call = ParsedToolCall("send_message_v2", args)
+        val unavailable = tools.unavailableTargetMessage(call)?.let(ToolResultFallback::stripModelGuidance)
+        val pending = if (unavailable == null) tools.createPending(call) else null
         if (pending == null) {
             store.upsert(
                 DbMessage(
                     conversationId = conversationId,
-                    text = "Message could not be sent: missing details.",
+                    text = unavailable ?: "Message could not be sent: missing details.",
                     role = "assistant",
                     timestamp = Clock.System.now().toEpochMilliseconds(),
                 ),
@@ -623,7 +626,7 @@ class InferenceService : Service() {
         store.upsert(
             DbMessage(
                 conversationId = conversationId,
-                text = "Confirmed \"${pending.name}\": $result",
+                text = "Confirmed \"${pending.name}\": ${ToolResultFallback.stripModelGuidance(result)}",
                 role = "assistant",
                 timestamp = Clock.System.now().toEpochMilliseconds(),
             ),

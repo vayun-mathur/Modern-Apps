@@ -209,6 +209,12 @@ class MamlChatEngineFakeModelTest {
 
     @Test fun pendingConfirmationDiscardsRenderedUiSoFollowUpHasNoStaleCard() =
         runBlocking {
+            org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(
+                android.content.ComponentName(
+                    "com.vayunmathur.communicate",
+                    "com.vayunmathur.communicate.intents.SendMessageIntent",
+                ),
+            )
             var calls = 0
             val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }
             val fake =
@@ -243,6 +249,12 @@ class MamlChatEngineFakeModelTest {
 
     @Test fun sendMessageScriptGatesAndCancelNeverExecutes() =
         runBlocking {
+            org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(
+                android.content.ComponentName(
+                    "com.vayunmathur.communicate",
+                    "com.vayunmathur.communicate.intents.SendMessageIntent",
+                ),
+            )
             var calls = 0
             val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }
             val fake =
@@ -1089,6 +1101,67 @@ class MamlChatEngineFakeModelTest {
             val expected = "Tim Berners-Lee invented it in 1989 [[1]]($exactUrl), plain [1], bad [9]."
             assertEquals(ChatResult.Reply(expected, halted = false), result)
             assertEquals(expected, streamed.last())
+            e.close()
+        }
+
+    @Test fun missingNotesAppSkipsConfirmationCardAndReportsFriendlyMessage() =
+        runBlocking {
+            var calls = 0
+            val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }
+            var observedContinuation = ""
+            val fake =
+                FakeTextModel(script = { continuation, onToken ->
+                    calls++
+                    if (calls == 1) {
+                        "<|tool_call>call:create_note{title:${quoted("User Profile Info")}," +
+                            "content:${quoted("User's name is UpFour")}}<tool_call|>"
+                    } else {
+                        observedContinuation = continuation
+                        onToken("Notes is not installed.")
+                        "Notes is not installed."
+                    }
+                })
+            val e = engine(fake)
+            val result = e.chat(ChatRequest("sys", emptyList(), "Remember my name"), tools()) { true }
+            assertEquals(ChatResult.Reply("Notes is not installed.", halted = false), result)
+            assertEquals(2, calls, "must return missing-app tool response instead of pausing on Confirm card")
+            assertTrue(
+                observedContinuation.contains("The Notes app is required but not installed."),
+                observedContinuation,
+            )
+            assertTrue(!observedContinuation.contains("ActivityNotFoundException"), observedContinuation)
+            e.close()
+        }
+
+    @Test fun outdatedNotesAppSkipsConfirmationCardAndReportsUpdateNeeded() =
+        runBlocking {
+            org.robolectric.Shadows.shadowOf(ctx.packageManager).installPackage(
+                android.content.pm.PackageInfo().apply { packageName = "com.vayunmathur.notes" },
+            )
+            var calls = 0
+            val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }
+            var observedContinuation = ""
+            val fake =
+                FakeTextModel(script = { continuation, _ ->
+                    calls++
+                    if (calls == 1) {
+                        "<|tool_call>call:create_note{title:${quoted("Profile")}," +
+                            "content:${quoted("Body")}}<tool_call|>"
+                    } else {
+                        observedContinuation = continuation
+                        ""
+                    }
+                })
+            val e = engine(fake)
+            val result = e.chat(ChatRequest("sys", emptyList(), "Save a note"), tools()) { true }
+            assertTrue(result is ChatResult.Reply, "$result")
+            val replyText = (result as ChatResult.Reply).text
+            assertTrue(replyText.contains("The Notes app is installed but needs an update"), replyText)
+            assertTrue(!replyText.contains("Try to help the user"), replyText)
+            assertTrue(
+                observedContinuation.contains("The Notes app is installed but needs an update"),
+                observedContinuation,
+            )
             e.close()
         }
 }

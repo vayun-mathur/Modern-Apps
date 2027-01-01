@@ -255,6 +255,8 @@ class LibraryAndroid2Test {
     }
 
     @Test fun intentLauncherBuildsIntentAndStaysPendingWithoutResponse() = runBlocking {
+        val targetComponent = android.content.ComponentName("com.example.target", "com.example.target.AnswerIntent")
+        Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(targetComponent)
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).create().get()
         val launcher = IntentLauncher(activity)
         // Robolectric's parcel shadow drops the ResultReceiver binder, so the

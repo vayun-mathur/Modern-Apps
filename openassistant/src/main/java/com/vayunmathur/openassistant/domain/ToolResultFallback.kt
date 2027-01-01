@@ -14,6 +14,7 @@ object ToolResultFallback {
     private const val SUCCESS_PREFIX = "Success:"
     private const val ERROR_PREFIX = "Error:"
     private const val MISSING_APP_MARKER = " app is required but not installed."
+    private const val OUTDATED_APP_MARKER = " app is installed but needs an update"
     private val MODEL_GUIDANCE_SUFFIXES =
         listOf(
             " Try to help the user with your own knowledge instead.",
@@ -38,7 +39,7 @@ object ToolResultFallback {
         val raw = call.result.trim()
         if (raw.isEmpty()) return null
         if (raw.equals("UI rendered", ignoreCase = true)) return null
-        if (raw.contains(MISSING_APP_MARKER)) {
+        if (raw.contains(MISSING_APP_MARKER) || raw.contains(OUTDATED_APP_MARKER)) {
             return stripModelGuidance(raw)
         }
         if (raw.startsWith(SUCCESS_PREFIX, ignoreCase = true)) {
@@ -57,7 +58,8 @@ object ToolResultFallback {
         return raw
     }
 
-    private fun stripModelGuidance(text: String): String {
+    /** Strips internal model-only fallback instructions before showing a tool result to the user. */
+    fun stripModelGuidance(text: String): String {
         var cleaned = text.trim()
         for (suffix in MODEL_GUIDANCE_SUFFIXES) {
             if (cleaned.endsWith(suffix)) {

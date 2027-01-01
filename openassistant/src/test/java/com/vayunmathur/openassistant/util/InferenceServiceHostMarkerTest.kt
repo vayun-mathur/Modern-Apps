@@ -102,7 +102,17 @@ class InferenceServiceHostMarkerTest {
     private fun sendMarker(body: String = "running late") =
         """[HostSendMsg {"address":"+15551234","line":"Sim","body":"$body"}]"""
 
+    private fun registerCommunicateSendIntent() {
+        org.robolectric.Shadows.shadowOf(ctx.packageManager).addActivityIfNotPresent(
+            android.content.ComponentName(
+                "com.vayunmathur.communicate",
+                "com.vayunmathur.communicate.intents.SendMessageIntent",
+            ),
+        )
+    }
+
     @Test fun hostSendMarkerCreatesPendingConfirmationCard() {
+        registerCommunicateSendIntent()
         val service = startService(InferenceServiceFakeEngineTest.FakeEngine())
         service.onStartCommand(intent(11L, sendMarker()), 0, 1)
         await("confirm card stored") {
@@ -138,7 +148,17 @@ class InferenceServiceHostMarkerTest {
         assertEquals(null, fake.lastRequest, "a host marker must not start a model turn")
     }
 
+    @Test fun hostSendMarkerReportsMissingCommunicateWithoutCreatingPending() {
+        val service = startService(InferenceServiceFakeEngineTest.FakeEngine())
+        service.onStartCommand(intent(17L, sendMarker()), 0, 1)
+        await("missing app message stored") {
+            messageDao.assistantTexts(17L).any { it.contains("The Communicate app is required but not installed.") }
+        }
+        assertTrue(pendingDao.rows.isEmpty(), "missing companion app must not create a pending confirmation card")
+    }
+
     @Test fun hostConfirmExecutesPendingAndWritesAudit() {
+        registerCommunicateSendIntent()
         val engine = InferenceServiceFakeEngineTest.FakeEngine()
         val service = startService(engine)
         service.onStartCommand(intent(14L, sendMarker("confirm me")), 0, 1)
@@ -174,6 +194,7 @@ class InferenceServiceHostMarkerTest {
     }
 
     @Test fun retryAfterHostConfirmDoesNotReexecuteOrReportConsumedFailure() {
+        registerCommunicateSendIntent()
         val firstEngine = InferenceServiceFakeEngineTest.FakeEngine(
             chatBehavior = { _, _ -> throw IllegalStateException("transient engine failure") },
         )

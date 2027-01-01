@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.openassistant.data.AppDatabase
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.util.InferenceService
-import com.vayunmathur.openassistant.util.ShadowUnresolvableIntent
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -18,7 +17,6 @@ import kotlin.test.assertTrue
  * for every cross-app tool, device-local tools, and memory tools.
  */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
-@org.robolectric.annotation.Config(shadows = [ShadowUnresolvableIntent::class])
 class AssistantToolsInvokeTest {
     private lateinit var db: AppDatabase
     private lateinit var tools: AssistantTools
@@ -402,4 +400,44 @@ class AssistantToolsInvokeTest {
             assertEquals(expected, spec.risk, spec.name)
         }
     }
+
+    @Test fun unavailableTargetMessageGuardsWriteConfirmToolsBeforePrompting() =
+        runBlocking {
+            val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            val shadowPm = org.robolectric.Shadows.shadowOf(ctx.packageManager)
+            val noteCall = ParsedToolCall("create_note", mapOf("title" to "Profile", "content" to "Name"))
+
+            // 1. Companion app not installed -> friendly message before confirmation.
+            val missing = tools.unavailableTargetMessage(noteCall)
+            assertTrue(missing != null && missing.startsWith("The Notes app is required but not installed."), "$missing")
+
+            // Confirming a previously queued call when Notes is absent still returns a clean message.
+            val pendingMissing = tools.createPending(noteCall)!!
+            val confirmedMissing = tools.invokeConfirmed(pendingMissing.id)
+            assertTrue(confirmedMissing.startsWith("The Notes app is required but not installed."), confirmedMissing)
+            assertTrue(!confirmedMissing.contains("Unable to find explicit activity class"), confirmedMissing)
+
+            // 2. Companion package installed without InsertIntent -> update-needed message.
+            shadowPm.installPackage(
+                android.content.pm.PackageInfo().apply { packageName = "com.vayunmathur.notes" },
+            )
+            val outdated = tools.unavailableTargetMessage(noteCall)
+            assertTrue(
+                outdated != null && outdated.contains("The Notes app is installed but needs an update"),
+                "$outdated",
+            )
+            val pendingOutdated = tools.createPending(noteCall)!!
+            val confirmedOutdated = tools.invokeConfirmed(pendingOutdated.id)
+            assertTrue(confirmedOutdated.contains("The Notes app is installed but needs an update"), confirmedOutdated)
+            assertTrue(!confirmedOutdated.contains("AndroidManifest.xml"), confirmedOutdated)
+
+            // 3. Explicit InsertIntent registered -> preflight passes (returns null).
+            shadowPm.addActivityIfNotPresent(
+                android.content.ComponentName("com.vayunmathur.notes", "com.vayunmathur.notes.intents.InsertIntent"),
+            )
+            assertEquals(null, tools.unavailableTargetMessage(noteCall))
+
+            // 4. Local WRITE_CONFIRM tool (remove_memory) needs no companion app -> returns null.
+            assertEquals(null, tools.unavailableTargetMessage(ParsedToolCall("remove_memory", mapOf("id" to "1"))))
+        }
 }

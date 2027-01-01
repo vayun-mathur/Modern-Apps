@@ -1,5 +1,6 @@
 package com.vayunmathur.openassistant.platform
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import com.vayunmathur.library.intents.astronomy.AstronomyTonightData
 import com.vayunmathur.library.intents.astronomy.TonightQuery
@@ -58,15 +59,18 @@ import kotlinx.coroutines.CancellationException
 internal abstract class AssistantCoreToolIntents(
     protected val context: Context,
 ) {
-    fun handleMissingApp(packageName: String): String {
-        Log.dev("AssistantToolSet", "Handling missing app: $packageName")
+    fun handleMissingApp(
+        packageName: String,
+        needsUpdate: Boolean = false,
+    ): String {
+        Log.dev("AssistantToolSet", "Handling missing app: $packageName (needsUpdate=$needsUpdate)")
         val suffix =
             if (packageName in AssistantToolIntents.LIVE_INFO_PACKAGES) {
                 " Use web_search to answer with current information instead if helpful."
             } else {
                 " Try to help the user with your own knowledge instead."
             }
-        return AssistantToolIntents.getMissingAppMessage(packageName) + suffix
+        return AssistantToolIntents.getMissingAppMessage(packageName, needsUpdate) + suffix
     }
 
     suspend fun runTool(block: suspend () -> String): String =
@@ -75,9 +79,12 @@ internal abstract class AssistantCoreToolIntents(
         } catch (e: CancellationException) {
             throw e
         } catch (e: MissingAppException) {
-            handleMissingApp(e.packageName)
+            handleMissingApp(e.packageName, e.needsUpdate)
         } catch (e: LauncherUnavailableException) {
             AssistantToolIntents.getLauncherUnavailableMessage(e.packageName)
+        } catch (e: ActivityNotFoundException) {
+            Log.error("AssistantToolSet", "Companion intent activity not found", e)
+            "Error: The required companion app is not installed or needs an update."
         } catch (expected: Exception) {
             "Error: ${expected.message}"
         }
