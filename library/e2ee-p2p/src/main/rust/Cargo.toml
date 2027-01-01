@@ -9,12 +9,17 @@ license = "GPL-2.0-only"
 name = "e2ee_pqc"
 crate-type = ["cdylib", "rlib"]
 
+[features]
+android-nostd = []
+
 [dependencies]
-fips203.workspace = true
-fips204.workspace = true
-sha2.workspace = true
-sha3.workspace = true
-shake.workspace = true
+fips203 = { version = "0.4.3", default-features = false, features = ["ml-kem-768"] }
+fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-65"] }
+sha2 = { version = "0.11.1", default-features = false }
+shake = { version = "0.1", default-features = false }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
 jni.workspace = true
 rand.workspace = true
 rand_core.workspace = true
+sha3.workspace = true

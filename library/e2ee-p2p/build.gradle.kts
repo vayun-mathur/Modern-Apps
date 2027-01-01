@@ -36,6 +36,10 @@ rustNativeLib(
     } else {
         emptyList()
     },
+    // Non-empty features opts e2ee_pqc out of multi-crate BatchCargoBuild (`-Pmodernapps.batchCargo=true`)
+    // so Cargo workspace feature unification from std crates (`subtle/std`, `zeroize/std`, `digest/std`)
+    // cannot inject `libstd` into this `#![no_std]` Android cdylib (`E0152` duplicate `panic_impl`).
+    features = listOf("android-nostd"),
 )
 
 // Only the classes below actually load a native library: PqcTest drives
