@@ -1,13 +1,22 @@
 -dontwarn java.beans.**
-# DEBT (perf score): -dontobfuscate disables name obfuscation repo-wide, so R8
-# shrinking/optimization runs but renaming does not. Removing it is NOT done
-# here: JNI/Rust literal-name lookups, Room/serialization reflection and
-# Glance reflective instantiation are only partly covered by the keeps below,
-# and no device verification is in scope for this change. Follow-up: remove
-# this line per-app behind release smoke tests, starting with an app with no
-# Rust/JNI and no reflective instantiation, and narrow the broad keeps below
-# (io.grpc/okhttp in :appstore, RoomDatabase { *; }) as coverage allows.
--dontobfuscate
+# Enable R8 name obfuscation & package flattening for third-party dependencies
+# (androidx.**, kotlin.**, kotlinx.**, etc., which ship their own consumer R8
+# rules), while preserving own-code names (com.vayunmathur.**, org.schabi.**,
+# org.signal.**) and Throwable class names. `allowshrinking,allowoptimization`
+# keeps full R8 inlining, dead-code elimination, and class merging active on
+# own code while leaving surviving class/member names unrenamed for readable
+# stack traces, Navigation route names, and reflection (explicit JNI/Room/
+# Glance entry points below remain pinned without `allowoptimization`).
+-repackageclasses 'o'
+-keep,allowshrinking,allowoptimization class !com.vayunmathur.**$$*, !com.vayunmathur.**$0*, !com.vayunmathur.**$1*, !com.vayunmathur.**$2*, !com.vayunmathur.**$3*, !com.vayunmathur.**$4*, !com.vayunmathur.**$5*, !com.vayunmathur.**$6*, !com.vayunmathur.**$7*, !com.vayunmathur.**$8*, !com.vayunmathur.**$9*, com.vayunmathur.** { *; }
+-keep,allowshrinking,allowoptimization class !org.schabi.**$$*, !org.schabi.**$0*, !org.schabi.**$1*, !org.schabi.**$2*, !org.schabi.**$3*, !org.schabi.**$4*, !org.schabi.**$5*, !org.schabi.**$6*, !org.schabi.**$7*, !org.schabi.**$8*, !org.schabi.**$9*, org.schabi.** { *; }
+-keep,allowshrinking,allowoptimization class org.signal.** { *; }
+-keep,allowshrinking,allowoptimization class * extends java.lang.Throwable
+-keepclassmembers class * extends java.lang.Throwable {
+    *** statusCode;
+    *** code;
+    *** status;
+}
 
 # Annotation metadata is read reflectively by Room, kotlinx.serialization and
 # protobuf-lite, so these stay repo-wide. MethodParameters is deliberately NOT
@@ -16,9 +25,10 @@
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault,Signature
 
 # Protobuf Lite - the generated runtime schema accesses message fields (e.g.
-# platform_) reflectively, so R8 must not strip them. Without this you get
-# "Field platform_ for ...SystemInfo not found" at runtime in release builds.
--keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+# platform_) reflectively, so R8 must not strip them on live message types.
+# Using -keepclassmembers (matching androidx.datastore and health.connect's own
+# rules) lets R8 tree-shake unused proto classes and unused builder/accessor
+# methods instead of retaining every GeneratedMessageLite subclass wholesale.
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite {
     <fields>;
 }
@@ -55,10 +65,14 @@
     private void fetchTrafficData(double, double, double, double, int, boolean);
 }
 
-# maps/src/main/rust/src/lib.rs:234,575,765 — FindClass + new_object on these two
-# nested result types. Neither declares a native method.
+# maps/src/main/rust/src/jni/** — FindClass + new_object on these nested
+# result types. None declare a native method.
 -keep class com.vayunmathur.maps.util.OfflineRouter$RawStep { <init>(...); }
 -keep class com.vayunmathur.maps.util.OfflineRouter$RawDeparture { <init>(...); }
+-keep class com.vayunmathur.maps.util.OfflineRouter$RawTripStop { <init>(...); }
+-keep class com.vayunmathur.maps.util.OfflineRouter$RawTripItinerary { <init>(...); }
+-keep class com.vayunmathur.maps.util.OfflineRouter$RawRailLine { <init>(...); }
+-keep class com.vayunmathur.maps.util.OfflineRouter$RawVehicle { <init>(...); }
 
 # euicc/src/main/rust/src/jni.rs:29 — call_static_method("transmitApdu", "([B)[B").
 -keep class com.vayunmathur.euicc.EuiccNative {
@@ -70,16 +84,32 @@
 # keeps in appstore/proguard-rules.pro. They were previously in this shared file,
 # where every app carried rules for libraries it does not ship.
 
-# --- Room migrations — keep reflective Companion access (see SqlCipher.kt:93, FFDatabase.kt:160) ---
--keep class * extends androidx.room3.RoomDatabase { *; }
--keep class * implements com.vayunmathur.library.util.DatabaseMigrations { *; }
-# SqlCipher.kt:93 calls dbClass.getDeclaredField("Companion"), and dbClass is
-# always a RoomDatabase subclass — so this only has to cover those rather than
-# every class in every app. The keep above already retains all members of a
-# RoomDatabase subclass; spelling it out keeps the requirement visible if that
-# rule is ever tightened.
--keepclassmembers class * extends androidx.room3.RoomDatabase { *** Companion; }
--keep class androidx.room3.migration.Migration { *; }
+# --- Room migrations — keep reflective Companion access (see SqlCipher.kt:81, FFDatabase.kt:249) ---
+# androidx.room3:room3-runtime already keeps `<init>()` on RoomDatabase subclasses.
+# SqlCipher.kt reads `dbClass.getDeclaredField("Companion")` and casts it to
+# DatabaseMigrations, so only the Companion field/class on live RoomDatabase
+# subclasses and their DatabaseMigrations getters need to be retained (non-Room
+# apps retain zero Room classes).
+-keepclassmembers class * extends androidx.room3.RoomDatabase {
+    *** Companion;
+}
+-if class * extends androidx.room3.RoomDatabase
+-keep class <1>$Companion implements com.vayunmathur.library.util.DatabaseMigrations {
+    public java.util.List getMigrations();
+    public java.util.Set getDestructiveMigrationFrom();
+}
+-keepclassmembers class * implements com.vayunmathur.library.util.DatabaseMigrations {
+    public java.util.List getMigrations();
+    public java.util.Set getDestructiveMigrationFrom();
+}
+
+# --- PreviewStringCapture (host-side :metadata screenshot tests only) ---
+# modernapps.stringCaptureDir is only ever set during host-side :metadata runs,
+# never in release APKs. Returning null lets R8 strip PreviewStringCaptureHost,
+# dumpSemantics, and popup capture hooks from every release DEX.
+-assumenosideeffects class com.vayunmathur.library.ui.PreviewStringCaptureKt {
+    public static java.lang.String previewCaptureDir*() return null;
+}
 
 # --- Glance widgets — keep classes instantiated reflectively ---
 # Glance instantiates ActionCallbacks via

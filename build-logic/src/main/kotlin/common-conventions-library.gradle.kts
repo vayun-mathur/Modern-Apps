@@ -167,6 +167,11 @@ configure<com.android.build.api.dsl.LibraryExtension> {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.androidx.sqlite)
+        implementation(libs.androidx.sqlite.framework)
+    }
+
     // Repo-specific lint checks (currently: no Toast).
     lintChecks(project(":lint-rules"))
 

@@ -81,7 +81,4 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.core)
     implementation(files(extractUsedMaterialIcons.flatMap { it.outputJar }))
     testImplementation(libs.androidx.compose.material.icons.extended)
-    // Health Connect client for the consolidated permission gate's async grant probe.
-    implementation(libs.androidx.connect.client)
-
 }

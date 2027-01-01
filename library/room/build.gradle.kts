@@ -9,7 +9,9 @@ dependencies {
     implementation(project(":library"))
 
     // Room 3 + OS sqlite-framework (AndroidSQLiteDriver). Exposed via `api`
-    // because the inline `buildDatabase` body is inlined at app call sites.
+    // because RoomRepository, DatabaseMigrations, and inline `buildDatabase`
+    // expose RoomDatabase/Migration on this module's ABI.
+    api(libs.androidx.room3.runtime)
     implementRoom(libs)
     // The test database's generated impl, for repository/buildDatabase tests.
     add("kspTest", libs.androidx.room3.compiler)

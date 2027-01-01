@@ -22,8 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -83,8 +81,9 @@ fun AppPermissionsGate(
     }
     var healthProbed by remember(spec) { mutableStateOf(healthRequirements.isEmpty()) }
     LaunchedEffect(spec, resumeEpoch) {
-        if (healthRequirements.isNotEmpty()) {
-            healthProbed = probeHealthConnectGrants(context)
+        val firstHealth = healthRequirements.firstOrNull()
+        if (firstHealth != null) {
+            healthProbed = probeHealthConnectGrants(context, firstHealth)
         }
     }
 
@@ -199,8 +198,9 @@ private fun RequirementRow(
             )
         }
         is PermissionRequirement.HealthConnect -> {
+            val contract = remember(requirement) { requirement.createContract() }
             val launcher = rememberLauncherForActivityResult(
-                contract = PermissionController.createRequestPermissionResultContract(),
+                contract = contract,
             ) { granted ->
                 if (granted.containsAll(requirement.permissions)) {
                     HealthConnectGrantCache.granted = granted
@@ -425,10 +425,12 @@ private fun runtimeLabels(permissions: Array<String>): Pair<String, String> {
 // Broad catch is deliberate: Health Connect IPC can fail with IllegalStateException,
 // SecurityException, RemoteException, or OEM runtime errors when missing/unavailable.
 @Suppress("TooGenericExceptionCaught")
-private suspend fun probeHealthConnectGrants(context: Context): Boolean =
+private suspend fun probeHealthConnectGrants(
+    context: Context,
+    requirement: PermissionRequirement.HealthConnect,
+): Boolean =
     try {
-        val client = HealthConnectClient.getOrCreate(context)
-        HealthConnectGrantCache.granted = client.permissionController.getGrantedPermissions()
+        HealthConnectGrantCache.granted = requirement.probeGranted(context)
         true
     } catch (e: CancellationException) {
         throw e

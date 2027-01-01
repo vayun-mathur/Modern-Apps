@@ -27,7 +27,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 ### Shared modules (only pull when row above says so)
 | Module | Path | What it owns |
 | :--- | :--- | :--- |
-| base | `library/` | nav keys, `AssistantIntent`, IPC DTOs (`library.intents.<app>`), `RoomRepository` base |
+| base | `library/` | nav keys, `AssistantIntent`, IPC DTOs (`library.intents.<app>`), `DatabaseItem` interfaces, backup/DataStore/game-hub helpers |
 | ui | `library/ui/` | `Icons.kt` + generated wrappers from `library/ui/icons.tsv` (ONLY `Icon()`/`painterResource()` allowed there and in the generated source), `AppScaffold` family, `DynamicTheme`, messenger/`AppMessages`, motion helpers |
 | network | `library/network/` | `NetworkClient` (HTTP/2 pooled + `HttpURLConnection` fallback, WebSocket, `StaticMirror`; TLS enforced by OS `network_security_config.xml`), `OfflineAware` banner |
 | room | `library/room/` | Room 3 + OS `sqlite-framework` (`AndroidSQLiteDriver`) + SQLCipher v4 migrator (`implementRoom(libs)`) |

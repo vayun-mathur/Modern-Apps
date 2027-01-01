@@ -23,7 +23,11 @@ internal data class PreviewCaptureTarget(
     val previewName: String,
 )
 
-internal val LocalPreviewCaptureTarget = staticCompositionLocalOf<PreviewCaptureTarget?> { null }
+internal object PreviewStringCaptureRuntime {
+    val localTarget = staticCompositionLocalOf<PreviewCaptureTarget?> { null }
+    val previewMethodRegex = Regex("^Preview\\d\\w*$")
+    val whitespaceRun = Regex("\\s+")
+}
 
 /**
  * Screenshot-test-only capture of rendered Compose text nodes and their pixel
@@ -68,7 +72,7 @@ internal fun PreviewStringCaptureHost(
                 }
             }
         }
-    CompositionLocalProvider(LocalPreviewCaptureTarget provides target) {
+    CompositionLocalProvider(PreviewStringCaptureRuntime.localTarget provides target) {
         Box(modifier = Modifier.onGloballyPositioned { dump() }) {
             content()
         }
@@ -80,11 +84,12 @@ internal fun PreviewStringCaptureHost(
  * Called inside popup-window wrappers (`AlertDialog`, `DatePickerDialog`,
  * `ModalBottomSheet`) so previews that render inside a separate Dialog/Popup
  * Compose window also dump that window's semantics text + bounds. No-op when
- * [LocalPreviewCaptureTarget] is null (all production APKs).
+ * [PreviewStringCaptureRuntime.localTarget] is null (all production APKs).
  */
 @Composable
 internal fun PreviewStringCapturePopupEffect() {
-    val target = LocalPreviewCaptureTarget.current ?: return
+    if (previewCaptureDir() == null) return
+    val target = PreviewStringCaptureRuntime.localTarget.current ?: return
     val view = LocalView.current
     DisposableEffect(target, view) {
         val listener =
@@ -98,14 +103,11 @@ internal fun PreviewStringCapturePopupEffect() {
     SideEffect { dumpSemantics(target.dir, target.previewName, view, isPopup = true) }
 }
 
-private val PREVIEW_METHOD_REGEX = Regex("^Preview\\d\\w*$")
-private val WHITESPACE_RUN = Regex("\\s+")
-
 private fun findPreviewMethodName(): String? {
     val frames = Thread.currentThread().stackTrace
     for (frame in frames) {
         val m = frame.methodName
-        if (PREVIEW_METHOD_REGEX.matches(m)) return m
+        if (PreviewStringCaptureRuntime.previewMethodRegex.matches(m)) return m
     }
     for (frame in frames) {
         if (frame.className.contains("Preview") && !frame.className.contains("PreviewStringCapture")) {
@@ -170,7 +172,7 @@ private fun appendLine(
     h: Int,
     raw: String,
 ) {
-    val clean = WHITESPACE_RUN.replace(raw, " ").trim()
+    val clean = PreviewStringCaptureRuntime.whitespaceRun.replace(raw, " ").trim()
     if (clean.isNotEmpty()) {
         lines.add("$kind\t$x\t$y\t$w\t$h\t$clean")
     }

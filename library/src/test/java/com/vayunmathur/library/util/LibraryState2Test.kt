@@ -4,25 +4,20 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import androidx.room3.Room
-import androidx.room3.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.delay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.datetime.LocalTime
-import kotlin.time.Instant
 
-/** Converters, MatchingDao, LevelStats, DailyChallenge, Achievements, AppMessages. */
+/** LevelStats, DailyChallenge, Achievements, AppMessages. */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(sdk = [34])
 class LibraryState2Test {
@@ -42,53 +37,6 @@ class LibraryState2Test {
     private class TestLevelStats(context: Context, name: String) : LevelStatsRepository(context, name) {
         fun bump(key: String) = incrementCounter(key)
         fun count(key: String) = getCounter(key)
-    }
-
-    @Test fun defaultConvertersRoundTrip() {
-        val c = DefaultConverters()
-        val instant = Instant.fromEpochSeconds(1_700_000_000)
-        assertEquals(instant, c.toInstant(c.fromInstant(instant)))
-        assertNull(c.fromInstantNullable(null)); assertNull(c.toInstantNullable(null))
-        assertEquals(instant, c.toInstantNullable(c.fromInstantNullable(instant)))
-        assertEquals(listOf(1L, 2L), c.toList(c.fromList(listOf(1L, 2L))))
-        assertNull(c.fromList(null)); assertNull(c.toList(null))
-        assertEquals(listOf("a", "b"), c.toListS(c.fromListS(listOf("a", "b"))))
-        assertEquals(1500L, c.fromDuration(1500.milliseconds))
-        assertEquals(1500.milliseconds, c.toDuration(1500L))
-        assertNull(c.fromDurationNullable(null)); assertNull(c.toDurationNullable(null))
-        assertEquals(LocalTime(13, 30, 15), c.toLocalTime(c.fromLocalTime(LocalTime(13, 30, 15))))
-    }
-
-    @Test fun matchingDaoCrudAndDirections() = runBlocking {
-        val db = Room.inMemoryDatabaseBuilder(ctx, LibraryState2TestDb::class.java).allowMainThreadQueries().build()
-        try {
-            val dao = db.matchingDao()
-            val id = dao.upsert(ManyManyMatching(leftID = 1, rightID = 10, type = 7))
-            assertTrue(id > 0)
-            dao.upsert(listOf(ManyManyMatching(1, 11, 7), ManyManyMatching(2, 10, 7), ManyManyMatching(1, 10, 8)))
-            assertEquals(listOf(10L, 11L), dao.getFromLeft(1, 7).sorted())
-            assertEquals(listOf(1L, 2L), dao.getFromRight(10, 7).sorted())
-            assertEquals(3, dao.flow().first().count { it.type == 7 })
-            dao.deleteMatch(1, 10, 7)
-            assertEquals(listOf(11L), dao.getFromLeft(1, 7))
-            dao.deleteFromRight(10, 7)
-            assertEquals(emptyList(), dao.getFromRight(10, 7))
-            dao.deleteFromLeft(1, 7)
-            assertEquals(emptyList(), dao.getFromLeft(1, 7))
-            // Remaining row is type 8; deleteByType then clear.
-            dao.deleteByType(8)
-            assertTrue(dao.flow().first().isEmpty())
-            val row = ManyManyMatching(5, 6, 1)
-            dao.upsert(row)
-            val stored = dao.flow().first().single()
-            assertEquals(1, dao.delete(stored))
-            closeCachedDatabase<LibraryState2TestDb>() // no cached db: must be a safe no-op
-            databases[LibraryState2TestDb::class] = db
-            closeCachedDatabase<LibraryState2TestDb>()
-            assertFalse(databases.containsKey(LibraryState2TestDb::class))
-        } finally {
-            runCatching { db.close() }
-        }
     }
 
     @Test fun levelStatsKeepsLowestAndRetainsOnly() {
@@ -232,9 +180,4 @@ class LibraryState2Test {
         assertEquals(a, status.achievement)
         assertEquals(Achievement("id1", "Name", "Desc"), a)
     }
-}
-
-@androidx.room3.Database(entities = [ManyManyMatching::class], version = 1, exportSchema = false)
-abstract class LibraryState2TestDb : RoomDatabase() {
-    abstract fun matchingDao(): MatchingDao
 }

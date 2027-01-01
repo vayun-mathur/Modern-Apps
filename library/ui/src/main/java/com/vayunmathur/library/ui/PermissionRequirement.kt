@@ -1,9 +1,12 @@
 package com.vayunmathur.library.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.Composable
 import androidx.core.content.ContextCompat
 
@@ -90,10 +93,28 @@ sealed interface PermissionRequirement {
      * synchronous check reports the last probed value: the gate probes on launch
      * and on every resume and caches it. Until the first probe completes the gate
      * holds on a loading state rather than flashing the wall.
+     *
+     * [probeGranted] and [createContract] are supplied by Health Connect-using apps
+     * (`:health`, `:things`) so `:library:ui` does not pull `connect-client`, its
+     * protos, or Guava into every non-Health app in the suite.
      */
-    data class HealthConnect(val permissions: Set<String>) : PermissionRequirement {
+    data class HealthConnect(
+        val permissions: Set<String>,
+        val probeGranted: suspend (Context) -> Set<String> = { emptySet() },
+        val createContract: () -> ActivityResultContract<Set<String>, Set<String>> = {
+            UnavailableHealthConnectContract
+        },
+    ) : PermissionRequirement {
         override fun isGranted(context: Context): Boolean =
             HealthConnectGrantCache.granted?.containsAll(permissions) == true
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is HealthConnect) return false
+            return permissions == other.permissions
+        }
+
+        override fun hashCode(): Int = permissions.hashCode()
     }
 
     /** Factories for the common permission requirements. */
@@ -117,6 +138,13 @@ sealed interface PermissionRequirement {
 internal object HealthConnectGrantCache {
     @Volatile
     var granted: Set<String>? = null
+}
+
+private object UnavailableHealthConnectContract : ActivityResultContract<Set<String>, Set<String>>() {
+    override fun createIntent(context: Context, input: Set<String>): Intent =
+        throw ActivityNotFoundException("Health Connect contract not configured")
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Set<String> = emptySet()
 }
 
 /** What the consolidated gate shows and requires. */

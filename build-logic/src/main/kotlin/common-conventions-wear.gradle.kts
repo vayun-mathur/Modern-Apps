@@ -315,8 +315,20 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     packaging {
         resources {
             excludes += setOf(
-                "META-INF/LICENSE.md",
-                "META-INF/NOTICE.md",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/DEPENDENCIES",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/androidx/**",
+                "META-INF/*.version",
+                "META-INF/*.kotlin_module",
+                "META-INF/proguard/**",
+                "META-INF/com.android.tools/**",
+                "DebugProbesKt.bin",
+                "kotlin-tooling-metadata.json",
+                "kotlin/*.kotlin_builtins",
+                "kotlin/**/*.kotlin_builtins",
             )
             excludes += setOf("**/*.proto", "*.proto")
         }
@@ -351,6 +363,11 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.androidx.sqlite)
+        implementation(libs.androidx.sqlite.framework)
+    }
+
     // Kotlin Coroutines — align main/runtime classpaths with kotlinx-coroutines-test
     // so devRuntimeClasspath, releaseRuntimeClasspath, and test classpaths all
     // resolve the catalog's kotlinxCoroutines version without version skew.

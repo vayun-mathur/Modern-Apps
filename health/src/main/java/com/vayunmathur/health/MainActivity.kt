@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -150,7 +151,13 @@ class MainActivity : MaActivity() {
                     // Dose reminders post notifications; without this grant they would silently
                     // never appear. No-op pre-Tiramisu, where notifications are not runtime-gated.
                     PermissionRequirement.notifications(),
-                    PermissionRequirement.HealthConnect(PERMISSIONS),
+                    PermissionRequirement.HealthConnect(
+                        permissions = PERMISSIONS,
+                        probeGranted = { ctx ->
+                            HealthConnectClient.getOrCreate(ctx).permissionController.getGrantedPermissions()
+                        },
+                        createContract = { PermissionController.createRequestPermissionResultContract() },
+                    ),
                 )
             )
         ) {

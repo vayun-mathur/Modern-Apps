@@ -10,8 +10,8 @@
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** Base library every module depends on — navigation keys, cross-app `AssistantIntent` + shared IPC DTOs (`intents/<app>`), `RoomRepository` base, messenger, backup/storage helpers, game-hub reporting.
-**How to use:** Routes implement `util/NavKey`; screens navigate via `util/Navigation.kt` (+ bottom-bar/motion/results helpers). Cross-app calls go through `AssistantIntent<In,Out>` with DTOs in `library.intents.<app>`. Room entities subclass `util/RoomViewModel`/`DatabaseHelper` patterns; backups via `BackupAgent`/`BackupHelper`/`BackupFormat`. Games report via `GameHubReporter`/`DailyStreakReporter`.
+**Purpose:** Base library every module depends on — navigation keys, cross-app `AssistantIntent` + shared IPC DTOs (`intents/<app>`), `DatabaseItem`/`ReorderableDatabaseItem` interfaces, messenger, backup/storage helpers, game-hub reporting.
+**How to use:** Routes implement `util/NavKey`; screens navigate via `util/Navigation.kt` (+ bottom-bar/motion/results helpers). Cross-app calls go through `AssistantIntent<In,Out>` with DTOs in `library.intents.<app>`. Room entities implement `util/DatabaseItem` (Room 3 annotations, `DatabaseMigrations`, `DefaultConverters`, `MatchingDao`, and `RoomRepository` live in `:library:room`); backups via `BackupAgent`/`BackupHelper`/`BackupFormat`. Games report via `GameHubReporter`/`DailyStreakReporter`.
 **Entry points:** `util/Navigation.kt` → `util/NavKey` (same file) → `util/AssistantIntent.kt` → `intents/notes/` (copy-pattern) → `util/AppMessages.kt`.
 **Themes:** `res/values*/themes.xml` carries `Theme.General.Base` (window + Android 12+ splash background, light/dark + v33 twins, and `windowSoftInputMode="stateUnchanged|adjustNothing"` so `ViewRootImpl` never auto-resolves `adjustUnspecified` to `adjustPan` on pure-Compose windows while Compose animates `WindowInsets.ime`) and `Theme.General.Translucent` (headless biometric host; keeps `windowDisablePreview` + empty splash icon). The splash icon is not here — a library cannot reference an app's icon — so build-logic generates each app's `Theme.General` as Base plus `windowSplashScreenAnimatedIcon=@drawable/ic_splash_logo` (that app's generated transparent foreground logo, tinted `#000000` in light mode and `#FFFFFF` in dark mode).
 **Gotchas:** `util/` here is grandfathered (this IS the util library) — the no-`util/` rule applies to apps, not this module. DTO changes break every consumer — keep `intents/` backward-compatible.
@@ -55,7 +55,7 @@
 - com/vayunmathur/library/util/AssistantIntent.kt — `AssistantIntent` base activity, `IntentTargetStatus` (`AVAILABLE`/`APP_NOT_INSTALLED`/`ACTIVITY_MISSING`), and `IntentLauncher` (queries `PackageManager.resolveActivity` directly for explicit components and degrades `ActivityNotFoundException` to typed unavailable-target results)
 - com/vayunmathur/library/util/AppMessages.kt — `AppMessages.show()` (never `Toast`)
 - com/vayunmathur/library/util/Notifications.kt
-- com/vayunmathur/library/util/RoomViewModel.kt
+- com/vayunmathur/library/util/RoomViewModel.kt — pure `DatabaseItem` and `ReorderableDatabaseItem` interfaces (Room 3 helpers live in `:library:room`)
 - com/vayunmathur/library/util/DatabaseHelper.kt
 - com/vayunmathur/library/util/BackupAgent.kt
 - com/vayunmathur/library/util/BackupHelper.kt

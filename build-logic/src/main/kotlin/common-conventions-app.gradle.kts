@@ -554,11 +554,24 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
     packaging {
         resources {
-            // Multiple dependencies ship these license files, which collide
-            // during Java-resource merge.
+            // Multiple dependencies ship license/notice/metadata files and
+            // JVM-only coroutine debug probes or Kotlin reflection builtins
+            // that collide on merge or bloat every release APK unnecessarily.
             excludes += setOf(
-                "META-INF/LICENSE.md",
-                "META-INF/NOTICE.md",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/DEPENDENCIES",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
+                "META-INF/androidx/**",
+                "META-INF/*.version",
+                "META-INF/*.kotlin_module",
+                "META-INF/proguard/**",
+                "META-INF/com.android.tools/**",
+                "DebugProbesKt.bin",
+                "kotlin-tooling-metadata.json",
+                "kotlin/*.kotlin_builtins",
+                "kotlin/**/*.kotlin_builtins",
             )
             // protoc copies every .proto it compiles into the jar's resources, so any app
             // depending on a protobuf module ships its schemas plus protobuf's well-known
@@ -619,6 +632,13 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
 }
 
 dependencies {
+    constraints {
+        // Align WorkManager/Glance's transitive androidx.sqlite:2.5.0 with the
+        // catalog's 2.7.1 without adding sqlite to apps that don't use it.
+        implementation(libs.androidx.sqlite)
+        implementation(libs.androidx.sqlite.framework)
+    }
+
     // Kotlin Coroutines — align main/runtime classpaths with kotlinx-coroutines-test
     // so devRuntimeClasspath, releaseRuntimeClasspath, and androidTest classpaths all
     // resolve the catalog's kotlinxCoroutines version without AGP strict-downgrade skew.

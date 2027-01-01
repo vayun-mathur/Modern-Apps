@@ -1,6 +1,5 @@
 plugins {
     id("common-conventions-library")
-    alias(libs.plugins.ksp)
 }
 
 dependencies {
@@ -14,15 +13,9 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.compose.adaptive.navigation3)
 
-    // room
-    implementRoom(libs)
-
     // datastore
     implementation(libs.androidx.datastore.preferences)
 
     // GameHub SDK — GameHubReporter bridge
     implementation(project(":sdk:games"))
-
-    // The unit tests' Room database (MatchingDao) needs its generated impl.
-    add("kspTest", libs.androidx.room3.compiler)
 }

@@ -4,6 +4,8 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.PermissionController
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.IconBluetooth
@@ -41,7 +43,13 @@ class MainActivity : MaActivity() {
                     subtitle = stringResource(R.string.permissions_rationale),
                     icon = { IconBluetooth() },
                     requirements = bleRequirements() +
-                        PermissionRequirement.HealthConnect(HealthConnectHelper.requiredPermissions)
+                        PermissionRequirement.HealthConnect(
+                            permissions = HealthConnectHelper.requiredPermissions,
+                            probeGranted = { ctx ->
+                                HealthConnectClient.getOrCreate(ctx).permissionController.getGrantedPermissions()
+                            },
+                            createContract = { PermissionController.createRequestPermissionResultContract() },
+                        )
                 )
             ) {
                 Navigation(

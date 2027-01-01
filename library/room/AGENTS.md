@@ -25,6 +25,7 @@
 - com/vayunmathur/library/room/SqlCipherV4Decryptor.kt — pure-Kotlin SQLCipher v4 page + WAL decryptor (HMAC-SHA512 verify, AES-256-CBC decrypt, WAL frame/checksum replay, hot-journal detection)
 - com/vayunmathur/library/room/SqlCipherRawKey.kt — SQLCipher v4 PBKDF2-HMAC-SHA512 key derivation and header-salt inspection
 - com/vayunmathur/library/room/SqlCipherDbCodec.kt — `DbBackupCodec` (`SqlCipherDbCodec` / `RoomDbCodec`) for plaintext and legacy SQLCipher v4 backup export/import
+- com/vayunmathur/library/util/RoomHelpers.kt — shared Room 3 `ManyManyMatching`, `MatchingDao`, `databases`/`closeCachedDatabase`, `DatabaseMigrations`, and `DefaultConverters`
 - `src/test/resources/sqlcipher_fixtures/` — real SQLCipher 4.22.0 binary fixtures (ASCII passphrase, Unicode passphrase, raw key, uncheckpointed WAL with uncommitted tail, FTS4 `EmailMessageFts`) verified against `BundledSQLiteDriver` in `SqlCipherV4DecryptorTest.kt`
 
 ## Verify (this module only)
