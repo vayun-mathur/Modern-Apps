@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App title shown in launcher and top bar -->
+    <string name="app_name">MusicHoarder</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_discover">Search</string>
+    <string name="tab_queue">Queue</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Common labels -->
+    <string name="search">Search</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="clear">Clear</string>
+    <string name="paste_url">Paste URL</string>
+
+    <!-- Search & Discover -->
+    <string name="scope_songs">Songs</string>
+    <string name="scope_albums">Albums</string>
+    <string name="scope_playlists">Playlists</string>
+    <string name="scope_artists">Artists</string>
+    <string name="discover_empty_title">Search YouTube Music</string>
+    <string name="discover_empty_message">Find songs, albums, playlists, or artists, or paste bulk URLs to download directly into Music.</string>
+    <string name="discover_no_results">No matching results found.</string>
+    <string name="download_all_tracks_count">Download all (<xliff:g id="count" example="14">%1$d</xliff:g>)</string>
+    <string name="load_more_tracks">Load more tracks</string>
+    <string name="collection_empty">No tracks found in this collection.</string>
+    <string name="detail_placeholder">Select an album, playlist, or artist to view tracks.</string>
+
+    <!-- Queue -->
+    <string name="queue_empty_title">Download queue is empty</string>
+    <string name="queue_empty_message">Search YouTube Music or paste album and playlist links to start hoarding.</string>
+    <string name="pause_all">Pause all</string>
+    <string name="resume_all">Resume all</string>
+    <string name="retry_failed">Retry failed</string>
+    <string name="status_queued">Queued</string>
+    <string name="status_downloading_pct">Downloading <xliff:g id="percent" example="62">%1$d</xliff:g>%%</string>
+    <string name="status_tagging">Tagging audio…</string>
+    <string name="status_done">Saved</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_paused">Paused</string>
+    <string name="queue_summary_counts"><xliff:g id="active" example="4">%1$d</xliff:g> active · <xliff:g id="queued" example="18">%2$d</xliff:g> queued</string>
+
+    <!-- Library -->
+    <string name="library_empty_title">No downloaded tracks yet</string>
+    <string name="library_empty_message">Completed M4A and Opus tracks are saved into Android Music and appear here for quick tag edits.</string>
+    <string name="library_search_empty">No downloaded tracks match your filter.</string>
+    <string name="clear_completed_title">Clear completed history?</string>
+    <string name="clear_completed_message">This clears completed entries from MusicHoarder only. Your saved audio files in Music stay untouched.</string>
+
+    <!-- Dialogs: Paste URL & Tag Editor -->
+    <string name="paste_url_title">Paste YouTube Music URLs</string>
+    <string name="paste_url_label">Song, album, playlist, or artist URLs</string>
+    <string name="paste_url_placeholder" translatable="false">https://music.youtube.com/playlist?list=…</string>
+    <string name="paste_url_confirm">Fetch &amp; queue</string>
+    <string name="tag_editor_title">Edit audio tags</string>
+    <string name="tag_field_title">Title</string>
+    <string name="tag_field_artist">Artist</string>
+    <string name="tag_field_album_artist">Album artist</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_track_number">Track #</string>
+    <string name="tag_field_track_total">Total tracks</string>
+    <string name="tag_field_year">Year</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_field_lyrics">Lyrics</string>
+
+    <!-- Settings -->
+    <string name="settings_section_audio">Audio &amp; format</string>
+    <string name="settings_format">Output format</string>
+    <string name="settings_format_m4a">M4A (AAC)</string>
+    <string name="settings_format_opus">Opus (Ogg)</string>
+    <string name="settings_concurrency">Concurrent downloads</string>
+    <string name="settings_concurrency_value"><xliff:g id="count" example="4">%1$d</xliff:g> tracks at once</string>
+    <string name="settings_section_library">Library &amp; tagging</string>
+    <string name="settings_folder_layout">Folder organization</string>
+    <string name="settings_layout_artist_album">Music / Artist / Album</string>
+    <string name="settings_layout_album_only">Music / Album</string>
+    <string name="settings_layout_flat">Music / Artist - Title</string>
+    <string name="settings_embed_cover">Embed cover art</string>
+    <string name="settings_embed_cover_desc">Fetch and embed hi-res square artwork once per album</string>
+    <string name="settings_embed_lyrics">Embed lyrics</string>
+    <string name="settings_embed_lyrics_desc">Write YouTube Music lyrics into file tags for MA Music</string>
+    <string name="settings_skip_duplicates">Skip duplicates</string>
+    <string name="settings_skip_duplicates_desc">Skip songs already saved when re-downloading updated playlists</string>
+
+    <!-- Messenger feedback & errors -->
+    <string name="error_network">Network error while contacting YouTube Music.</string>
+    <string name="error_collection_load">Could not load tracks from that collection.</string>
+    <string name="msg_no_valid_urls">No supported YouTube or YouTube Music URLs found.</string>
+    <string name="msg_url_no_tracks">No downloadable tracks found at that link.</string>
+    <string name="msg_queued_tracks">Queued <xliff:g id="count" example="12">%1$d</xliff:g> track(s) for download.</string>
+    <string name="msg_queued_with_skipped">Queued <xliff:g id="added" example="5">%1$d</xliff:g> new track(s); skipped <xliff:g id="skipped" example="10">%2$d</xliff:g> duplicate(s).</string>
+    <string name="msg_all_duplicates_skipped">All tracks are already downloaded or queued.</string>
+    <string name="msg_completed_cleared">Cleared completed history.</string>
+    <string name="msg_tags_saved">Tags saved for download.</string>
+    <string name="msg_tags_updated_file">Updated audio file tags in Music.</string>
+    <string name="msg_tags_updated_db_only">Saved tag edits to history.</string>
+
+    <!-- Foreground notification (non-screen OS chrome) -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android notification channel title shown in system settings -->
+    <string name="notification_channel_name">Music downloads</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android notification channel description shown in system settings -->
+    <string name="notification_channel_desc">Shows live progress while bulk downloading and tagging tracks.</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification title shown in OS notification shade -->
+    <string name="notification_downloading_title">Downloading <xliff:g id="done" example="14">%1$d</xliff:g> / <xliff:g id="total" example="42">%2$d</xliff:g> tracks…</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Foreground service notification placeholder text in OS notification shade -->
+    <string name="notification_preparing">Preparing concurrent audio streams…</string>
+</resources>
