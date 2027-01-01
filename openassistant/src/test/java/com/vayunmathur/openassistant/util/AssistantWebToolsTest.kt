@@ -225,27 +225,37 @@ class AssistantWebToolsTest {
             assertEquals("Error: search unavailable: down", tools.webSearch("q"))
         }
 
-    private fun htmlPage(
+    private fun readJson(
+        url: String,
         title: String,
-        bodyText: String,
-    ): String = "<html><head><title>$title</title></head><body><main><p>$bodyText</p></main></body></html>"
+        text: String,
+        truncated: Boolean = false,
+    ): String {
+        val escapedUrl = url.replace("\"", "\\\"")
+        val escapedTitle = title.replace("\"", "\\\"")
+        val escapedText = text.replace("\"", "\\\"")
+        return """{"url":"$escapedUrl","title":"$escapedTitle","text":"$escapedText","truncated":$truncated}"""
+    }
 
     @Test fun webReadSuccessAndCaps() =
         runBlocking {
             val longText = "a".repeat(9_000)
+            val proxyUrls = mutableListOf<String>()
             val tools =
                 AssistantWebTools(
                     transport = { searchJson(1) },
-                    pageTransport = { url ->
-                        com.vayunmathur.openassistant.network.FetchedPage(
-                            body = htmlPage("Page Title", longText),
-                            contentType = "text/html; charset=utf-8",
-                            finalUrl = url,
+                    readTransport = { proxyUrl ->
+                        proxyUrls += proxyUrl
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
+                            body = readJson("https://example.com/a", "Page Title", longText),
                         )
                     },
                     nowMillis = { 1_000L },
                 )
             val out = tools.webRead("https://example.com/a")
+            assertEquals(1, proxyUrls.size)
+            assertTrue(proxyUrls[0].startsWith("${AssistantWebTools.SEARCH_READ_URL}?url="), proxyUrls[0])
+            assertTrue(proxyUrls[0].contains("https%3A%2F%2Fexample.com%2Fa"), proxyUrls[0])
             assertTrue(out.startsWith("Page Title\nhttps://example.com/a"), out.take(80))
             assertTrue(out.contains("[truncated - continue with offset 6000]"), out.takeLast(120))
             assertTrue(out.endsWith(AssistantWebTools.readResultHint()), out.takeLast(80))
@@ -256,12 +266,29 @@ class AssistantWebToolsTest {
             assertTrue(page2.contains("a".repeat(100)) && !page2.contains("[truncated"), page2.takeLast(80))
         }
 
+    @Test fun webReadPreservesServerTruncatedFlag() =
+        runBlocking {
+            val tools =
+                AssistantWebTools(
+                    transport = { searchJson(1) },
+                    readTransport = {
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
+                            body = readJson("https://example.com/big", "Big Page", "hello body", truncated = true),
+                        )
+                    },
+                    nowMillis = { 1_000L },
+                )
+            val out = tools.webRead("https://example.com/big")
+            assertTrue(out.contains("\n\n[truncated]\n"), out)
+            assertTrue(out.endsWith(AssistantWebTools.readResultHint()), out)
+        }
+
     @Test fun webReadFailureIsClean() =
         runBlocking {
             val tools =
                 AssistantWebTools(
                     transport = { searchJson(1) },
-                    pageTransport = { throw java.io.IOException("no route") },
+                    readTransport = { throw java.io.IOException("no route") },
                     nowMillis = { 1_000L },
                 )
             assertEquals(
@@ -281,11 +308,12 @@ class AssistantWebToolsTest {
             val pdf =
                 AssistantWebTools(
                     transport = { searchJson(1) },
-                    pageTransport = {
-                        com.vayunmathur.openassistant.network.FetchedPage(
-                            body = "%PDF-1.4 fake",
-                            contentType = "application/pdf",
-                            finalUrl = it,
+                    readTransport = {
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
+                            body =
+                                """{"error":"unsupported_content_type",""" +
+                                    """"message":"only HTML and plain-text pages can be read"}""",
+                            status = 415,
                         )
                     },
                     nowMillis = { 1_000L },
@@ -298,11 +326,9 @@ class AssistantWebToolsTest {
             val failing =
                 AssistantWebTools(
                     transport = { searchJson(1) },
-                    pageTransport = {
-                        com.vayunmathur.openassistant.network.FetchedPage(
+                    readTransport = {
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
                             body = "nope",
-                            contentType = "text/html",
-                            finalUrl = it,
                             status = 503,
                         )
                     },
@@ -320,11 +346,9 @@ class AssistantWebToolsTest {
             val tools =
                 AssistantWebTools(
                     transport = { searchJson(2) },
-                    pageTransport = { url ->
-                        com.vayunmathur.openassistant.network.FetchedPage(
-                            body = htmlPage("T", "hello page"),
-                            contentType = "text/html",
-                            finalUrl = url,
+                    readTransport = {
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
+                            body = readJson("https://example2.com/page2", "T", "hello page"),
                         )
                     },
                     nowMillis = { now },

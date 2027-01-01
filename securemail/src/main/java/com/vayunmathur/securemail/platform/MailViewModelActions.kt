@@ -19,8 +19,8 @@ import com.vayunmathur.securemail.domain.mail.MimeCodec
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
 import com.vayunmathur.securemail.network.KeyLookupHttp
 import com.vayunmathur.securemail.network.MailSocket
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import java.util.UUID
 
 private const val ACTIONS_TAG = "MailViewModel"
 
@@ -28,7 +28,10 @@ private const val ACTIONS_TAG = "MailViewModel"
 fun MailViewModel.moveToTrash(ids: List<String>) = moveTo(ids, MailFolder.TRASH)
 
 /** Moves messages to [folder]. */
-fun MailViewModel.moveTo(ids: List<String>, folder: MailFolder) = io { repo.messageDao().moveTo(ids, folder) }
+fun MailViewModel.moveTo(
+    ids: List<String>,
+    folder: MailFolder,
+) = io { repo.messageDao().moveTo(ids, folder) }
 
 /** Restores messages from trash to the inbox. */
 fun MailViewModel.restoreFromTrash(ids: List<String>) = moveTo(ids, MailFolder.INBOX)
@@ -37,7 +40,10 @@ fun MailViewModel.restoreFromTrash(ids: List<String>) = moveTo(ids, MailFolder.I
 fun MailViewModel.deleteForever(ids: List<String>) = io { repo.messageDao().deleteAll(ids) }
 
 /** Sets the read flag on messages. */
-fun MailViewModel.setRead(ids: List<String>, read: Boolean) = io { repo.messageDao().setRead(ids, read) }
+fun MailViewModel.setRead(
+    ids: List<String>,
+    read: Boolean,
+) = io { repo.messageDao().setRead(ids, read) }
 
 /** Marks one message read. */
 fun MailViewModel.markRead(id: String) = io { repo.messageDao().markRead(id) }
@@ -54,16 +60,21 @@ internal fun extractPgpPayload(envelope: ByteArray): ByteArray? {
 }
 
 /** The list-display envelope for a stored message. */
-fun MailViewModel.envelopeOf(stored: StoredMessage): MessageEnvelope = MessageEnvelope(
-    id = stored.id,
-    from = stored.from,
-    to = runCatching {
-        stored.toJson.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    }.getOrDefault(listOf(state.address)),
-    dateMillis = stored.dateMillis,
-    messageId = stored.messageId,
-    unencrypted = stored.unencrypted,
-)
+fun MailViewModel.envelopeOf(stored: StoredMessage): MessageEnvelope =
+    MessageEnvelope(
+        id = stored.id,
+        from = stored.from,
+        to =
+            runCatching {
+                stored.toJson
+                    .split(",")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+            }.getOrDefault(listOf(state.address)),
+        dateMillis = stored.dateMillis,
+        messageId = stored.messageId,
+        unencrypted = stored.unencrypted,
+    )
 
 /**
  * Maps a failed operation to the text stored in [MailUiState.error].
@@ -78,9 +89,13 @@ internal fun Throwable.toMailStateError(app: Application): String =
         ?: app.friendlyError(this)
 
 /** The own identity to send from ([from] or the primary); rejects disabled aliases. */
-internal suspend fun resolveSenderIdentity(repo: MailStore, from: String?): MailIdentity {
-    val identity = Identities.forDelivery(repo.identityDao(), from)
-        ?: error("Set up your address first.")
+internal suspend fun resolveSenderIdentity(
+    repo: MailStore,
+    from: String?,
+): MailIdentity {
+    val identity =
+        Identities.forDelivery(repo.identityDao(), from)
+            ?: error("Set up your address first.")
     if (identity.disabled) error("${identity.address} is disabled.")
     return identity
 }
@@ -129,17 +144,18 @@ private suspend fun resolveOwnDirectoryKey(
     repo: MailStore,
     clean: String,
 ): KeyLookupPolicy.RecipientTrust? {
-    val socketHit = runCatching { MailSocket.getKey(clean) }
-        .onFailure { e ->
-            if (e is CancellationException) throw e
-            Log.status(ACTIONS_TAG, "own-directory key lookup failed", e)
-        }
-        .getOrNull()
+    val socketHit =
+        runCatching { MailSocket.getKey(clean) }
+            .onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.status(ACTIONS_TAG, "own-directory key lookup failed", e)
+            }.getOrNull()
     val armor = socketHit?.armoredPublic ?: return null
-    val fp = runCatching { PgpCrypto.fingerprintHex(armor) }
-        .onFailure { e -> Log.status(ACTIONS_TAG, "fingerprint extraction failed for directory key", e) }
-        .getOrNull()
-        ?: return null
+    val fp =
+        runCatching { PgpCrypto.fingerprintHex(armor) }
+            .onFailure { e -> Log.status(ACTIONS_TAG, "fingerprint extraction failed for directory key", e) }
+            .getOrNull()
+            ?: return null
     cacheRecipientKey(repo, clean, armor, fp, KeyLookupPolicy.KeySource.OwnDirectory)
     return KeyLookupPolicy.RecipientTrust(
         address = clean,
@@ -153,24 +169,20 @@ private suspend fun resolveWkdKey(
     repo: MailStore,
     clean: String,
 ): KeyLookupPolicy.RecipientTrust? {
-    for (url in KeyLookupPolicy.wkdUrls(clean)) {
-        val wkd = KeyLookupHttp.fetchWkdKey(url)
-        val fp = wkd?.let {
-            runCatching { PgpCrypto.fingerprintHex(it) }
-                .onFailure { e -> Log.status(ACTIONS_TAG, "fingerprint extraction failed for WKD key", e) }
-                .getOrNull()
-        }
-        if (wkd != null && fp != null) {
-            cacheRecipientKey(repo, clean, wkd, fp, KeyLookupPolicy.KeySource.Wkd)
-            return KeyLookupPolicy.RecipientTrust(
-                address = clean,
-                hasKey = true,
-                source = KeyLookupPolicy.KeySource.Wkd,
-                fingerprintHex = fp,
-            )
-        }
-    }
-    return null
+    val url = KeyLookupPolicy.wkdProxyUrl(clean) ?: return null
+    val wkd = KeyLookupHttp.fetchWkdKey(url) ?: return null
+    val fp =
+        runCatching { PgpCrypto.fingerprintHex(wkd) }
+            .onFailure { e -> Log.status(ACTIONS_TAG, "fingerprint extraction failed for WKD key", e) }
+            .getOrNull()
+            ?: return null
+    cacheRecipientKey(repo, clean, wkd, fp, KeyLookupPolicy.KeySource.Wkd)
+    return KeyLookupPolicy.RecipientTrust(
+        address = clean,
+        hasKey = true,
+        source = KeyLookupPolicy.KeySource.Wkd,
+        fingerprintHex = fp,
+    )
 }
 
 /** Outbound send payload passed from [MailViewModel.send] to [executeSend]. */
@@ -201,8 +213,9 @@ internal suspend fun executeSend(
     val plainTo = trust.filter { !it.hasKey }.map { it.address }
     val mime = buildMimeBody(sender.address, request.subject, request.body)
     val ownPassphrase = requirePassphrase()
-    val queued = publishEncryptedRecipients(repo, sender, encryptedTo, mime, ownPassphrase, request) +
-        publishPlainRecipients(repo, sender, plainTo, mime, request)
+    val queued =
+        publishEncryptedRecipients(repo, sender, encryptedTo, mime, ownPassphrase, request) +
+            publishPlainRecipients(repo, sender, plainTo, mime, request)
     storeSentCopy(repo, sender.address, request.recipients, request.subject, request.body, plainTo.isNotEmpty())
     return when {
         queued == 1 -> "Queued 1 message in Outbox."
@@ -306,8 +319,10 @@ internal suspend fun decryptStoredMessage(
     val stored = repo.messageDao().get(id) ?: return
     if (stored.decryptedBody != null || stored.unencrypted) return
     val passphrase = requirePassphrase()
-    val ownSecret = Identities.forDelivery(repo.identityDao(), stored.deliveredTo)
-        ?.secretArmor ?: return
+    val ownSecret =
+        Identities
+            .forDelivery(repo.identityDao(), stored.deliveredTo)
+            ?.secretArmor ?: return
     val raw = Base64.decode(stored.blobBase64, Base64.NO_WRAP)
     val pgpBytes = extractPgpPayload(raw) ?: raw
     val provisional = PgpCrypto.decrypt(pgpBytes, ownSecret, passphrase).toString(Charsets.UTF_8)

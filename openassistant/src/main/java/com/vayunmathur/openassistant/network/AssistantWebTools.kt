@@ -14,9 +14,9 @@ import java.net.URI
 /**
  * Wire contract for GET https://api.maproj.org/api/search and /api/search/news
  * (copied from web/data/WebSearch.kt shapes; openassistant must not depend on the web app).
- * Search stays server-backed via /api/search (text) and /api/search/news (news);
- * results are reshaped on device into the {title,url,snippet} hits the
- * tools consume. Page reading is fully on-device (see [webRead]).
+ * Search calls /api/search (text) and /api/search/news (news); page reading calls
+ * /api/search/read (see [webRead]). Every network call stays on first-party
+ * `api.maproj.org`.
  */
 @Serializable
 data class WebSearchResponse(
@@ -55,11 +55,20 @@ data class WebSearchNewsItem(
     val source: String = "",
 )
 
-/** A page fetched on device for [AssistantWebTools.webRead]. */
-data class FetchedPage(
+/** Wire contract for GET https://api.maproj.org/api/search/read?url=... */
+@Serializable
+data class WebReadResponse(
+    val url: String = "",
+    val title: String = "",
+    val text: String = "",
+    val truncated: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+)
+
+/** Raw HTTP response from `/api/search/read` for [AssistantWebTools.webRead]. */
+data class ReadProxyResponse(
     val body: String,
-    val contentType: String? = null,
-    val finalUrl: String = "",
     val status: Int = 200,
 )
 
@@ -75,21 +84,22 @@ data class WebHit(
 /**
  * Web search + page reading. All READ tools.
  *
- * Search calls the server's GET /api/search directly (type=text, or
- * type=news for the news kind) through [NetworkClient] (FIRST_PARTY, inited
- * in MainActivity) and reshapes the text results on device. Read fetches
- * the page from the device and extracts readable text locally with
- * [WebPageExtractor]; arbitrary web hosts need system trust, so the page
- * fetch passes useSystemTrust per request while search keeps FIRST_PARTY.
+ * Search calls `GET https://api.maproj.org/api/search` (`type=text`) and
+ * `GET https://api.maproj.org/api/search/news` (`kind="news"`) through
+ * [NetworkClient]; page reading calls `GET https://api.maproj.org/api/search/read?url=...`
+ * through [NetworkClient]. Every request stays on first-party `api.maproj.org`
+ * under the OS-enforced `network_security_config.xml` (`TrustTier.FIRST_PARTY`).
  *
- * Transport seams for tests: [transport] fetches the search URL and returns
- * the body text; [pageTransport] fetches a page URL. Neither hits the live
- * network in tests. Never throws to the model: failures come back as clean
- * typed "Error: ..." strings (no silent empty results).
+ * Transport seams for tests: [transport] fetches search URLs; [readTransport]
+ * fetches `/api/search/read` proxy URLs. Neither hits the live network in tests.
+ * Never throws to the model: failures come back as clean typed "Error: ..."
+ * strings (no silent empty results).
  */
 class AssistantWebTools(
     private val transport: suspend (url: String) -> String = { url -> defaultTransport(url) },
-    private val pageTransport: suspend (url: String) -> FetchedPage = { url -> defaultPageTransport(url) },
+    private val readTransport: suspend (proxyUrl: String) -> ReadProxyResponse = { proxyUrl ->
+        defaultReadTransport(proxyUrl)
+    },
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     @Volatile private var lastSearch: SearchSnapshot = SearchSnapshot.EMPTY
@@ -273,9 +283,10 @@ class AssistantWebTools(
     private fun canonicalUrlKey(url: String): String = url.trim().trimEnd('/').lowercase()
 
     /**
-     * Reads [url] on device: validates it ([WebReadUrlPolicy]), fetches it
-     * with size/timeout caps, then extracts and pages the readable text
-     * locally. [offset] is a character offset into the extracted text.
+     * Reads [url] through the first-party `/api/search/read` proxy: validates
+     * [url] locally ([WebReadUrlPolicy]), fetches extracted JSON from
+     * `api.maproj.org`, caches the extracted text, and pages by character
+     * [offset].
      */
     suspend fun webRead(
         url: String,
@@ -294,46 +305,50 @@ class AssistantWebTools(
             if (!exceedsCachedPrefix) {
                 val (slice, sliceTruncated, sliceNext) = paginate(entry.page.text, safeOffset)
                 val hasMoreBeyondCache = entry.fullLength > cachedLen && safeOffset + slice.length >= cachedLen
-                val truncated = sliceTruncated || hasMoreBeyondCache
+                val truncated = sliceTruncated || hasMoreBeyondCache || entry.serverTruncated
                 val nextOffset = sliceNext ?: if (hasMoreBeyondCache) cachedLen else null
                 val effectiveIndex = recordDirectReadIndex(entry.finalUrl, citationIndex)
                 return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset, effectiveIndex)
             }
         }
+        val proxyUrl = Urls.appendQuery(SEARCH_READ_URL, mapOf("url" to checked))
         val fetched =
             try {
-                pageTransport(checked)
+                readTransport(proxyUrl)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: BlockedRedirectException) {
-                return "Error: could not read page: ${e.refusal.code}: ${e.refusal.message}"
             } catch (expected: Exception) {
                 return "Error: could not read page: fetch_failed: ${expected.message ?: "network error"}"
             }
         if (fetched.status !in 200..299) {
+            val structured = runCatching { json.decodeFromString<WebReadResponse>(fetched.body) }.getOrNull()
+            val errCode = structured?.error?.takeIf { it.isNotBlank() }
+            if (errCode != null) {
+                val msg = structured.message?.takeIf { it.isNotBlank() } ?: "HTTP ${fetched.status}"
+                return "Error: could not read page: $errCode: $msg"
+            }
             return "Error: could not read page: fetch_failed: HTTP ${fetched.status}"
         }
-        if (fetched.body.length > MAX_BODY_CHARS) {
-            return "Error: could not read page: too_large: page is larger than the read limit"
+        val parsed =
+            try {
+                json.decodeFromString<WebReadResponse>(fetched.body)
+            } catch (expected: Exception) {
+                return "Error: could not read page: fetch_failed: could not parse read response"
+            }
+        if (!parsed.error.isNullOrBlank()) {
+            val msg = parsed.message?.takeIf { it.isNotBlank() } ?: parsed.error
+            return "Error: could not read page: ${parsed.error}: $msg"
         }
-        val finalUrl = fetched.finalUrl.ifBlank { checked }
-        // A redirect may have landed somewhere the policy refuses; recheck.
+        val finalUrl = parsed.url.ifBlank { checked }
         WebReadUrlPolicy.refusalFor(finalUrl)?.let {
             return "Error: could not read page: ${it.code}: ${it.message}"
         }
-        val kind = contentKind(fetched.contentType, fetched.body)
-        val page =
-            when (kind) {
-                ContentKind.Unsupported ->
-                    return "Error: could not read page: unsupported_content_type: " +
-                        "only HTML and plain-text pages can be read"
-                ContentKind.PlainText -> WebPageExtractor.extractPlainText(fetched.body)
-                ContentKind.Html -> WebPageExtractor.extract(fetched.body)
-            }
-        storeCachedPage(checked, page, finalUrl)
-        if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl)
+        val page = WebPageExtractor.ExtractedPage(parsed.title, parsed.text)
+        storeCachedPage(checked, page, finalUrl, parsed.truncated)
+        if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl, parsed.truncated)
         val effectiveIndex = recordDirectReadIndex(finalUrl, citationIndex)
-        val (slice, truncated, nextOffset) = paginate(page.text, safeOffset)
+        val (slice, sliceTruncated, nextOffset) = paginate(page.text, safeOffset)
+        val truncated = sliceTruncated || parsed.truncated
         return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset, effectiveIndex)
     }
 
@@ -355,6 +370,7 @@ class AssistantWebTools(
         url: String,
         page: WebPageExtractor.ExtractedPage,
         finalUrl: String,
+        serverTruncated: Boolean,
     ) {
         // Only the extract the model can actually page through is kept:
         // four 6000-char pages. Longer extracts record their fullLength so
@@ -365,6 +381,7 @@ class AssistantWebTools(
                 page = WebPageExtractor.ExtractedPage(page.title, page.text.take(CACHE_TEXT_CHARS)),
                 fullLength = page.text.length,
                 finalUrl = finalUrl,
+                serverTruncated = serverTruncated,
             ),
         )
     }
@@ -402,6 +419,7 @@ class AssistantWebTools(
     companion object {
         const val SEARCH_URL = "https://api.maproj.org/api/search"
         const val SEARCH_NEWS_URL = "https://api.maproj.org/api/search/news"
+        const val SEARCH_READ_URL = "https://api.maproj.org/api/search/read"
         const val EXPIRY_MILLIS: Long = 30 * 60_000L
         const val MAX_SEARCH_CHARS = 3000
         const val MAX_READ_CHARS = 6000
@@ -420,17 +438,12 @@ class AssistantWebTools(
             return "Cite inline as [[$number]](source:$number)."
         }
 
-        /** Hard cap on the fetched page body we will extract from (chars). */
-        const val MAX_BODY_CHARS = 2 * 1024 * 1024
-
         /** Extracted text retained per cached page (four model pages). */
         const val CACHE_TEXT_CHARS = 4 * MAX_READ_CHARS
 
         /** Pages retained process-wide, shared by every conversation. */
         const val CACHE_MAX_PAGES = 4
         const val FETCH_TIMEOUT_MS = 10_000L
-        const val MAX_REDIRECTS = 5
-        private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
         private val json =
             Json {
@@ -477,101 +490,23 @@ class AssistantWebTools(
         }
 
         /**
-         * Fetches an arbitrary web page. useSystemTrust is required: the
-         * page host is not a first-party host, so the narrow FIRST_PARTY
-         * bundle (set in MainActivity for /api/search) cannot validate it.
-         * Redirects are followed manually with [WebReadUrlPolicy] checked
-         * BEFORE each hop so a 3xx redirect cannot reach localhost/LAN hosts.
+         * Fetches an extracted page through the first-party `/api/search/read`
+         * proxy on `api.maproj.org` (OS `network_security_config.xml` pins
+         * `api.maproj.org` to `TrustTier.FIRST_PARTY`).
          */
-        suspend fun defaultPageTransport(url: String): FetchedPage =
-            followValidatedRedirects(url) { hopUrl ->
-                val response =
-                    NetworkClient.execute(
-                        hopUrl,
-                        headers =
-                            mapOf(
-                                "User-Agent" to
-                                    "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-                                "Accept" to "text/html,application/xhtml+xml,text/plain",
-                                "Accept-Language" to "en-US,en;q=0.9",
-                            ),
-                        followRedirects = false,
-                        connectTimeoutMs = FETCH_TIMEOUT_MS,
-                        readTimeoutMs = FETCH_TIMEOUT_MS,
-                        useSystemTrust = true,
-                    )
-                HopResponse(
-                    body = response.text,
-                    contentType = response.header("Content-Type"),
-                    location = response.header("Location"),
-                    url = response.url.ifBlank { hopUrl },
-                    status = response.status,
+        suspend fun defaultReadTransport(proxyUrl: String): ReadProxyResponse {
+            val response =
+                NetworkClient.execute(
+                    proxyUrl,
+                    headers = mapOf("Accept" to "application/json"),
+                    connectTimeoutMs = FETCH_TIMEOUT_MS,
+                    readTimeoutMs = FETCH_TIMEOUT_MS,
                 )
-            }
-
-        /** Follows up to [maxHops] 3xx redirects, validating every target BEFORE fetching it. */
-        internal suspend fun followValidatedRedirects(
-            initialUrl: String,
-            maxHops: Int = MAX_REDIRECTS,
-            singleHop: suspend (String) -> HopResponse,
-        ): FetchedPage {
-            var currentUrl = initialUrl
-            for (hop in 0..maxHops) {
-                val res = singleHop(currentUrl)
-                val location = res.location?.trim()
-                if (res.status !in REDIRECT_STATUSES || location.isNullOrEmpty()) {
-                    return FetchedPage(
-                        body = res.body,
-                        contentType = res.contentType,
-                        finalUrl = res.url.ifBlank { currentUrl },
-                        status = res.status,
-                    )
-                }
-                if (hop == maxHops) {
-                    throw java.io.IOException("too many redirects")
-                }
-                val nextUrl =
-                    try {
-                        URI(currentUrl).resolve(location).toString()
-                    } catch (expected: Exception) {
-                        throw java.io.IOException("invalid redirect target: ${expected.message}")
-                    }
-                when (val check = WebReadUrlPolicy.validate(nextUrl)) {
-                    is UrlCheck.Ok -> currentUrl = check.url
-                    is UrlCheck.Refused -> throw BlockedRedirectException(check.refusal)
-                }
-            }
-            throw java.io.IOException("too many redirects")
+            return ReadProxyResponse(body = response.text, status = response.status)
         }
 
         fun domainOf(url: String): String =
             runCatching { URI(url).host.orEmpty().removePrefix("www.") }.getOrNull().orEmpty()
-
-        /** Coarse content classification from the response Content-Type (sniffing as fallback). */
-        fun contentKind(
-            contentType: String?,
-            body: String,
-        ): ContentKind {
-            val ct =
-                contentType
-                    ?.substringBefore(';')
-                    ?.trim()
-                    ?.lowercase()
-                    .orEmpty()
-            return when (ct) {
-                "text/html", "application/xhtml+xml" -> ContentKind.Html
-                "text/plain" -> ContentKind.PlainText
-                "" -> {
-                    val head = body.trimStart().take(512).lowercase()
-                    if (head.startsWith("<!doctype html") || head.startsWith("<html")) {
-                        ContentKind.Html
-                    } else {
-                        ContentKind.PlainText
-                    }
-                }
-                else -> ContentKind.Unsupported
-            }
-        }
 
         /** One page of [text] from char [offset]: (slice, truncated, next_offset). Page = one shown cap. */
         fun paginate(
@@ -623,35 +558,23 @@ class AssistantWebTools(
         }
     }
 
-    /**
-     * Process-wide LRU of extracted pages, shared by all conversations and
-     * by the ViewModel host instance, so paging a result (offset 0, 6000, ...)
-     * or re-reading it in a follow-up turn fetches and extracts once.
-     * Bound: at most [CACHE_MAX_PAGES] pages, each at most [CACHE_TEXT_CHARS]
-     * of extracted text (titles excluded, negligible) - under 100 KB total,
-     * never the raw HTML.
-     */
-    internal data class HopResponse(
-        val body: String = "",
-        val contentType: String? = null,
-        val location: String? = null,
-        val url: String = "",
-        val status: Int = 200,
-    )
-
     internal class HttpStatusException(
         val status: Int,
     ) : java.io.IOException("HTTP $status")
 
-    internal class BlockedRedirectException(
-        val refusal: com.vayunmathur.openassistant.domain.UrlRefusal,
-    ) : java.io.IOException("${refusal.code}: ${refusal.message}")
-
+    /**
+     * Process-wide LRU of extracted pages, shared by all conversations and
+     * by the ViewModel host instance, so paging a result (offset 0, 6000, ...)
+     * or re-reading it in a follow-up turn fetches once.
+     * Bound: at most [CACHE_MAX_PAGES] pages, each at most [CACHE_TEXT_CHARS]
+     * of extracted text.
+     */
     internal object PageCache {
         data class Entry(
             val page: WebPageExtractor.ExtractedPage,
             val fullLength: Int,
             val finalUrl: String,
+            val serverTruncated: Boolean = false,
         )
 
         private val entries =
@@ -673,6 +596,4 @@ class AssistantWebTools(
 
         @Synchronized fun size(): Int = entries.size
     }
-
-    enum class ContentKind { Html, PlainText, Unsupported }
 }

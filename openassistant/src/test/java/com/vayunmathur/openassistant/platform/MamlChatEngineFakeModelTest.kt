@@ -944,14 +944,13 @@ class MamlChatEngineFakeModelTest {
             val fetchedUrls = mutableListOf<String>()
             val fakeWeb =
                 com.vayunmathur.openassistant.network.AssistantWebTools(
-                    pageTransport = { url ->
-                        fetchedUrls += url
-                        com.vayunmathur.openassistant.network.FetchedPage(
+                    readTransport = { proxyUrl ->
+                        val target = java.net.URLDecoder.decode(proxyUrl.substringAfter("url="), "UTF-8")
+                        fetchedUrls += target
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
                             body =
-                                "<html><head><title>2026 FIFA World Cup</title></head>" +
-                                    "<body><main><p>Tournament summary.</p></main></body></html>",
-                            contentType = "text/html",
-                            finalUrl = url,
+                                """{"url":"$target","title":"2026 FIFA World Cup",""" +
+                                    """"text":"Tournament summary.","truncated":false}""",
                         )
                     },
                     nowMillis = { 1_000L },
@@ -1086,7 +1085,9 @@ class MamlChatEngineFakeModelTest {
                         "<|tool_call>call:web_search{query:<|\"|>who invented WWW<|\"|>," +
                             "kind:<|\"|>text<|\"|>}<tool_call|>"
                     } else {
-                        val reply = "Tim Berners-Lee invented it in 1989 [[1]](source:1), plain [1], bad [[9]](source:9)."
+                        val reply =
+                            "Tim Berners-Lee invented it in 1989 [[1]](source:1), " +
+                                "plain [1], bad [[9]](source:9)."
                         onToken(reply)
                         reply
                     }
@@ -1136,7 +1137,9 @@ class MamlChatEngineFakeModelTest {
     @Test fun outdatedNotesAppSkipsConfirmationCardAndReportsUpdateNeeded() =
         runBlocking {
             org.robolectric.Shadows.shadowOf(ctx.packageManager).installPackage(
-                android.content.pm.PackageInfo().apply { packageName = "com.vayunmathur.notes" },
+                android.content.pm
+                    .PackageInfo()
+                    .apply { packageName = "com.vayunmathur.notes" },
             )
             var calls = 0
             val quoted = { s: String -> "<|\"|>" + s + "<|\"|>" }

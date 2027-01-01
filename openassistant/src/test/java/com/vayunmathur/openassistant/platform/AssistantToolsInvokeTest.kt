@@ -268,13 +268,12 @@ class AssistantToolsInvokeTest {
                     transport = {
                         """{"type":"text","query":"sushi","text":[{"title":"Sushi Guide","url":"https://example.com/sushi","snippet":"All about sushi"}]}"""
                     },
-                    pageTransport = { url ->
-                        com.vayunmathur.openassistant.network.FetchedPage(
+                    readTransport = { proxyUrl ->
+                        val target = java.net.URLDecoder.decode(proxyUrl.substringAfter("url="), "UTF-8")
+                        com.vayunmathur.openassistant.network.ReadProxyResponse(
                             body =
-                                "<html><head><title>Sushi Guide</title></head><body><main>" +
-                                    "<p>Raw fish, explained.</p></main></body></html>",
-                            contentType = "text/html",
-                            finalUrl = url,
+                                """{"url":"$target","title":"Sushi Guide",""" +
+                                    """"text":"Raw fish, explained.","truncated":false}""",
                         )
                     },
                     nowMillis = { 1_000L },
@@ -409,7 +408,10 @@ class AssistantToolsInvokeTest {
 
             // 1. Companion app not installed -> friendly message before confirmation.
             val missing = tools.unavailableTargetMessage(noteCall)
-            assertTrue(missing != null && missing.startsWith("The Notes app is required but not installed."), "$missing")
+            assertTrue(
+                missing != null && missing.startsWith("The Notes app is required but not installed."),
+                "$missing",
+            )
 
             // Confirming a previously queued call when Notes is absent still returns a clean message.
             val pendingMissing = tools.createPending(noteCall)!!
@@ -419,7 +421,9 @@ class AssistantToolsInvokeTest {
 
             // 2. Companion package installed without InsertIntent -> update-needed message.
             shadowPm.installPackage(
-                android.content.pm.PackageInfo().apply { packageName = "com.vayunmathur.notes" },
+                android.content.pm
+                    .PackageInfo()
+                    .apply { packageName = "com.vayunmathur.notes" },
             )
             val outdated = tools.unavailableTargetMessage(noteCall)
             assertTrue(

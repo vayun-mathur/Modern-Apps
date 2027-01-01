@@ -10,4 +10,4 @@ Features:
 - A memory the model manages itself, and an editable system prompt
 - Can be set as the device's default digital assistant
 
-Internet required only for initial asset downloads
+Internet only used for: initial model downloads and first-party web search/reading

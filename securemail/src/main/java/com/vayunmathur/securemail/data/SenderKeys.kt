@@ -23,14 +23,16 @@ object SenderKeys {
      * Returns the armored public key for [address], or null when no WKD key
      * exists (caller sends/stores unencrypted instead — never an error).
      */
-    suspend fun resolve(context: Context, address: String): String? =
-        resolve(address, MailRepository.get(context.applicationContext))
+    suspend fun resolve(
+        context: Context,
+        address: String,
+    ): String? = resolve(address, MailRepository.get(context.applicationContext))
 
     /**
      * Testable core of [resolve] over an injected [MailStore]; the directory
      * and WKD lookups default to the live socket/HTTPS implementations.
+     * Own-directory lookup failure falls through to WKD or plaintext fallback.
      */
-    // Own-directory lookup failure falls through to WKD or plaintext fallback.
     @Suppress("TooGenericExceptionCaught")
     internal suspend fun resolve(
         address: String,
@@ -42,32 +44,41 @@ object SenderKeys {
         if (clean.isEmpty()) return null
         repo.keyDao().get(clean)?.let { return it.armoredPublic }
         if (AddressValidator.isOwnDomain(clean)) {
-            val hit = try {
-                ownDirectory(clean)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.status(TAG, "own-directory key lookup failed", e)
-                null
-            }
+            val hit =
+                try {
+                    ownDirectory(clean)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.status(TAG, "own-directory key lookup failed", e)
+                    null
+                }
             if (hit?.armoredPublic != null) {
                 cacheKey(repo, clean, hit.armoredPublic, "OwnDirectory")
                 return hit.armoredPublic
             }
         }
-        for (url in KeyLookupPolicy.wkdUrls(clean)) {
-            val wkd = wkdFetch(url) ?: continue
-            cacheKey(repo, clean, wkd, "Wkd")
-            return wkd
+        KeyLookupPolicy.wkdProxyUrl(clean)?.let { url ->
+            val wkd = wkdFetch(url)
+            if (wkd != null) {
+                cacheKey(repo, clean, wkd, "Wkd")
+                return wkd
+            }
         }
         return null
     }
 
-    private suspend fun cacheKey(repo: MailStore, address: String, armor: String, source: String) {
-        val fingerprint = runCatching { PgpCrypto.fingerprintHex(armor) }
-            .onFailure { e -> Log.status(TAG, "fingerprint extraction failed for cached key", e) }
-            .getOrNull()
-            ?: return
+    private suspend fun cacheKey(
+        repo: MailStore,
+        address: String,
+        armor: String,
+        source: String,
+    ) {
+        val fingerprint =
+            runCatching { PgpCrypto.fingerprintHex(armor) }
+                .onFailure { e -> Log.status(TAG, "fingerprint extraction failed for cached key", e) }
+                .getOrNull()
+                ?: return
         repo.keyDao().upsert(
             CachedKey(
                 address = address,

@@ -7,4 +7,4 @@ Features:
 - Interoperates with ProtonMail and any OpenPGP client via standard PGP/MIME
 - Biometric-gated private key; server sees ciphertext only
 
-Internet only used for: relay socket, key directory, and external mail delivery
+Internet only used for: relay socket, first-party key discovery proxy, and external mail delivery

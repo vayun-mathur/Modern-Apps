@@ -5,8 +5,7 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
+import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +19,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Live-socket mail relay (protocol v2), mirroring FindFamily's binary wire design:
@@ -73,6 +74,7 @@ object MailSocket {
     const val OP_SUBRESP: Byte = 0x09
 
     const val FLAG_PLAIN: Byte = 0x01
+
     /** Spam flag: SPF/DKIM/DMARC verification failed at receipt (routes to Spam). */
     const val FLAG_SPAM: Byte = 0x02
 
@@ -86,10 +88,18 @@ object MailSocket {
     const val NONCE_LEN = 32
 
     /** Decoded MSG frame flags (bit0 = plaintext shape, bit1 = server spam verdict). */
-    data class MsgFlags(val unencrypted: Boolean, val spam: Boolean)
+    data class MsgFlags(
+        val unencrypted: Boolean,
+        val spam: Boolean,
+    )
 
     /** One decoded MSG frame. [deliveredTo] is the own address it was routed to. */
-    class InboundMsg(val id: String, val flags: MsgFlags, val deliveredTo: String, val raw: ByteArray)
+    class InboundMsg(
+        val id: String,
+        val flags: MsgFlags,
+        val deliveredTo: String,
+        val raw: ByteArray,
+    )
 
     const val KEY_NONE = 0
     const val KEY_FOUND = 1
@@ -128,16 +138,23 @@ object MailSocket {
     private var loop: Job? = null
 
     private val _connected = kotlinx.coroutines.flow.MutableStateFlow(false)
+
     /** Live socket state for the UI to collect (replaces polling `connected`). */
     val connectedFlow: kotlinx.coroutines.flow.StateFlow<Boolean> = _connected
 
     val connected: Boolean get() = session != null
 
     /** Immutable value describing key result; carries address, armoredPublic. */
-    data class KeyResult(val address: String, val armoredPublic: String?)
+    data class KeyResult(
+        val address: String,
+        val armoredPublic: String?,
+    )
 
     /** Immutable value describing identity snapshot; carries address, armoredPublic. */
-    data class IdentitySnapshot(val address: String, val armoredPublic: String)
+    data class IdentitySnapshot(
+        val address: String,
+        val armoredPublic: String,
+    )
 
     /**
      * Start (no-op if running) the persistent relay loop. On every (re)connect
@@ -145,8 +162,8 @@ object MailSocket {
      * registration self-heals; the socket stays up with zero identities so
      * onboarding can [claim]. [onMessage] receives each inbound MSG frame;
      * [onBump] fires on any inbound frame to refresh UI/sync state.
+     * Broad catch keeps the reconnect loop alive across arbitrary transport/codec errors.
      */
-    // Broad catch keeps the reconnect loop alive across arbitrary transport/codec errors.
     @Suppress("TooGenericExceptionCaught")
     @Synchronized
     fun start(
@@ -158,56 +175,58 @@ object MailSocket {
     ) {
         if (loop?.isActive == true) return
         stop()
-        loop = scope.launch(Dispatchers.IO) {
-            val outer = this
-            val myJob = currentCoroutineContext()[Job]
-            var backoff = BACKOFF_INITIAL_MS
-            while (isActive) {
-                val conn = CoroutineScope(Dispatchers.IO + Job(myJob))
-                try {
-                    // mail.maemail.org is a pinned first-party host → platform trust is
-                    // wrong here; the app inits NetworkClient with FIRST_PARTY.
-                    webSocket(WS_URL) {
-                        val ws = this
-                        supervise(conn, outer, onMessage, onBump) { challenge ->
-                            nonce = challenge
-                            for (id in identities()) {
-                                val sig = sign(id.address, subPayload(challenge, id.address))
-                                if (sig == null) {
-                                    Log.status(TAG, "cannot sign SUB for ${id.address}")
-                                    continue
+        loop =
+            scope.launch(Dispatchers.IO) {
+                val outer = this
+                val myJob = currentCoroutineContext()[Job]
+                var backoff = BACKOFF_INITIAL_MS
+                while (isActive) {
+                    val conn = CoroutineScope(Dispatchers.IO + Job(myJob))
+                    try {
+                        // mail.maemail.org is a pinned first-party host → platform trust is
+                        // wrong here; the app inits NetworkClient with FIRST_PARTY.
+                        webSocket(WS_URL) {
+                            val ws = this
+                            supervise(conn, outer, onMessage, onBump) { challenge ->
+                                nonce = challenge
+                                for (id in identities()) {
+                                    val sig = sign(id.address, subPayload(challenge, id.address))
+                                    if (sig == null) {
+                                        Log.status(TAG, "cannot sign SUB for ${id.address}")
+                                        continue
+                                    }
+                                    send(subFrame(id.address, sig, id.armoredPublic))
                                 }
-                                send(subFrame(id.address, sig, id.armoredPublic))
+                                // Publish only after the SUBs are on the wire: the server
+                                // processes frames in order, so any PUB lands authenticated.
+                                session = ws
+                                backoff = BACKOFF_INITIAL_MS
                             }
-                            // Publish only after the SUBs are on the wire: the server
-                            // processes frames in order, so any PUB lands authenticated.
-                            session = ws
-                            backoff = BACKOFF_INITIAL_MS
                         }
+                    } catch (e: CancellationException) {
+                        conn.cancel()
+                        synchronized(this@MailSocket) {
+                            if (loop === myJob) clearSession()
+                        }
+                        throw e
+                    } catch (e: Exception) {
+                        Log.status(TAG, "relay loop error", e)
                     }
-                } catch (e: CancellationException) {
                     conn.cancel()
                     synchronized(this@MailSocket) {
                         if (loop === myJob) clearSession()
                     }
-                    throw e
-                } catch (e: Exception) {
-                    Log.status(TAG, "relay loop error", e)
+                    if (!isActive) break
+                    delay(backoff)
+                    backoff = (backoff * 2).coerceAtMost(BACKOFF_MAX_MS)
                 }
-                conn.cancel()
-                synchronized(this@MailSocket) {
-                    if (loop === myJob) clearSession()
-                }
-                if (!isActive) break
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(BACKOFF_MAX_MS)
             }
-        }
     }
 
     @Synchronized
     fun stop() {
-        loop?.cancel(); loop = null
+        loop?.cancel()
+        loop = null
         clearSession()
     }
 
@@ -226,10 +245,14 @@ object MailSocket {
      * Claims (or re-authenticates) [address] on the live session: signs this
      * session's challenge via [sign] and waits for SUBRESP. Returns the
      * [SUB_OK]…[SUB_INVALID] status, or null when offline / timed out.
+     * Any failure (offline, timeout, signing) means the claim did not land: null, logged.
      */
-    // Any failure (offline, timeout, signing) means the claim did not land: null, logged.
     @Suppress("TooGenericExceptionCaught")
-    suspend fun claim(address: String, armoredPublic: String, sign: suspend (ByteArray) -> ByteArray): Int? {
+    suspend fun claim(
+        address: String,
+        armoredPublic: String,
+        sign: suspend (ByteArray) -> ByteArray,
+    ): Int? {
         val s = session ?: return null
         val n = nonce ?: return null
         val key = address.lowercase()
@@ -253,7 +276,12 @@ object MailSocket {
 
     /** Publish an already-built PGP/MIME blob [from] an own address to [recipient]. False when offline. */
     @Suppress("TooGenericExceptionCaught")
-    suspend fun publish(from: String, recipient: String, raw: ByteArray, unencrypted: Boolean = false): Boolean {
+    suspend fun publish(
+        from: String,
+        recipient: String,
+        raw: ByteArray,
+        unencrypted: Boolean = false,
+    ): Boolean {
         val s = session
         if (s == null) {
             lastPublishError = "no session (relay offline)"
@@ -283,8 +311,10 @@ object MailSocket {
     var lastPublishError: String? = null
         private set
 
-    /** Directory lookup over the socket (request/response with timeout). */
-    // Any failure (offline, timeout) means no key: null, logged.
+    /**
+     * Directory lookup over the socket (request/response with timeout).
+     * Any failure (offline, timeout) means no key: null, logged.
+     */
     @Suppress("TooGenericExceptionCaught")
     suspend fun getKey(address: String): KeyResult? {
         val s = session ?: return null
@@ -305,8 +335,10 @@ object MailSocket {
         }
     }
 
-    /** Fetch one backlog message's blob by id (for missed fan-outs / fresh devices). */
-    // Any failure (offline, timeout) means no blob: null, logged.
+    /**
+     * Fetch one backlog message's blob by id (for missed fan-outs / fresh devices).
+     * Any failure (offline, timeout) means no blob: null, logged.
+     */
     @Suppress("TooGenericExceptionCaught")
     suspend fun fetch(id: String): ByteArray? {
         val s = session ?: return null
@@ -396,12 +428,13 @@ object MailSocket {
     private suspend fun awaitChallenge(
         outer: CoroutineScope,
         challenge: CompletableDeferred<ByteArray>,
-    ): ByteArray? = try {
-        withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
-    } catch (_: CancellationException) {
-        if (!outer.isActive) throw CancellationException("relay stopped")
-        null
-    }
+    ): ByteArray? =
+        try {
+            withTimeoutOrNull(CHALLENGE_TIMEOUT_MS) { challenge.await() }
+        } catch (_: CancellationException) {
+            if (!outer.isActive) throw CancellationException("relay stopped")
+            null
+        }
 
     private suspend fun WsSession.keepAliveLoop(
         conn: CoroutineScope,
@@ -419,23 +452,29 @@ object MailSocket {
         }
     }
 
-    internal suspend fun dispatch(buf: ByteArray, onMessage: suspend (InboundMsg) -> Unit) {
+    internal suspend fun dispatch(
+        buf: ByteArray,
+        onMessage: suspend (InboundMsg) -> Unit,
+    ) {
         when (buf.firstOrNull()) {
             OP_MSG -> parseMsg(buf)?.let { onMessage(it) }
-            OP_SUBRESP -> parseSubResp(buf)?.let { (addr, status) ->
-                val waiter = pendingSubs.remove(addr.lowercase())
-                if (waiter != null) {
-                    waiter.complete(status)
-                } else if (status != SUB_OK) {
-                    Log.status(TAG, "relay rejected SUB for $addr (status $status)")
+            OP_SUBRESP ->
+                parseSubResp(buf)?.let { (addr, status) ->
+                    val waiter = pendingSubs.remove(addr.lowercase())
+                    if (waiter != null) {
+                        waiter.complete(status)
+                    } else if (status != SUB_OK) {
+                        Log.status(TAG, "relay rejected SUB for $addr (status $status)")
+                    }
                 }
-            }
-            OP_GETKEY_RESP -> parseKeyResp(buf)?.let { (addr, key) ->
-                pendingKeys.remove(addr.lowercase())?.complete(KeyResult(addr, key))
-            }
-            OP_FETCH_RESP -> parseFetched(buf)?.let { (id, raw) ->
-                pendingFetches.remove(id)?.complete(raw)
-            }
+            OP_GETKEY_RESP ->
+                parseKeyResp(buf)?.let { (addr, key) ->
+                    pendingKeys.remove(addr.lowercase())?.complete(KeyResult(addr, key))
+                }
+            OP_FETCH_RESP ->
+                parseFetched(buf)?.let { (id, raw) ->
+                    pendingFetches.remove(id)?.complete(raw)
+                }
             else -> Unit
         }
     }
@@ -445,10 +484,16 @@ object MailSocket {
     // ------------------------------------------------------------------
 
     /** The exact bytes a SUB signature covers (must match the server's `sub_payload`). */
-    internal fun subPayload(nonce: ByteArray, address: String): ByteArray =
-        SUB_CONTEXT + nonce + address.lowercase().toByteArray(Charsets.UTF_8)
+    internal fun subPayload(
+        nonce: ByteArray,
+        address: String,
+    ): ByteArray = SUB_CONTEXT + nonce + address.lowercase().toByteArray(Charsets.UTF_8)
 
-    internal fun subFrame(address: String, signature: ByteArray, armoredPublic: String): ByteArray {
+    internal fun subFrame(
+        address: String,
+        signature: ByteArray,
+        armoredPublic: String,
+    ): ByteArray {
         val addr = address.lowercase().toByteArray(Charsets.UTF_8)
         val key = armoredPublic.toByteArray(Charsets.UTF_8)
         val out = ByteArray(OP_BYTES + LEN16_BYTES + addr.size + LEN16_BYTES + signature.size + key.size)
@@ -461,7 +506,12 @@ object MailSocket {
         return out
     }
 
-    internal fun pubFrame(from: String, recipient: String, raw: ByteArray, unencrypted: Boolean): ByteArray {
+    internal fun pubFrame(
+        from: String,
+        recipient: String,
+        raw: ByteArray,
+        unencrypted: Boolean,
+    ): ByteArray {
         val sender = from.lowercase().toByteArray(Charsets.UTF_8)
         val rcpt = recipient.lowercase().toByteArray(Charsets.UTF_8)
         val out = ByteArray(OP_BYTES + FLAGS_BYTES + LEN16_BYTES + sender.size + LEN16_BYTES + rcpt.size + raw.size)
@@ -498,10 +548,11 @@ object MailSocket {
         val minOverhead = OP_BYTES + FLAGS_BYTES + LEN32_BYTES + LEN16_BYTES
         if (buf.size < minOverhead) return null
         val flags = buf[OP_BYTES].toInt() and BYTE_MASK
-        val parsed = MsgFlags(
-            unencrypted = (flags and FLAG_PLAIN.toInt()) != 0,
-            spam = (flags and FLAG_SPAM.toInt()) != 0,
-        )
+        val parsed =
+            MsgFlags(
+                unencrypted = (flags and FLAG_PLAIN.toInt()) != 0,
+                spam = (flags and FLAG_SPAM.toInt()) != 0,
+            )
         val idLen = readU32(buf, OP_BYTES + FLAGS_BYTES)
         if (idLen < 0 || idLen > buf.size - minOverhead) return null
         val idStart = OP_BYTES + FLAGS_BYTES + LEN32_BYTES
@@ -532,11 +583,12 @@ object MailSocket {
         val addrLen = readU16(buf, OP_BYTES + FLAGS_BYTES)
         if (addrLen > buf.size - header) return null
         val addr = buf.copyOfRange(header, header + addrLen).toString(Charsets.UTF_8)
-        val key = if (status == KEY_FOUND && buf.size > header + addrLen) {
-            buf.copyOfRange(header + addrLen, buf.size).toString(Charsets.UTF_8)
-        } else {
-            null
-        }
+        val key =
+            if (status == KEY_FOUND && buf.size > header + addrLen) {
+                buf.copyOfRange(header + addrLen, buf.size).toString(Charsets.UTF_8)
+            } else {
+                null
+            }
         return addr to key
     }
 
@@ -550,23 +602,32 @@ object MailSocket {
         return id to buf.copyOfRange(header + idLen, buf.size)
     }
 
-    internal fun putU16(dst: ByteArray, off: Int, v: Int) {
+    internal fun putU16(
+        dst: ByteArray,
+        off: Int,
+        v: Int,
+    ) {
         require(v in 0..MAX_U16) { "u16 out of range: $v" }
         dst[off] = (v shr SHIFT_8).toByte()
         dst[off + 1] = v.toByte()
     }
 
-    internal fun readU16(src: ByteArray, off: Int): Int =
-        ((src[off].toInt() and BYTE_MASK) shl SHIFT_8) or (src[off + 1].toInt() and BYTE_MASK)
+    internal fun readU16(
+        src: ByteArray,
+        off: Int,
+    ): Int = ((src[off].toInt() and BYTE_MASK) shl SHIFT_8) or (src[off + 1].toInt() and BYTE_MASK)
 
-    internal fun readU32(src: ByteArray, off: Int): Int =
+    internal fun readU32(
+        src: ByteArray,
+        off: Int,
+    ): Int =
         ((src[off].toInt() and BYTE_MASK) shl SHIFT_24) or
             ((src[off + 1].toInt() and BYTE_MASK) shl SHIFT_16) or
             ((src[off + 2].toInt() and BYTE_MASK) shl SHIFT_8) or
             (src[off + LAST_BYTE].toInt() and BYTE_MASK)
 }
 
-/** Minimal REST surface: WKD runs over plain HTTPS, not the relay socket. */
+/** Minimal REST surface: WKD/VKS key lookups route through the first-party proxy on api.maproj.org. */
 object KeyLookupHttp {
     private const val TAG = "KeyLookupHttp"
     private const val WKD_CONNECT_TIMEOUT_MS = 10_000L
@@ -574,12 +635,9 @@ object KeyLookupHttp {
 
     // Any HTTP/TLS lookup failure treats the key as unavailable (caller falls through cleanly).
     @Suppress("TooGenericExceptionCaught")
-    suspend fun fetchText(url: String, useSystemTrust: Boolean): String? {
-        return try {
-            val r = NetworkClient.performRequest(
-                url = url,
-                useSystemTrust = useSystemTrust,
-            )
+    suspend fun fetchText(url: String): String? =
+        try {
+            val r = NetworkClient.performRequest(url = url)
             if (r.isSuccess) r.body else null
         } catch (e: CancellationException) {
             throw e
@@ -587,30 +645,30 @@ object KeyLookupHttp {
             Log.status(TAG, "key lookup fetch failed", e)
             null
         }
-    }
 
     /**
-     * Fetches a WKD key record (binary OpenPGP key, possibly armored) and
-     * returns it as canonical armor text via the native normalizer. WKD
-     * responses are the raw key bytes, not JSON.
+     * Fetches a WKD/VKS key record (binary OpenPGP key or ASCII armor) from
+     * the first-party `api.maproj.org/api/mail/wkd` proxy and returns it as
+     * canonical armor text via the native normalizer.
      *
-     * Bounded at 10s connect / 15s read: most domains have no WKD at all and
-     * a hanging lookup must not stall the send path (which falls through to
-     * the explicit unencrypted opt-in).
+     * Bounded at 10s connect / 15s read so a slow lookup never stalls the send
+     * path. Relies solely on OS `network_security_config.xml` (`TrustTier.FIRST_PARTY`).
+     * Any HTTP/TLS/key-parse failure treats the address as having no WKD/VKS key.
      */
-    // Any HTTP/TLS/key-parse failure treats the domain as having no WKD key.
     @Suppress("TooGenericExceptionCaught")
     suspend fun fetchWkdKey(url: String): String? {
         return try {
-            val r = NetworkClient.execute(
-                url = url,
-                useSystemTrust = true,
-                connectTimeoutMs = WKD_CONNECT_TIMEOUT_MS,
-                readTimeoutMs = WKD_READ_TIMEOUT_MS,
-            )
+            val r =
+                NetworkClient.execute(
+                    url = url,
+                    connectTimeoutMs = WKD_CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = WKD_READ_TIMEOUT_MS,
+                )
             if (!r.isSuccess || r.bytes.isEmpty()) return null
-            runCatching { com.vayunmathur.e2ee.Pgp.normalizeKey(r.bytes) }
-                .onFailure { e -> Log.status(TAG, "WKD key normalization failed", e) }
+            runCatching {
+                com.vayunmathur.e2ee.Pgp
+                    .normalizeKey(r.bytes)
+            }.onFailure { e -> Log.status(TAG, "WKD key normalization failed", e) }
                 .getOrNull()
         } catch (e: CancellationException) {
             throw e
@@ -619,6 +677,14 @@ object KeyLookupHttp {
             null
         }
     }
+
+    /** Looks up a recipient public key by email via `api.maproj.org/api/mail/wkd?email=...`. */
+    suspend fun fetchWkdKeyForEmail(email: String): String? =
+        KeyLookupPolicy.wkdProxyUrl(email)?.let { fetchWkdKey(it) }
+
+    /** Looks up a public key by 40-hex OpenPGP fingerprint via `api.maproj.org/api/mail/wkd?fingerprint=...`. */
+    suspend fun fetchKeyByFingerprint(fingerprint: String): String? =
+        KeyLookupPolicy.wkdFingerprintProxyUrl(fingerprint)?.let { fetchWkdKey(it) }
 }
 
 /** Federation DTOs shared with the server's /mail/v1 HTTP surface (Phase 2 SMTP). */

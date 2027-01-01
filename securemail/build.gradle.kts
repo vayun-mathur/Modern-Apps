@@ -9,9 +9,8 @@ launcherIcon {
 }
 
 networkSecurity {
-    // Arbitrary external recipient domains for RFC 7929 WKD/VKS; pin first-party mail relay.
-    allowAnyHost(trust = TrustTier.SYSTEM)
-    allowFirstParty("mail.maemail.org")
+    // Pin first-party mail relay and WKD/VKS key-discovery proxy; no direct third-party hosts.
+    allowFirstParty("mail.maemail.org", "api.maproj.org")
 }
 
 // Pixel Watch is armeabi-v7a (32-bit) only; the PGP native lib must ship armv7.
@@ -38,7 +37,7 @@ android {
 }
 
 dependencies {
-    // Custom REST + WebSocket relay to mail.maemail.org (dynamic host → SYSTEM trust).
+    // Custom REST + WebSocket relay to mail.maemail.org and first-party WKD/VKS proxy on api.maproj.org.
     implementation(project(":library:network"))
     // Biometric gate before the Keystore-wrapped PGP private key is unwrapped.
     implementation(project(":library:biometric"))

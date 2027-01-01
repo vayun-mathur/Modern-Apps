@@ -11,8 +11,7 @@ launcherIcon {
 }
 
 networkSecurity {
-    // `web_read` fetches arbitrary public HTTPS pages; pin first-party search & model mirror.
-    allowAnyHost(trust = TrustTier.SYSTEM)
+    // Search, page reading (/api/search/read), and Gemma model downloads stay on first-party hosts.
     allowFirstParty("api.maproj.org", "data.maproj.org")
 }
 

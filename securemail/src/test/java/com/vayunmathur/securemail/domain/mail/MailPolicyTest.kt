@@ -7,7 +7,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AddressValidatorTest {
-
     @Test
     fun claimableLocalParts() {
         assertEquals("alice@maemail.org", AddressValidator.canonicalAddress("alice"))
@@ -50,9 +49,10 @@ class AddressValidatorTest {
 
     @Test
     fun parseMailtoDecodesRecipientsAndQueryParams() {
-        val parsed = AddressValidator.parseMailto(
-            "mailto:ada@example.org?subject=Hello%20World&body=Hi%20Ada%2B1&cc=bob@example.org&bcc=carol@example.org",
-        )
+        val parsed =
+            AddressValidator.parseMailto(
+                "mailto:ada@example.org?subject=Hello%20World&body=Hi%20Ada%2B1&cc=bob@example.org&bcc=carol@example.org",
+            )
         assertEquals("ada@example.org", parsed.to)
         assertEquals("bob@example.org", parsed.cc)
         assertEquals("carol@example.org", parsed.bcc)
@@ -62,59 +62,65 @@ class AddressValidatorTest {
 }
 
 class KeyLookupPolicyTest {
-
-    private fun trust(address: String, hasKey: Boolean, changed: Boolean = false) =
-        KeyLookupPolicy.RecipientTrust(
-            address = address,
-            hasKey = hasKey,
-            source = if (hasKey) KeyLookupPolicy.KeySource.OwnDirectory else KeyLookupPolicy.KeySource.None,
-            keyChanged = changed,
-        )
+    private fun trust(
+        address: String,
+        hasKey: Boolean,
+        changed: Boolean = false,
+    ) = KeyLookupPolicy.RecipientTrust(
+        address = address,
+        hasKey = hasKey,
+        source = if (hasKey) KeyLookupPolicy.KeySource.OwnDirectory else KeyLookupPolicy.KeySource.None,
+        keyChanged = changed,
+    )
 
     @Test
     fun allKeyedSendsEncrypted() {
-        val decision = KeyLookupPolicy.decide(
-            listOf(trust("a@maemail.org", true), trust("b@proton.me", true)),
-        )
+        val decision =
+            KeyLookupPolicy.decide(
+                listOf(trust("a@maemail.org", true), trust("b@proton.me", true)),
+            )
         assertEquals(KeyLookupPolicy.SendDecision.Encrypted, decision)
     }
 
     @Test
     fun missingKeysFallBackUnencrypted() {
-        val decision = KeyLookupPolicy.decide(
-            listOf(trust("a@maemail.org", true), trust("b@gmail.com", false)),
-        )
+        val decision =
+            KeyLookupPolicy.decide(
+                listOf(trust("a@maemail.org", true), trust("b@gmail.com", false)),
+            )
         assertTrue(decision is KeyLookupPolicy.SendDecision.UnencryptedFallback)
         assertEquals(listOf("b@gmail.com"), decision.missing)
     }
 
     @Test
     fun changedKeysBlockSend() {
-        val decision = KeyLookupPolicy.decide(
-            listOf(trust("a@maemail.org", true, changed = true)),
-        )
+        val decision =
+            KeyLookupPolicy.decide(
+                listOf(trust("a@maemail.org", true, changed = true)),
+            )
         assertTrue(decision is KeyLookupPolicy.SendDecision.NeedsKeyChangeAck)
     }
 
     @Test
-    fun wkdUrls() {
-        // Well-known shape: advanced then direct.
-        // https://openpgpkey.<domain>/.well-known/openpgpkey/<domain>/hu/<zbase32>
-        // https://<domain>/.well-known/openpgpkey/hu/<zbase32>
-        val urls = KeyLookupPolicy.wkdUrls("Alice@proton.me")
-        assertEquals(2, urls.size)
-        assertTrue(urls[0].startsWith("https://openpgpkey.proton.me/.well-known/openpgpkey/proton.me/hu/"))
-        assertTrue(urls[1].startsWith("https://proton.me/.well-known/openpgpkey/hu/"))
-        // Both methods share the same hash suffix.
-        assertEquals(urls[0].substringAfter("/hu/"), urls[1].substringAfter("/hu/"))
-        assertTrue(KeyLookupPolicy.wkdUrls("not-an-address").isEmpty())
-        // RFC 7929 vector: hash from the lowercased local part, ?l= keeps the
-        // original (Proton rejects lookups without it).
+    fun wkdProxyUrls() {
         assertEquals(
-            "https://openpgpkey.example.org/.well-known/openpgpkey/example.org/hu/" +
-                "iy9q119eutrkn8s1mk4r39qejnbu3n5q?l=Joe.Doe",
-            KeyLookupPolicy.wkdUrls("Joe.Doe@Example.ORG")[0],
+            "https://api.maproj.org/api/mail/wkd?email=Alice%40proton.me",
+            KeyLookupPolicy.wkdProxyUrl("Alice@proton.me"),
         )
-        assertTrue(KeyLookupPolicy.wkdUrls("a+b@proton.me")[1].endsWith("?l=a%2Bb"))
+        assertEquals(
+            "https://api.maproj.org/api/mail/wkd?email=Joe.Doe%40example.org",
+            KeyLookupPolicy.wkdProxyUrl("Joe.Doe@Example.ORG"),
+        )
+        assertEquals(
+            "https://api.maproj.org/api/mail/wkd?email=a%2Bb%40proton.me",
+            KeyLookupPolicy.wkdProxyUrl("a+b@proton.me"),
+        )
+        assertNull(KeyLookupPolicy.wkdProxyUrl("not-an-address"))
+        assertNull(KeyLookupPolicy.wkdProxyUrl("alice@localhost"))
+        assertEquals(
+            "https://api.maproj.org/api/mail/wkd?fingerprint=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            KeyLookupPolicy.wkdFingerprintProxyUrl("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+        )
+        assertNull(KeyLookupPolicy.wkdFingerprintProxyUrl("1234"))
     }
 }

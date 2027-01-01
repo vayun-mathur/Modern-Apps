@@ -18,8 +18,19 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 class KeyLookupPolicyAndConfigTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
-    private fun trust(address: String, hasKey: Boolean, changed: Boolean = false, lost: Boolean = false) =
-        RecipientTrust(address, hasKey, if (hasKey) KeySource.Wkd else KeySource.None, keyChanged = changed, keyLost = lost)
+
+    private fun trust(
+        address: String,
+        hasKey: Boolean,
+        changed: Boolean = false,
+        lost: Boolean = false,
+    ) = RecipientTrust(
+        address,
+        hasKey,
+        if (hasKey) KeySource.Wkd else KeySource.None,
+        keyChanged = changed,
+        keyLost = lost,
+    )
 
     @Test fun `send decision encrypts, falls back, and gates key changes`() {
         assertEquals(SendDecision.Encrypted, KeyLookupPolicy.decide(emptyList()))
@@ -33,37 +44,38 @@ class KeyLookupPolicyAndConfigTest {
         assertTrue(lost is SendDecision.NeedsKeyChangeAck)
     }
 
-    @Test fun `wkd urls follow rfc7929 advanced then direct`() {
-        assertTrue(KeyLookupPolicy.wkdUrls("no-at-sign").isEmpty())
-        assertTrue(KeyLookupPolicy.wkdUrls("@x.org").isEmpty())
-        assertTrue(KeyLookupPolicy.wkdUrls("a@").isEmpty())
-        val urls = KeyLookupPolicy.wkdUrls("Ada@Example.ORG")
-        assertEquals(2, urls.size)
-        assertTrue(urls[0].startsWith("https://openpgpkey.example.org/.well-known/openpgpkey/example.org/hu/"))
-        assertTrue(urls[0].endsWith("?l=Ada"))
-        assertTrue(urls[1].startsWith("https://example.org/.well-known/openpgpkey/hu/"))
-        assertEquals(urls[1], KeyLookupPolicy.wkdUrl("Ada@Example.ORG"))
-        // z-base32 of SHA-1("ada") is deterministic and uses only the z-base32 alphabet
-        val hash = KeyLookupPolicy.wkdHash("ada")
-        assertEquals(32, hash.length)
-        assertTrue(hash.all { it in "ybndrfg8ejkmcpqxot1uwisza345h769" })
+    @Test fun `wkd proxy urls route through first-party api maproj org`() {
+        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("no-at-sign"))
+        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("@x.org"))
+        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("a@"))
+        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("a@localhost"))
+        assertEquals(
+            "https://api.maproj.org/api/mail/wkd?email=Ada%40example.org",
+            KeyLookupPolicy.wkdProxyUrl("Ada@Example.ORG"),
+        )
+        assertEquals(
+            "https://api.maproj.org/api/mail/wkd?fingerprint=0123456789ABCDEF0123456789ABCDEF01234567",
+            KeyLookupPolicy.wkdFingerprintProxyUrl("0123456789abcdef0123456789abcdef01234567"),
+        )
+        assertEquals(null, KeyLookupPolicy.wkdFingerprintProxyUrl("not-a-fingerprint"))
     }
 
-    @Test fun `mail config round trips identity and sync time`() = runBlocking {
-        val config = MailConfig(ctx)
-        config.clear()
-        assertFalse(config.settings.first().isConfigured)
-        config.setIdentity("me@maemail.org", "pub-armor", "AABB")
-        config.setLastSync(12345L)
-        val settings = config.settings.first()
-        assertEquals("me@maemail.org", settings.address)
-        assertEquals("pub-armor", settings.publicArmor)
-        assertEquals("AABB", settings.fingerprintHex)
-        assertEquals(12345L, settings.lastSyncMillis)
-        assertTrue(settings.isConfigured)
-        config.clear()
-        assertFalse(config.settings.first().isConfigured)
-    }
+    @Test fun `mail config round trips identity and sync time`() =
+        runBlocking {
+            val config = MailConfig(ctx)
+            config.clear()
+            assertFalse(config.settings.first().isConfigured)
+            config.setIdentity("me@maemail.org", "pub-armor", "AABB")
+            config.setLastSync(12345L)
+            val settings = config.settings.first()
+            assertEquals("me@maemail.org", settings.address)
+            assertEquals("pub-armor", settings.publicArmor)
+            assertEquals("AABB", settings.fingerprintHex)
+            assertEquals(12345L, settings.lastSyncMillis)
+            assertTrue(settings.isConfigured)
+            config.clear()
+            assertFalse(config.settings.first().isConfigured)
+        }
 
     @Test fun `address validator accepts normal addresses and rejects malformed`() {
         assertTrue(AddressValidator.isValidAddress("ada@example.org"))
