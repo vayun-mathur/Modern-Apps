@@ -124,4 +124,6 @@
     <string name="permission_name_notifications">Aviseringar</string>
     <string name="settings">Inställningar</string>
     <string name="search_tab_text">Webb</string>
+    <string name="search_failed">Sökningen misslyckades</string>
+    <string name="loading">Läser in…</string>
 </resources>
