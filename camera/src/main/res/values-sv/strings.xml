@@ -62,4 +62,70 @@
     <string name="a11y_timer_off">Av</string>
     <string name="a11y_dismiss">Avfärda</string>
     <string name="a11y_on">På</string>
+    <string name="a11y_zoom_level">Zoomnivå <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
+    <string name="photo_format_avif_label">AVIF</string>
+    <string name="lower_bitrate_thermal">Lägre bithastighet: enheten är varm</string>
+    <string name="photo_resolution_small">Liten</string>
+    <string name="create_passkey">Skapa en nyckel</string>
+    <string name="lower_bitrate_low_storage">Lägre bithastighet: lite lagringsutrymme</string>
+    <string name="video_resolution_uhd_description">2160p</string>
+    <string name="photo_format_jpeg_label">JPEG</string>
+    <string name="video_resolution_fhd_label">1080p</string>
+    <string name="a11y_resume_recording">Återuppta inspelningen</string>
+    <string name="setting_applies_after_recording">Sparat – gäller efter den här inspelningen</string>
+    <string name="video_resolution_hd_description">HD</string>
+    <string name="camera_capture_failed">Kunde inte ta bilden</string>
+    <string name="photo_resolution_option_with_mp"><xliff:g id="tier" example="Full">%1$s</xliff:g> (<xliff:g id="megapixels" example="12 MP">%2$s</xliff:g>)</string>
+    <string name="a11y_timer">Självutlösare</string>
+    <string name="a11y_take_photo">Ta en bild</string>
+    <string name="settings_video_resolution">Videoupplösning</string>
+    <string name="a11y_grid">Rutnät</string>
+    <string name="sign_in_with_passkey">Logga in med en nyckel</string>
+    <string name="a11y_setting_portrait_blur">Bakgrundsoskärpa i porträttläge</string>
+    <string name="a11y_level">Vattenpass</string>
+    <string name="camera_bind_failed_title">Kameran kunde inte starta</string>
+    <string name="settings_palm_gesture_description">Visa en öppen handflata för att starta en tre sekunder lång nedräkning till bilden</string>
+    <string name="a11y_reset_iso">Återställ ISO till automatiskt</string>
+    <string name="settings_audio_input_device_unselected">Systemets val vid inspelning</string>
+    <string name="wifi_already_suggested"><xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> har redan föreslagits</string>
+    <string name="a11y_mic_muted">Mikrofon avstängd</string>
+    <string name="video_resolution_uhd_label">4K</string>
+    <string name="settings_motion_photo">Rörligt foto</string>
+    <string name="camera_bind_failed_message">Försök igen eller byt objektiv eller läge.</string>
+    <string name="photo_resolution_medium">Medel</string>
+    <string name="palm_gesture_hold_steady">Håll handflatan stilla</string>
+    <string name="a11y_mic_on">Mikrofon på</string>
+    <string name="photo_resolution_full">Full</string>
+    <string name="a11y_stop_recording">Stoppa videoinspelning</string>
+    <string name="switch_blocked_while_recording">Stoppa inspelningen innan du byter</string>
+    <string name="camera_save_failed">Kunde inte spara bilden</string>
+    <string name="a11y_setting_shutter_speed">Slutartid</string>
+    <string name="wifi_connect_failed">Kunde inte ansluta till <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g></string>
+    <string name="a11y_video_modes">Videolägen</string>
+    <string name="use_passkey">Använd en nyckel</string>
+    <string name="a11y_reset_shutter_speed">Återställ slutartiden till automatisk</string>
+    <string name="a11y_start_panorama">Starta panoramabild</string>
+    <string name="a11y_start_recording">Starta videoinspelning</string>
+    <string name="a11y_pause_recording">Pausa inspelningen</string>
+    <string name="video_resolution_fhd_description">Full HD</string>
+    <string name="a11y_flash_off">Blixt av</string>
+    <string name="a11y_torch_on">Ficklampa på</string>
+    <string name="a11y_invalid_capture_output">Ogiltigt mål för bilden eller videon</string>
+    <string name="photo_format_avif_description">Mindre filer, tar längre tid att spara</string>
+    <string name="a11y_palm_gesture">Utlösare med handflatan</string>
+    <string name="panorama_stitch_failed">Kunde inte sammanfoga panoramabilden</string>
+    <string name="wifi_connect_suggested">Ansluter till <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g>…</string>
+    <string name="a11y_flash_on">Blixt på</string>
+    <string name="settings_photo_resolution">Bildupplösning</string>
+    <string name="settings_photo_format">Bildformat</string>
+    <string name="a11y_video_snapshot">Ta en bild under inspelning</string>
+    <string name="camera_recording_failed">Inspelningen misslyckades – inget sparades</string>
+    <string name="a11y_flash_auto">Automatisk blixt</string>
+    <string name="settings_audio_input_device">Ljudingångsenhet</string>
+    <string name="a11y_setting_iso">ISO</string>
+    <string name="a11y_photo_modes">Bildlägen</string>
+    <string name="connect_to_wifi">Anslut till wifi</string>
+    <string name="wifi_connect_use_settings">Anslut till <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> i wifi-inställningarna</string>
+    <string name="video_resolution_hd_label">720p</string>
+    <string name="settings_palm_gesture">Utlösare med handflatan</string>
 </resources>
