@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="share_link">Dela länk</string>
     <string name="rust_lib_missing_vulkan_unavailable">Rust-bibliotek saknas. Vulkan är inte tillgängligt</string>
     <string name="paused">Pausat</string>
@@ -21,22 +21,22 @@
     <string name="create_play">Skapa och spela</string>
     <string name="villager_trades">Bybors byten</string>
     <string name="tap_a_trade_to_exchange_need_the_cost_it">Tryck på ett byte för att byta. Du behöver de angivna föremålen.</string>
-    <string name="villager_level">Nivå %1$d av %2$d</string>
+    <string name="villager_level">Nivå <xliff:g id="current_level" example="2">%1$d</xliff:g> av <xliff:g id="max_level" example="5">%2$d</xliff:g></string>
     <plurals name="villager_next_tier">
-        <item quantity="one">%1$d fler byte låser upp nästa nivå.</item>
-        <item quantity="other">%1$d fler byten låser upp nästa nivå.</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fler byte låser upp nästa nivå.</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fler byten låser upp nästa nivå.</item>
     </plurals>
-    <string name="villager_tier">Nivå %1$d</string>
+    <string name="villager_tier">Nivå <xliff:g id="tier" example="2">%1$d</xliff:g></string>
     <string name="recipes_show_locked">Visa låsta</string>
-    <string name="recipe_requires">Kräver: tillverka %1$s först</string>
+    <string name="recipe_requires">Kräver: tillverka <xliff:g id="item_name" example="Workbench">%1$s</xliff:g> först</string>
     <string name="achievements">Utmärkelser</string>
     <plurals name="achievements_earned">
-        <item quantity="one">%1$d av %2$d erhållna i den här världen</item>
-        <item quantity="other">%1$d av %2$d erhållna i den här världen</item>
+        <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> av <xliff:g id="total" example="20">%2$d</xliff:g> erhållna i den här världen</item>
+        <item quantity="other"><xliff:g id="earned" example="8">%1$d</xliff:g> av <xliff:g id="total" example="20">%2$d</xliff:g> erhållna i den här världen</item>
     </plurals>
     <string name="achievements_unavailable">Utmärkelser läses fortfarande in.</string>
-    <string name="seed_2">Frö: %1$s • %2$s</string>
-    <string name="estus">Estus ×%1$s</string>
+    <string name="seed_2">Frö: <xliff:g id="seed" example="48151623">%1$s</xliff:g> • <xliff:g id="last_played" example="2 hours ago">%2$s</xliff:g></string>
+    <string name="estus">Estus ×<xliff:g id="count" example="3">%1$s</xliff:g></string>
     <string name="down">Ned</string>
     <string name="furnace">Ugn</string>
     <string name="blast_furnace">Masugn</string>
@@ -79,13 +79,13 @@
     <string name="requests_header">Förfrågningar</string>
     <string name="approve">Godkänn</string>
     <string name="deny">Neka</string>
-    <string name="request_wants_to_join">%1$s vill gå med i ”%2$s”</string>
+    <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> vill gå med i ”<xliff:g id="world_name" example="My World">%2$s</xliff:g>”</string>
     <string name="requesting_access">Begär åtkomst…</string>
     <string name="join_request_sent">Begärde att få gå med. Du får åtkomst när värden godkänner.</string>
     <string name="connection_lost">Anslutningen bröts. Väntar på att återansluta…</string>
     <plurals name="players_online">
-        <item quantity="one">%1$d online</item>
-        <item quantity="other">%1$d online</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> online</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> online</item>
     </plurals>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
@@ -93,4 +93,9 @@
     <string name="copy">Kopiera</string>
     <string name="delete">Ta bort</string>
     <string name="stop">Stoppa</string>
+    <string name="block_118">Stenhuggare</string>
+    <string name="block_96">Masugn</string>
+    <string name="block_83">Kista</string>
+    <string name="block_34">Arbetsbänk</string>
+    <string name="block_35">Ugn</string>
 </resources>
