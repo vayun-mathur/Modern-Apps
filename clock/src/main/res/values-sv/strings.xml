@@ -59,4 +59,35 @@
     <string name="cd_clear_search">Rensa sökningen</string>
     <string name="action_dismiss">Avfärda</string>
     <string name="cd_backspace">Backsteg</string>
+    <string name="alarm_missing_fullscreen_text">Tryck för att öppna – helskärmsaviseringar är avstängda</string>
+    <string name="action_snooze">Snooza</string>
+    <string name="add_city">Lägg till stad</string>
+    <string name="stopwatch_time_format_hms"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g></string>
+    <string name="cd_add_one_minute">Lägg till 1 minut</string>
+    <string name="timer_state_completed">Slutförd</string>
+    <string name="cd_timer_countdown"><xliff:g id="timer_name" example="Tea">%1$s</xliff:g>, <xliff:g id="time_remaining" example="2:30">%2$s</xliff:g> kvar, <xliff:g id="timer_state" example="Running">%3$s</xliff:g></string>
+    <string name="cd_stopwatch_time">Stoppur <xliff:g id="elapsed_time" example="1:05">%1$s</xliff:g></string>
+    <string name="cd_timer_keypad_display"><xliff:g id="hours" example="01">%1$s</xliff:g> timmar, <xliff:g id="minutes" example="30">%2$s</xliff:g> minuter, <xliff:g id="seconds" example="00">%3$s</xliff:g> sekunder</string>
+    <string name="cd_option_value"><xliff:g id="option_label" example="Snooze length">%1$s</xliff:g>: <xliff:g id="option_value" example="5 min">%2$s</xliff:g></string>
+    <string name="cd_reset_stopwatch">Återställ stoppuret</string>
+    <string name="cd_collapse_alarm">Dölj larmalternativ</string>
+    <string name="error_save_failed">Det gick inte att spara ändringarna</string>
+    <string name="no_ringtone_picker_found">Ingen väljare för ringsignaler finns på enheten</string>
+    <string name="cannot_open_exact_alarm_settings">Det gick inte att öppna inställningarna för exakta larm</string>
+    <string name="timer_state_running">Körs</string>
+    <string name="cd_lap_row">Varv <xliff:g id="lap_number" example="1">%1$d</xliff:g>, mellantid <xliff:g id="split_time" example="0:32.15">%2$s</xliff:g>, totalt <xliff:g id="total_time" example="1:04.30">%3$s</xliff:g></string>
+    <string name="no_matching_cities">Inga matchande städer</string>
+    <string name="alarm_fullscreen_revoked">Helskärmslarm är avstängda</string>
+    <string name="cd_expand_alarm">Visa larmalternativ</string>
+    <string name="cd_cancel_new_timer">Avbryt ny timer</string>
+    <string name="cd_start_stopwatch">Starta stoppuret</string>
+    <string name="snooze_minutes_format"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
+    <string name="cd_reorder_city">Ändra ordning för <xliff:g id="city_name" example="Tokyo">%1$s</xliff:g></string>
+    <string name="cd_edit_alarm_time">Redigera larmtid</string>
+    <string name="cd_record_lap">Registrera varv</string>
+    <string name="cd_start_timer">Starta timer</string>
+    <string name="cd_pause_stopwatch">Pausa stoppuret</string>
+    <string name="cd_wear_lap_row">Varv <xliff:g id="lap_number" example="1">%1$d</xliff:g>, tid <xliff:g id="lap_time" example="0:32.15">%2$s</xliff:g></string>
+    <string name="duration_h_m_s_ms_format"><xliff:g id="hours" example="2">%1$d</xliff:g>:<xliff:g id="minutes" example="05">%2$02d</xliff:g>:<xliff:g id="seconds" example="09">%3$02d</xliff:g>.<xliff:g id="centiseconds" example="34">%4$02d</xliff:g></string>
+    <string name="cd_toggle_alarm">Larm <xliff:g id="alarm_label" example="7:00 AM">%1$s</xliff:g></string>
 </resources>
