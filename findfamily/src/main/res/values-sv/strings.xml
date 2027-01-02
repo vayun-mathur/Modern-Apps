@@ -176,4 +176,66 @@
     <string name="backup_menu_restore">Återställ</string>
     <string name="ring_stop">Stoppa</string>
     <string name="backup_import_continue">Fortsätt</string>
+    <string name="delete_person">Ta bort person</string>
+    <string name="first_run_done_title">Allt är klart</string>
+    <string name="backup_import_warning_title">Importera säkerhetskopia?</string>
+    <string name="watch_card_status">Uppdaterad <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g></string>
+    <string name="find_phone">Hitta telefonen</string>
+    <string name="uwb_status_peer_unsupported">Den andra personens telefon har inte stöd för Hitta i närheten.</string>
+    <string name="uwb_direction_behind">Riktning: bakom dig</string>
+    <string name="first_run_later">Senare</string>
+    <string name="first_run_pair_body">Lägg till en familjemedlem för att dela plats privat.</string>
+    <string name="uwb_direction_unknown">Riktning saknas</string>
+    <string name="backup_menu_backup">Säkerhetskopiera</string>
+    <string name="person_not_found">Personen ingår inte längre i din familj.</string>
+    <string name="uwb_distance_unknown">Avstånd saknas</string>
+    <string name="searching_device">Söker efter din enhet…</string>
+    <string name="uwb_unavailable_pair">UWB är inte tillgängligt. Platsvisning och ringsignal fungerar fortfarande.</string>
+    <string name="fab_add_menu_open">Öppna menyn för att lägga till</string>
+    <string name="waypoint_range_label">Radie</string>
+    <string name="security_code_title">Säkerhetskod</string>
+    <string name="find_watch">Hitta klockan</string>
+    <string name="first_run_done_action">Börja dela</string>
+    <string name="watch_detail_distance"><xliff:g id="distance" example="12 m">%1$s</xliff:g> från telefonen</string>
+    <string name="watch_detail_accuracy">Noggrannhet ±<xliff:g id="meters" example="10">%1$d</xliff:g> m</string>
+    <string name="uwb_direction_ahead">Riktning: rakt fram</string>
+    <string name="stop_ringing">Sluta ringa</string>
+    <string name="watch_card_status_at_place">Uppdaterad <xliff:g id="last_updated" example="5 minutes ago">%1$s</xliff:g> · Vid <xliff:g id="location_name" example="Home">%2$s</xliff:g></string>
+    <string name="first_run_add_family">Lägg till familjemedlem</string>
+    <string name="view_person_details_content_description">Visa uppgifter om <xliff:g id="person_name" example="Alice">%1$s</xliff:g></string>
+    <string name="uwb_permission_body">Använder ultrabredband för att visa avstånd och riktning.</string>
+    <string name="first_run_location_denied">Platsbehörighet krävs för att dela din position.</string>
+    <string name="security_code_body">Jämför koden med den på enheten som tillhör <xliff:g id="person_name" example="Alice">%1$s</xliff:g>: <xliff:g id="security_code" example="123456">%2$s</xliff:g></string>
+    <string name="battery_level_content_description">Batteri <xliff:g id="battery_level" example="85">%1$d</xliff:g> procent</string>
+    <string name="pick_contact_action">Välj kontakt</string>
+    <string name="backup_import_warning_message">När du importerar en säkerhetskopia skrivs alla befintliga data i appen över. Allt som saknas i säkerhetskopian går förlorat.</string>
+    <string name="security_code_unavailable">Nyckeln för <xliff:g id="person_name" example="Alice">%1$s</xliff:g> är inte tillgänglig ännu. Försök igen när personen har delat sin plats.</string>
+    <string name="watch_device_no_location">Ingen plats ännu</string>
+    <string name="your_watch">Din klocka</string>
+    <string name="uwb_start_action">Starta Hitta i närheten</string>
+    <string name="device_signal_stale">Gammal signal – flytta dig för att uppdatera</string>
+    <string name="ring_notification_title">Hitta din enhet</string>
+    <string name="first_run_done_body">Nu kan du dela platser med familjen.</string>
+    <string name="copy_link_content_description">Kopiera länken <xliff:g id="link_name" example="Trip">%1$s</xliff:g></string>
+    <string name="copy_link">Kopiera länk</string>
+    <string name="first_run_location_body">Tillåt platsåtkomst och Bluetooth för att dela din position.</string>
+    <string name="first_run_allow_location">Tillåt platsdelning</string>
+    <string name="edit_place_content_description">Redigera sparad plats</string>
+    <string name="ring_phone">Få telefonen att ringa</string>
+    <string name="notification_noshow_at_place"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> kom inte fram till <xliff:g id="waypoint_name" example="Home">%2$s</xliff:g></string>
+    <string name="fab_history_content_description">Visa platshistorik</string>
+    <string name="add_link_name_label">Titel</string>
+    <string name="ring_watch">Få klockan att ringa</string>
+    <string name="first_run_location_title">Aktivera platsdelning</string>
+    <string name="expired">Upphörde <xliff:g id="relative_time" example="5 minutes ago">%1$s</xliff:g></string>
+    <string name="notifications_denied">Tillåt aviseringar för att ställa in varningar.</string>
+    <string name="accept_request_content_description">Godkänn platsförfrågan från <xliff:g id="sender_id" example="ABC">%1$s</xliff:g></string>
+    <string name="uwb_direction_right">Riktning: till höger om dig</string>
+    <string name="first_run_pair_title">Dela plats med familjen</string>
+    <string name="ring_notification_text">Den parkopplade enheten ringer</string>
+    <string name="uwb_direction_left">Riktning: till vänster om dig</string>
+    <string name="family_empty">Inga familjemedlemmar ännu. Tryck på + för att lägga till en person.</string>
+    <string name="delete_link_content_description">Ta bort länken <xliff:g id="link_name" example="Trip">%1$s</xliff:g></string>
+    <string name="fab_add_menu_close">Stäng menyn för att lägga till</string>
+    <string name="notification_noshow_anywhere"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> anmälde inte sin ankomst</string>
 </resources>
