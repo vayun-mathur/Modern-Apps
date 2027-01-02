@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="clear">Rensa</string>
@@ -21,4 +21,231 @@
     <string name="status_label">Status</string>
     <string name="status_cancelled">Avbruten</string>
     <string name="state_collapsed">Hopfälld</string>
+    <string name="decrease_count">Minska antal <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
+    <string name="seat_available_desc">Plats <xliff:g id="seat" example="14A">%1$s</xliff:g>, ledig</string>
+    <string name="amount_paid">Betalt belopp</string>
+    <string name="refund_of_issued_to_your">Återbetalning på <xliff:g id="amount" example="$120.00">%1$s</xliff:g> utfärdad till <xliff:g id="destination" example="original payment">%2$s</xliff:g>.</string>
+    <string name="passenger_title">Artighetstitel</string>
+    <string name="continue_to_extras">Fortsätt till tillval</string>
+    <string name="review_flight">Granska flyget</string>
+    <string name="choose">Välj</string>
+    <string name="stops_2_plus">2 eller fler mellanlandningar</string>
+    <string name="wallet_pass_opened">Kortet öppnades i plånboken. Osignerade kort visas som ej verifierade.</string>
+    <string name="children">Barn</string>
+    <string name="passport_may_be_needed">Valfritt nu, kan behövas i kassan.</string>
+    <string name="payment_due">Betalning förfaller</string>
+    <string name="refund">Återbetalning</string>
+    <string name="in_seat">I eget säte</string>
+    <string name="status_confirmed">Bekräftad</string>
+    <string name="adults">Vuxna</string>
+    <string name="operated_by_flight">Utförs av <xliff:g id="airline" example="British Airways">%1$s</xliff:g> · <xliff:g id="flight" example="BA 249">%2$s</xliff:g></string>
+    <string name="number">Nummer</string>
+    <string name="from">från</string>
+    <string name="no_flights_found">Inga flyg hittades.</string>
+    <string name="for_passenger">För <xliff:g id="passenger" example="John">%1$s</xliff:g></string>
+    <string name="status_partial">Delvis bekräftad</string>
+    <string name="extra_to_pay">Extra att betala: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
+    <string name="hotels_in">Hotell i <xliff:g id="city" example="Paris">%1$s</xliff:g></string>
+    <string name="programme">Program</string>
+    <string name="remove_item">Ta bort <xliff:g id="item" example="United">%1$s</xliff:g></string>
+    <string name="amount_due">Belopp att betala</string>
+    <string name="no_frequent_flyer_numbers_saved_yet">Inga bonusnummer sparade ännu.</string>
+    <string name="no_offer_selected">Inget erbjudande valt.</string>
+    <string name="no_hotels_found">Inga hotell hittades.</string>
+    <string name="next_month">Nästa månad</string>
+    <string name="ticket_numbers">Biljetter</string>
+    <string name="status_payment_pending">Väntar på betalning</string>
+    <string name="any_stops">Valfritt antal mellanlandningar</string>
+    <string name="new_price">Nytt pris</string>
+    <string name="creating_trip">Skapar resan…</string>
+    <string name="rooms">Rum</string>
+    <string name="recent_searches">Senaste sökningarna</string>
+    <string name="app_name">Travel</string>
+    <string name="booking">Bokar…</string>
+    <string name="bags">Bagage: <xliff:g id="allowance" example="1 checked bag">%1$s</xliff:g></string>
+    <string name="wallet_pass_shared">Ingen plånboksapp hittades. Kortet delades som ej verifierat.</string>
+    <string name="pricing_change">Beräknar priset för ändringen…</string>
+    <string name="date_of_birth">Födelsedatum</string>
+    <string name="airline">Flygbolag</string>
+    <string name="email_optional">E-post (valfritt)</string>
+    <string name="passport_number">Passnummer</string>
+    <string name="refunded_to_your">Återbetalt till <xliff:g id="destination" example="original payment">%1$s</xliff:g>.</string>
+    <string name="preparing_checkout">Förbereder kassan…</string>
+    <string name="total_due">Totalt att betala</string>
+    <string name="stops_nonstop">Utan mellanlandning</string>
+    <string name="route_label">Resväg</string>
+    <string name="change_flights">Ändra flyg</string>
+    <string name="contact_picker_unavailable">Kontaktväljaren är inte tillgänglig.</string>
+    <string name="infants_on_lap_desc">Spädbarn i knät</string>
+    <string name="check_in">Incheckning</string>
+    <string name="refund_policy">Återbetalning: <xliff:g id="policy" example="Refundable before departure">%1$s</xliff:g></string>
+    <string name="penalty">Avgift</string>
+    <string name="frequent_flyer_numbers">Bonusnummer</string>
+    <string name="cancelling">Avbokar…</string>
+    <string name="nonstop">Utan mellanlandning</string>
+    <string name="pick_a_flight_to_change">Välj ett flyg att ändra</string>
+    <string name="add_a_profile">Lägg till en profil</string>
+    <string name="add_a_number">Lägg till ett nummer</string>
+    <string name="each">/st.</string>
+    <string name="issuing_country_e_g_gb">Utfärdandeland (t.ex. GB)</string>
+    <string name="order">Beställning</string>
+    <string name="order_not_found">Beställningen hittades inte.</string>
+    <string name="change_confirmed">Ändringen bekräftad</string>
+    <string name="operated_by">Utförs av <xliff:g id="airline" example="British Airways">%1$s</xliff:g></string>
+    <string name="flight_n">Flygnummer <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="cancellation_processing">Avbokningen behandlas…</string>
+    <string name="search_flights">Sök flyg</string>
+    <string name="extra_baggage">Extra bagage</string>
+    <string name="hotel_loyalty_optional">Hotellbonus (valfritt)</string>
+    <string name="change_processing">Ändringen behandlas…</string>
+    <string name="sort_fastest">Snabbast</string>
+    <string name="fare_policies">Biljettvillkor</string>
+    <string name="booking_profiles">Bokningsprofiler</string>
+    <string name="itinerary">Resplan</string>
+    <string name="no_change_options_available">Inga ändringsalternativ tillgängliga.</string>
+    <string name="hotel">Hotel</string>
+    <string name="add_extras">Lägg till tillval</string>
+    <string name="trip_not_found">Resan hittades inte.</string>
+    <string name="pay_securely">Betala säkert</string>
+    <string name="wallet_pass_failed">Det gick inte att skapa plånbokskortet.</string>
+    <string name="booking_failed_headline">Bokningen misslyckades</string>
+    <string name="total">Totalt</string>
+    <string name="accept_new_price">Godkänn det nya priset</string>
+    <string name="passengers">Passagerare</string>
+    <string name="cancel_order">Avboka beställningen</string>
+    <string name="refreshing_prices">Uppdaterar priser…</string>
+    <string name="select_confirm">Välj och bekräfta</string>
+    <string name="booking_confirmed">Bokningen bekräftad</string>
+    <string name="previous_month">Föregående månad</string>
+    <string name="gender_male">Man</string>
+    <string name="booking_reference">Bokningsreferens</string>
+    <string name="check_out">Utcheckning</string>
+    <string name="departs">Avgår</string>
+    <string name="refresh_status">Uppdatera status</string>
+    <string name="given_name">Förnamn</string>
+    <string name="return_label">Hemresa</string>
+    <string name="infants_in_seat">Spädbarn</string>
+    <string name="cancel_this_order">Avboka den här beställningen?</string>
+    <string name="seats">Platser: <xliff:g id="seats" example="12A, 12B">%1$s</xliff:g></string>
+    <string name="seat_available_price_desc">Plats <xliff:g id="seat" example="14A">%1$s</xliff:g>, ledig, <xliff:g id="price" example="$24.00">%2$s</xliff:g></string>
+    <string name="step_2_of_2">Steg 2 av 2</string>
+    <string name="expiry_date">Sista giltighetsdag</string>
+    <string name="stays">Boenden</string>
+    <string name="refresh_trip_desc">Uppdatera rutten <xliff:g id="route" example="SFO to JFK">%1$s</xliff:g></string>
+    <string name="search_hotels">Sök hotell</string>
+    <string name="continue_to_payment">Fortsätt till betalning</string>
+    <string name="guest_details">Gästuppgifter</string>
+    <string name="first_name">Förnamn</string>
+    <string name="price_changed_summary"><xliff:g id="original" example="$410">%1$s</xliff:g> → <xliff:g id="new" example="$438">%2$s</xliff:g></string>
+    <string name="change_payment_needed">En extra betalning krävs för att slutföra.</string>
+    <string name="swap_airports">Byt plats på avreseort och destination</string>
+    <string name="view_full_itinerary">Visa hela resplanen</string>
+    <string name="find_change_options">Sök ändringsalternativ</string>
+    <string name="first">Första klass</string>
+    <string name="extra_bag">Extra väska</string>
+    <string name="no_price_change">Ingen prisändring</string>
+    <string name="sort_best">Bäst</string>
+    <string name="back_to_search">Tillbaka till sökningen</string>
+    <string name="increase_count">Öka antal <xliff:g id="label" example="Adults">%1$s</xliff:g></string>
+    <string name="extra">Tillval</string>
+    <string name="infants_in_seat_desc">Spädbarn i eget säte</string>
+    <string name="original_price">Ursprungligt pris</string>
+    <string name="room_only">Endast rum</string>
+    <string name="last_name">Efternamn</string>
+    <string name="payment_unavailable">Betalning är inte tillgänglig. Försök igen.</string>
+    <string name="phone_e_g_14155550123">Telefon (t.ex. +14155550123)</string>
+    <string name="premium">Premium economy</string>
+    <string name="status_processing">Behandlas</string>
+    <string name="view_my_trips">Visa mina resor</string>
+    <string name="passport">Pass</string>
+    <string name="payment">Betalning</string>
+    <string name="gender_female">Kvinna</string>
+    <string name="seat_maps_still_loading">Platskartorna läses fortfarande in.</string>
+    <string name="no_booked_trips">Inga bokade resor ännu.</string>
+    <string name="price_held">Priset är reserverat · <xliff:g id="expiry" example="5m 23s">%1$s</xliff:g></string>
+    <string name="no_flights_for_leg">Inga flyg tillgängliga.</string>
+    <string name="partial_headline">Delvis bekräftad</string>
+    <string name="add_to_wallet">Lägg till i plånboken</string>
+    <string name="select_dates">Välj datum</string>
+    <string name="economy">Ekonomiklass</string>
+    <string name="frequent_flyer_optional">Bonusprogram (valfritt)</string>
+    <string name="refreshing_price">Uppdaterar priset…</string>
+    <string name="business">Affärsklass</string>
+    <string name="phone_optional">Telefon (valfritt)</string>
+    <string name="no_profiles_yet">Inga profiler ännu.</string>
+    <string name="continue_to_checkout">Fortsätt till kassan</string>
+    <string name="confirm_cancellation">Bekräfta avbokningen</string>
+    <string name="refund_1">Återbetalning: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
+    <string name="choose_seats">Välj platser</string>
+    <string name="payment_pending_headline">Väntar på betalning</string>
+    <string name="accompanying_infant">Medföljande spädbarn</string>
+    <string name="step_1_of_2">Steg 1 av 2</string>
+    <string name="n_1_stop">≤ 1 mellanlandning</string>
+    <string name="extras">Tillval</string>
+    <string name="seat_selected">Vald</string>
+    <string name="original_payment">ursprunglig betalning</string>
+    <string name="destination_or_hotel">Resmål eller hotell</string>
+    <string name="outbound">Utresa</string>
+    <string name="choose_flights">Välj flyg</string>
+    <string name="change_policy">Ändringar: <xliff:g id="policy" example="Changeable with fee">%1$s</xliff:g></string>
+    <string name="to_destination">Till</string>
+    <string name="new_date">Nytt datum</string>
+    <string name="from_origin">Från</string>
+    <string name="passengers_label">Passagerare</string>
+    <string name="depart">Avresa</string>
+    <string name="seat_taken_desc">Plats <xliff:g id="seat" example="15A">%1$s</xliff:g>, upptagen</string>
+    <string name="change_options">Ändringsalternativ</string>
+    <string name="children_ages">2–11 år</string>
+    <string name="offer_held_until_price_may_change">Erbjudandet reserveras till <xliff:g id="deadline" example="10:45 AM">%1$s</xliff:g> · priset kan ändras</string>
+    <string name="passenger_gender">Kön</string>
+    <string name="round_trip">Tur och retur</string>
+    <string name="cannot_cancel_order">Den här beställningen kan inte avbokas.</string>
+    <string name="order_cancelled">Beställningen avbokad</string>
+    <string name="seat_available">Ledig</string>
+    <string name="on_lap">I knät</string>
+    <string name="seat_selected_by_desc">Plats <xliff:g id="seat" example="14A">%1$s</xliff:g>, vald för <xliff:g id="passenger" example="P1">%2$s</xliff:g></string>
+    <string name="save_profile">Spara profil</string>
+    <string name="confirming_payment">Bekräftar betalningen…</string>
+    <string name="family_name">Efternamn</string>
+    <string name="price_and_select">Beräkna pris och välj</string>
+    <string name="no_seat_map">Ingen platskarta tillgänglig.</string>
+    <string name="price_changed_title">Priset har ändrats</string>
+    <string name="room">Rum</string>
+    <string name="payment_link_expired">Bokningssessionen har löpt ut.</string>
+    <string name="seat_taken">Upptagen</string>
+    <string name="flight">Flyg</string>
+    <string name="my_trips">Mina resor</string>
+    <string name="seats_1">Platser</string>
+    <string name="stops_1">1 mellanlandning</string>
+    <string name="choose_fare">Välj biljettpris</string>
+    <string name="prices_held">Priserna är reserverade · <xliff:g id="expiry" example="10:42 AM">%1$s</xliff:g></string>
+    <string name="sort_cheapest">Billigast</string>
+    <string name="you_re_booked">Du är bokad!</string>
+    <string name="one_way">Enkelresa</string>
+    <string name="flights">Flyg</string>
+    <string name="seat_selected_desc">Plats <xliff:g id="seat" example="14A">%1$s</xliff:g></string>
+    <string name="account_number">Kontonummer</string>
+    <string name="confirming">Bekräftar…</string>
+    <string name="prefill_from_profile">Fyll i från en sparad profil</string>
+    <string name="complete_payment">Slutför betalningen</string>
+    <plurals name="guests_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> gäst</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> gäster</item>
+    </plurals>
+    <plurals name="passengers_field_desc">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> passagerare</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> passagerare</item>
+    </plurals>
+    <plurals name="return_flight_options">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> returflyg</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> returflyg</item>
+    </plurals>
+    <plurals name="rooms_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> rum</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> rum</item>
+    </plurals>
+    <plurals name="see_all_trips">
+        <item quantity="one">Visa alla <xliff:g id="count" example="3">%1$s</xliff:g> resor</item>
+        <item quantity="other">Visa alla <xliff:g id="count" example="3">%1$s</xliff:g> resor</item>
+    </plurals>
 </resources>
