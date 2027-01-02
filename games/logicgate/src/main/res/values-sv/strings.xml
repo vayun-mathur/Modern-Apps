@@ -8,4 +8,57 @@
     <string name="lg_cd_tests_expanded">Utfälld</string>
     <string name="lg_cd_locked">Låst</string>
     <string name="lg_done">Klar</string>
+    <string name="lg_chapter_cpu">CPU</string>
+    <string name="lg_level_dec2_title">Avkodare</string>
+    <string name="lg_checking">Kontrollerar…</string>
+    <string name="lg_tagline">Börja med NAND. Bygg en dator.</string>
+    <string name="lg_chapter_memory">Minne</string>
+    <string name="lg_solved_title">Kretsen verifierad!</string>
+    <string name="lg_brief_none">inga</string>
+    <string name="lg_level_not_brief">NAND ger 0 endast när båda ingångarna är 1. Skapa o = NOT a.</string>
+    <string name="lg_brief_outputs">Utgångar</string>
+    <string name="lg_next_level">Nästa nivå</string>
+    <string name="lg_keep_editing">Fortsätt redigera</string>
+    <string name="lg_chapter_arithmetic">Aritmetik</string>
+    <string name="lg_level_mux_hint">(a AND NOT s) OR (b AND s). Byggs direkt med 4 NAND-grindar.</string>
+    <string name="lg_start_building">Börja bygga</string>
+    <string name="lg_level_and_brief">Utgången o = 1 endast när både a och b är 1.</string>
+    <string name="lg_brief_controls">Dra uppåt för att placera, nedåt för att ta bort · Dra mellan stiften för att koppla · Nyp för att zooma</string>
+    <string name="lg_level_not_hint">Anslut a till båda ingångarna på en enda NAND-grind.</string>
+    <string name="lg_level_xor_brief">Utgången o = 1 när a och b skiljer sig åt, annars 0.</string>
+    <string name="lg_level_nor_brief">Utgången o = 1 endast när både a och b är 0.</string>
+    <string name="lg_chapter_arithmetic_desc">Adderare, hela vägen till en ALU</string>
+    <string name="lg_col_test">test</string>
+    <string name="lg_level_xnor_brief">Utgången o = 1 när a och b är lika, annars 0.</string>
+    <string name="lg_level_mux_brief">Välj mellan ingångarna: o = a när s=0, b när s=1.</string>
+    <string name="lg_brief_inputs">Ingångar</string>
+    <string name="lg_level_dmux_brief">Led in till a när s=0 eller till b när s=1. Den andra utgången är 0.</string>
+    <string name="lg_level_or_hint">Invertera både a och b och anslut dem sedan till en NAND-grind.</string>
+    <string name="lg_level_dec2_brief">Ett tvåbitstal (s1 hög, s0 låg) sätter en av y0–y3 till 1. Övriga förblir 0.</string>
+    <string name="lg_chapter_basics_desc">Alla grindar, med enbart NAND</string>
+    <string name="lg_probe_hint">Tryck på en rad för att undersöka ledningarna.</string>
+    <string name="lg_oscillating">Oscillerande slinga (markerad i rött).</string>
+    <string name="lg_add_to_board">Lägg till på kretskortet</string>
+    <string name="lg_live_hint">Tryck på kretskortets ingångar för att växla värde.</string>
+    <string name="lg_chapter_basics">Grunder</string>
+    <string name="lg_show_hint">Visa ledtråd</string>
+    <string name="lg_level_and_hint">Invertera en NAND-grinds utgång med en NOT-grind.</string>
+    <string name="lg_level_xor_hint">4 NAND-grindar: n1 = a NAND b; sedan (a NAND n1) NAND (b NAND n1).</string>
+    <string name="lg_chapter_memory_desc">Lås, register, en programräknare och RAM</string>
+    <string name="lg_drag_to_delete">Dra hit för att ta bort</string>
+    <string name="lg_level_nor_hint">Placera en NOT-grind efter en OR-grind.</string>
+    <string name="lg_back_to_live">Tillbaka till liveläget</string>
+    <string name="lg_level_or_brief">Utgången o = 1 när a eller b, eller båda, är 1.</string>
+    <string name="lg_level_dmux_hint">a = in AND NOT s; b = in AND s.</string>
+    <string name="lg_chapter_routing">Ledningsdragning och bussar</string>
+    <string name="lg_selected_wire">Ledning</string>
+    <string name="lg_level_xnor_hint">Placera en NOT-grind efter en XOR-grind.</string>
+    <string name="lg_level_dec2_hint">En AND-grind per utgång: y0 = NOT s1 AND NOT s0, …, y3 = s1 AND s0.</string>
+    <string name="lg_chapter_routing_desc">Väljare, avkodare och flerbitsbussar</string>
+    <string name="lg_wire_same_side">Anslut ett utgångsstift till ett ingångsstift.</string>
+    <string name="lg_col_got">utfall</string>
+    <string name="lg_chapter_cpu_desc">En dator med lagrade program som kör riktig kod</string>
+    <string name="lg_release_to_delete">Släpp för att ta bort</string>
+    <string name="lg_no_ram">Lägg till ett RAM16 för testprogrammen.</string>
+    <string name="lg_computer_title">Du byggde en dator!</string>
 </resources>
