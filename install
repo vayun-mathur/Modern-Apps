@@ -956,7 +956,7 @@ if [[ "$VARIANT_LC" == "release" ]]; then
     gradle_args_str="$gradle_args_str -Pandroid.r8.maxWorkers=76"
   fi
   # Skip implicit lintVitalRelease during local installs (avoids re-linting
-  # shared libraries 76 times across `all`; pre-commit, pre-push, and CI still
+  # shared libraries 76 times across `all`; pre-commit and CI still
   # run explicit :lintVitalRelease). Set INSTALL_RUN_LINT=1 to include it.
   if [[ "${INSTALL_RUN_LINT:-0}" != "1" ]]; then
     GRADLE_ARGS+=(-x lintVitalRelease)

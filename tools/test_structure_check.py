@@ -376,29 +376,6 @@ include(":deadapp")
             ])
             self.assertEqual(sorted(tasks), expected)
 
-    def test_pre_push_initial_push_and_branch_delete(self):
-        import subprocess
-        with tempfile.TemporaryDirectory() as tmp:
-            git, log_path = self._make_fake_repo(tmp)
-            sha = subprocess.check_output(
-                ["git", "-C", tmp, "rev-parse", "HEAD"], text=True
-            ).strip()
-            zero = "0" * 40
-            # Branch deletion must be a no-op
-            res = self._run_hook(tmp, "pre-push", f"refs/heads/main {zero} refs/heads/main {sha}\n")
-            self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertFalse(os.path.exists(log_path))
-            # Initial push (remote_sha == zero) must inspect pushed tree, not working tree
-            res = self._run_hook(tmp, "pre-push", f"refs/heads/main {sha} refs/heads/main {zero}\n")
-            self.assertEqual(res.returncode, 0, res.stderr)
-            self.assertTrue(os.path.exists(log_path))
-            with open(log_path, encoding="utf-8") as fh:
-                invoked = fh.read()
-            self.assertIn(":auto:protocol:lint", invoked)
-            self.assertIn(":watch:wear:lintVitalRelease", invoked)
-            self.assertNotIn(":desktop:notes:", invoked)
-            self.assertNotIn(":library:everysync-core:", invoked)
-
     def test_search_and_analyze_and_dry_runs(self):
         import subprocess
         # ./search on Linux must work with rg (no --path-separator=// crash) and remapped modules
