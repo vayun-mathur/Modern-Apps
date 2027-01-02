@@ -155,4 +155,5 @@
     <string name="undo">Ångra</string>
     <string name="alignment">Textjustering</string>
     <string name="horizontal_rule">Infoga en vågrät linje</string>
+    <string name="action_delete">Ta bort</string>
 </resources>
