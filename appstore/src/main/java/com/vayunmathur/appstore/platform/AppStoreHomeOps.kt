@@ -119,8 +119,8 @@ internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(enabled: Set
  *
  * The offline rows come straight from Room and are already on screen by the time this
  * runs; when the unified Proprietary source is enabled, this also refreshes chart
- * clusters from `api.maproj.org/api/play/charts`. A network failure leaves the offline
- * rows untouched.
+ * clusters from `static.maproj.org/play/v1/charts.json`. A network failure leaves the
+ * offline rows untouched.
  */
 internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enabledSources.value) {
     isLoadingHomeFlow.value = true

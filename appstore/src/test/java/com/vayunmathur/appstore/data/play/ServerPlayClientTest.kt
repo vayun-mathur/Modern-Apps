@@ -17,29 +17,38 @@ import kotlin.test.assertTrue
 
 /**
  * Hermetic loopback HTTP contract tests for [ServerPlayClient] against
- * `api.maproj.org/api/play/`: charts, search, details (+ 404), updates,
- * download, `429` + `Retry-After` error mapping, and `503` handling.
+ * `static.maproj.org/play/v1/charts.json` (static R2 charts, zero origin fallback)
+ * and `api.maproj.org/api/play/`: search, details (+ 404), updates, download,
+ * `429` + `Retry-After` error mapping, and `503` handling.
  */
 class ServerPlayClientTest {
-    private lateinit var server: HttpServer
+    private lateinit var apiServer: HttpServer
+    private lateinit var staticServer: HttpServer
     private lateinit var baseUrl: String
+    private lateinit var staticBaseUrl: String
 
     private val lastPath = AtomicReference("")
     private val lastQuery = AtomicReference("")
     private val lastMethod = AtomicReference("")
     private val lastBody = AtomicReference("")
-    private val requestCount = AtomicInteger(0)
+    private val apiRequestCount = AtomicInteger(0)
+    private val staticRequestCount = AtomicInteger(0)
 
     @BeforeTest
     fun setUp() {
-        server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.start()
-        baseUrl = "http://127.0.0.1:${server.address.port}"
+        apiServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        apiServer.start()
+        baseUrl = "http://127.0.0.1:${apiServer.address.port}"
+
+        staticServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        staticServer.start()
+        staticBaseUrl = "http://127.0.0.1:${staticServer.address.port}"
     }
 
     @AfterTest
     fun tearDown() {
-        server.stop(0)
+        apiServer.stop(0)
+        staticServer.stop(0)
     }
 
     private fun respondJson(
@@ -47,9 +56,11 @@ class ServerPlayClientTest {
         status: Int = 200,
         body: String,
         headers: Map<String, String> = emptyMap(),
+        target: HttpServer = apiServer,
+        counter: AtomicInteger = apiRequestCount,
     ) {
-        server.createContext(path) { exchange ->
-            requestCount.incrementAndGet()
+        target.createContext(path) { exchange ->
+            counter.incrementAndGet()
             lastMethod.set(exchange.requestMethod)
             lastPath.set(exchange.requestURI.rawPath.orEmpty())
             lastQuery.set(exchange.requestURI.rawQuery.orEmpty())
@@ -62,11 +73,38 @@ class ServerPlayClientTest {
         }
     }
 
+    private fun respondStaticJson(
+        path: String,
+        status: Int = 200,
+        body: String,
+        headers: Map<String, String> = emptyMap(),
+    ) = respondJson(
+        path = path,
+        status = status,
+        body = body,
+        headers = headers,
+        target = staticServer,
+        counter = staticRequestCount,
+    )
+
+    private fun newClient(): ServerPlayClient =
+        ServerPlayClient(
+            baseUrl = baseUrl,
+            staticBaseUrl = staticBaseUrl,
+            nowMillis = { FIXED_NOW_MS },
+        )
+
     @Test
-    fun `charts decodes clusters and maps summaries to UnifiedApp`() =
+    fun `default base URLs point API to api maproj org and charts to static maproj org`() {
+        assertEquals("https://api.maproj.org", ServerPlayClient.DEFAULT_BASE_URL)
+        assertEquals("https://static.maproj.org", ServerPlayClient.DEFAULT_STATIC_BASE_URL)
+    }
+
+    @Test
+    fun `charts fetches static play v1 charts json and maps summaries to UnifiedApp`() =
         runTest {
-            respondJson(
-                "/api/play/charts",
+            respondStaticJson(
+                "/play/v1/charts.json",
                 body =
                     """
                     {
@@ -95,10 +133,12 @@ class ServerPlayClientTest {
                     }
                     """.trimIndent(),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val response = client.charts()
             assertEquals("GET", lastMethod.get())
-            assertEquals("/api/play/charts", lastPath.get())
+            assertEquals("/play/v1/charts.json", lastPath.get())
+            assertEquals(1, staticRequestCount.get())
+            assertEquals(0, apiRequestCount.get())
             assertEquals(1, response.clusters.size)
             val cluster = response.clusters.single()
             assertEquals("top-free", cluster.id)
@@ -112,6 +152,26 @@ class ServerPlayClientTest {
             assertEquals(250100L, unified.versionCode)
             assertNull(unified.apkUrl)
             assertFalse(unified.isExpandedProprietary)
+        }
+
+    @Test
+    fun `charts never falls back to api origin when static endpoint fails`() =
+        runTest {
+            respondStaticJson(
+                "/play/v1/charts.json",
+                status = 404,
+                body = """{"error":"not found"}""",
+            )
+            respondJson(
+                "/api/play/charts",
+                status = 200,
+                body = """{"clusters":[]}""",
+            )
+            val client = newClient()
+            val err = assertFailsWith<ServerPlayException> { client.charts() }
+            assertEquals(404, err.statusCode)
+            assertEquals(1, staticRequestCount.get())
+            assertEquals(0, apiRequestCount.get())
         }
 
     @Test
@@ -141,10 +201,13 @@ class ServerPlayClientTest {
                     }
                     """.trimIndent(),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val response = client.search("spotify music")
             assertEquals("GET", lastMethod.get())
+            assertEquals("/api/play/search", lastPath.get())
             assertEquals("q=spotify+music&limit=30", lastQuery.get())
+            assertEquals(1, apiRequestCount.get())
+            assertEquals(0, staticRequestCount.get())
             assertEquals(1, response.apps.size)
             assertEquals("com.spotify.music", response.apps.single().packageName)
             assertFalse(response.apps.single().inProprietaryRepo)
@@ -189,7 +252,7 @@ class ServerPlayClientTest {
                 status = 404,
                 body = """{"error":"not found"}""",
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val found = assertNotNull(client.details("com.example.full"))
             assertEquals("com.example.full", found.packageName)
             assertEquals("Long description body", found.description)
@@ -203,6 +266,7 @@ class ServerPlayClientTest {
             assertFalse(found.inProprietaryRepo)
 
             assertNull(client.details("com.example.missing"))
+            assertEquals(0, staticRequestCount.get())
         }
 
     @Test
@@ -226,10 +290,10 @@ class ServerPlayClientTest {
                     }
                     """.trimIndent(),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val empty = client.updates(emptyList())
             assertTrue(empty.updates.isEmpty())
-            assertEquals(0, requestCount.get())
+            assertEquals(0, apiRequestCount.get())
 
             val response = client.updates(listOf("com.whatsapp", "com.spotify.music"))
             assertEquals("POST", lastMethod.get())
@@ -237,6 +301,7 @@ class ServerPlayClientTest {
             assertEquals(1, response.updates.size)
             assertEquals(250200L, response.updates.single().versionCode)
             assertEquals("2.25.2", response.updates.single().versionName)
+            assertEquals(0, staticRequestCount.get())
         }
 
     @Test
@@ -268,7 +333,7 @@ class ServerPlayClientTest {
                     }
                     """.trimIndent(),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val dl = client.requestDownload("com.example.split", abi = "arm64-v8a", locale = "en")
             assertEquals("POST", lastMethod.get())
             assertEquals("""{"abi":"arm64-v8a","locale":"en"}""", lastBody.get())
@@ -283,6 +348,7 @@ class ServerPlayClientTest {
                 "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 dl.files[0].sha256,
             )
+            assertEquals(0, staticRequestCount.get())
         }
 
     @Test
@@ -294,7 +360,7 @@ class ServerPlayClientTest {
                 body = """{"error":"rate limited"}""",
                 headers = mapOf("Retry-After" to "45"),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val err = assertFailsWith<ServerPlayException> { client.search("maps") }
             assertEquals(429, err.statusCode)
             assertEquals(45_000L, err.retryAfterMs)
@@ -304,17 +370,24 @@ class ServerPlayClientTest {
     @Test
     fun `503 maps service unavailable with optional Retry-After`() =
         runTest {
-            respondJson(
-                "/api/play/charts",
+            respondStaticJson(
+                "/play/v1/charts.json",
                 status = 503,
                 body = """{"error":"maintenance"}""",
                 headers = mapOf("Retry-After" to "12"),
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            respondJson(
+                "/api/play/charts",
+                status = 200,
+                body = """{"clusters":[]}""",
+            )
+            val client = newClient()
             val err = assertFailsWith<ServerPlayException> { client.charts() }
             assertEquals(503, err.statusCode)
             assertEquals(12_000L, err.retryAfterMs)
             assertTrue(err.message.contains("12s"), err.message)
+            assertEquals(1, staticRequestCount.get())
+            assertEquals(0, apiRequestCount.get())
         }
 
     @Test
@@ -325,7 +398,7 @@ class ServerPlayClientTest {
                 status = 503,
                 body = "",
             )
-            val client = ServerPlayClient(baseUrl = baseUrl, nowMillis = { FIXED_NOW_MS })
+            val client = newClient()
             val err = assertFailsWith<ServerPlayException> { client.requestDownload("com.example.down") }
             assertEquals(503, err.statusCode)
             assertEquals(0L, err.retryAfterMs)

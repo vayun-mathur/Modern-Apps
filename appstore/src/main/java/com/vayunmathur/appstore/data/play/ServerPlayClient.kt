@@ -20,7 +20,10 @@ import java.nio.charset.StandardCharsets
 import java.util.Locale
 import javax.net.ssl.SSLSocketFactory
 
-/** Summary card for one proprietary/Play listing returned by `/api/play/charts` or `/api/play/search`. */
+/**
+ * Summary card for one proprietary/Play listing returned by
+ * `static.maproj.org/play/v1/charts.json` or `/api/play/search`.
+ */
 @Serializable
 data class PlayAppSummary(
     val packageName: String,
@@ -38,7 +41,7 @@ data class PlayAppSummary(
     val categories: List<String> = emptyList(),
 )
 
-/** One chart cluster returned by `GET /api/play/charts`. */
+/** One chart cluster returned by `GET https://static.maproj.org/play/v1/charts.json`. */
 @Serializable
 data class PlayChartCluster(
     val id: String = "",
@@ -46,7 +49,7 @@ data class PlayChartCluster(
     val apps: List<PlayAppSummary> = emptyList(),
 )
 
-/** Response envelope for `GET /api/play/charts`. */
+/** Response envelope for `GET https://static.maproj.org/play/v1/charts.json`. */
 @Serializable
 data class PlayChartsResponse(
     val clusters: List<PlayChartCluster> = emptyList(),
@@ -137,8 +140,9 @@ data class PlayCluster(
 )
 
 /**
- * Typed HTTP failure returned by `api.maproj.org/api/play/`, carrying any parsed
- * `Retry-After` delay and a human-readable message safe to show directly in the UI.
+ * Typed HTTP failure returned by first-party Play endpoints (`static.maproj.org/play/v1/`
+ * and `api.maproj.org/api/play/`), carrying any parsed `Retry-After` delay and a
+ * human-readable message safe to show directly in the UI.
  */
 class ServerPlayException(
     val statusCode: Int,
@@ -147,8 +151,10 @@ class ServerPlayException(
 ) : IOException(message)
 
 /**
- * First-party client for `https://api.maproj.org/api/play/` over [NetworkClient] with
- * Android OS-enforced `network_security_config.xml` CA pinning (`TrustTier.FIRST_PARTY`).
+ * First-party Play client over [NetworkClient] with Android OS-enforced
+ * `network_security_config.xml` CA pinning (`TrustTier.FIRST_PARTY`):
+ * - `GET https://static.maproj.org/play/v1/charts.json` (static Cloudflare R2 charts, no origin fallback)
+ * - `https://api.maproj.org/api/play/` (`search`, `details`, `updates`, `download`)
  *
  * Replaces all direct third-party dispenser traffic from the device: the server handles
  * catalog discovery, update checks, and on-demand APK caching into `static.maproj.org/proprietary/repo`.
@@ -157,10 +163,12 @@ open class ServerPlayClient(
     @Suppress("UNUSED_PARAMETER")
     context: Context? = null,
     baseUrl: String = DEFAULT_BASE_URL,
+    staticBaseUrl: String = DEFAULT_STATIC_BASE_URL,
     private val sslSocketFactoryOverride: SSLSocketFactory? = null,
     private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
     private val normalizedBaseUrl: String = baseUrl.trimEnd('/')
+    private val normalizedStaticBaseUrl: String = staticBaseUrl.trimEnd('/')
 
     private val json =
         Json {
@@ -169,10 +177,10 @@ open class ServerPlayClient(
             coerceInputValues = true
         }
 
-    /** `GET /api/play/charts` */
+    /** `GET https://static.maproj.org/play/v1/charts.json` */
     open suspend fun charts(): PlayChartsResponse =
         withContext(Dispatchers.IO) {
-            val response = execute("GET", "$normalizedBaseUrl/api/play/charts")
+            val response = execute("GET", "$normalizedStaticBaseUrl/play/v1/charts.json")
             requireSuccess(response)
             decodeJson(response.text)
         }
@@ -286,6 +294,7 @@ open class ServerPlayClient(
     /** Constants, error formatting, and device defaults for [ServerPlayClient]. */
     companion object {
         const val DEFAULT_BASE_URL = "https://api.maproj.org"
+        const val DEFAULT_STATIC_BASE_URL = "https://static.maproj.org"
         const val DEFAULT_SEARCH_LIMIT = 30
 
         private const val HTTP_NOT_FOUND = 404
@@ -344,7 +353,10 @@ open class ServerPlayClient(
     }
 }
 
-/** Maps a summary card returned by `/api/play/charts` or `/api/play/search` to [UnifiedApp]. */
+/**
+ * Maps a summary card returned by `static.maproj.org/play/v1/charts.json` or
+ * `/api/play/search` to [UnifiedApp].
+ */
 internal fun PlayAppSummary.toUnifiedApp(): UnifiedApp =
     UnifiedApp(
         packageName = packageName,

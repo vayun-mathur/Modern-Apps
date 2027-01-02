@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
 
 /**
- * First-party proxy repository for on-demand proprietary app discovery, details,
- * update checks, and downloads via `https://api.maproj.org/api/play/`.
+ * First-party repository for curated Play charts (`https://static.maproj.org/play/v1/charts.json`)
+ * and on-demand proprietary app search, details, update checks, and downloads via
+ * `https://api.maproj.org/api/play/`.
  *
  * Requires no on-device login, account dispensing, or device check-in.
  */
@@ -26,7 +27,7 @@ open class PlayRepository(
 
     private val _lastError = MutableStateFlow<String?>(null)
 
-    /** Most recent user-facing error from `api.maproj.org/api/play/`, or null when healthy. */
+    /** Most recent user-facing error from Play charts or `api.maproj.org/api/play/`, or null when healthy. */
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
 
     /** Whether the unified Proprietary source is currently enabled. */
@@ -36,7 +37,7 @@ open class PlayRepository(
 
     private fun UnifiedApp.filterTv(): UnifiedApp? = AppProvider.filterTvCompatible(isTv, listOf(this)).firstOrNull()
 
-    /** Fetches curated top chart clusters from `GET /api/play/charts`. */
+    /** Fetches curated top chart clusters from `GET https://static.maproj.org/play/v1/charts.json`. */
     open suspend fun topCharts(): List<PlayCluster> =
         try {
             val response = client.charts()
