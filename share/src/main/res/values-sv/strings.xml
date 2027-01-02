@@ -9,4 +9,7 @@
     <string name="permission_grant">Bevilja</string>
     <string name="save">Spara</string>
     <string name="stop">Stoppa</string>
+    <string name="share_connecting">Ansluter…</string>
+    <string name="share_decline">Avböj</string>
+    <string name="share_source_bluetooth">Bluetooth</string>
 </resources>
