@@ -65,4 +65,5 @@
     <string name="opt_theme_color_freeze">Frysning</string>
     <string name="opt_theme_color_peacock">Påfågel</string>
     <string name="cfg_theme_color">Färg</string>
+    <string name="watch_face_name">Koncentrisk</string>
 </resources>
