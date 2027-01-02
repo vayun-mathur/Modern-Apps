@@ -297,4 +297,9 @@
     <string name="stop">Stoppa</string>
     <string name="time">Tid</string>
     <string name="unknown">Okänd</string>
+    <string name="delete_document">Ta bort dokument</string>
+    <string name="sync_pull_failed_retrying">Kunde inte hämta ändringarna. Försöker igen.</string>
+    <string name="sync_push_failed_retrying">Kunde inte synkronisera ändringarna. Försöker igen.</string>
+    <string name="delete_document_message">Vill du ta bort ”<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” för alla?</string>
+    <string name="remove_document_message">Vill du ta bort ”<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” från din lista?</string>
 </resources>
