@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Kalkylator</string>
     <string name="add_function">Lägg till funktion</string>
     <string name="toggle_curve_visibility">Visa eller dölj denna kurva</string>
@@ -23,11 +23,11 @@
     <string name="currency_unavailable">Växelkurser är inte tillgängliga</string>
     <string name="currency_retry">Försök igen</string>
     <string name="calculator_widget_label">Kalkylator</string>
-    <string name="calculator_widget_description">En fungerande knappsats på startskärmen – tryck på skärmen för att öppna Kalkylator</string>
+    <string name="calculator_widget_description">Snabb åtkomst till knappsatsen på startskärmen</string>
     <string name="calculator_widget_transparent">Genomskinlig bakgrund</string>
-    <string name="calculator_widget_transparent_summary">Visa bakgrundsbilden bakom knappsatsen. Knapparna förblir fyllda så att de är läsbara.</string>
+    <string name="calculator_widget_transparent_summary">Visa bakgrundsbilden bakom knapparna</string>
     <string name="units_widget_label">Enhetsomvandlare</string>
-    <string name="units_widget_description">Omvandla enheter med en blick – tryck för att öppna omvandlaren</string>
+    <string name="units_widget_description">Snabb omvandling av enheter</string>
     <string name="units_widget_choose_category">Välj enhetskategori</string>
     <string name="absolute_time">Absolut tid</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
@@ -37,4 +37,62 @@
     <string name="swap_units">Byt enheter</string>
     <string name="key_desc_backspace">Backsteg</string>
     <string name="currency_clear_search">Rensa sökningen</string>
+    <string name="key_desc_minus">Minus</string>
+    <string name="key_desc_log">Logaritm med basen 10</string>
+    <string name="key_desc_ncr">Kombinationer</string>
+    <string name="key_desc_tan">Tangens</string>
+    <string name="key_desc_angle_degrees">Vinkelläge: grader</string>
+    <string name="mode_simple">Enkel</string>
+    <string name="key_desc_factorial">Fakultet</string>
+    <string name="key_desc_open_paren">Vänsterparentes</string>
+    <string name="graph_remove_function">Ta bort funktion</string>
+    <string name="key_desc_power">Potens</string>
+    <string name="key_desc_variables">Variabler</string>
+    <string name="currency_yesterday">I går</string>
+    <string name="key_state_active">Aktiv</string>
+    <string name="converter_category">Kategori</string>
+    <string name="currency_no_matches">Inga matchande valutor</string>
+    <string name="key_desc_cos">Cosinus</string>
+    <string name="key_desc_tau">Tau</string>
+    <string name="key_desc_square">Kvadrat</string>
+    <string name="mode_advanced">Avancerad</string>
+    <string name="key_desc_atan">Arkustangens</string>
+    <string name="key_desc_cbrt">Kubikrot</string>
+    <string name="graph_expand_functions">Visa funktionslistan</string>
+    <string name="history_entry_content_description"><xliff:g id="expression" example="2 + 2">%1$s</xliff:g> är lika med <xliff:g id="result" example="4">%2$s</xliff:g></string>
+    <string name="key_desc_pi">Pi</string>
+    <string name="key_desc_clear">Rensa inmatningen</string>
+    <string name="key_desc_acos">Arkuscosinus</string>
+    <string name="key_desc_euler">Eulers tal e</string>
+    <string name="key_desc_modulo">Modulo</string>
+    <string name="key_desc_decimal">Decimaltecken</string>
+    <string name="graph">Graf</string>
+    <string name="key_desc_close_paren">Högerparentes</string>
+    <string name="key_desc_ee">Exponent i grundpotensform</string>
+    <string name="key_desc_angle_radians">Vinkelläge: radianer</string>
+    <string name="key_desc_plus">Plus</string>
+    <string name="currency_search_placeholder">Sök valuta, land eller kod…</string>
+    <string name="key_desc_divide">Dividera</string>
+    <string name="key_desc_multiply">Multiplicera</string>
+    <string name="key_desc_ln">Naturlig logaritm</string>
+    <string name="key_desc_exp">e upphöjt till x</string>
+    <string name="key_desc_assign_equals">Lika med, tilldela variabel</string>
+    <string name="graph_curve_hidden">Dold</string>
+    <string name="key_desc_comma">Komma</string>
+    <string name="key_desc_equals">Lika med</string>
+    <string name="graph_canvas_description">Funktionsgraf</string>
+    <string name="key_desc_sin">Sinus</string>
+    <string name="key_desc_ans">Föregående svar</string>
+    <string name="graph_collapse_functions">Dölj funktionslistan</string>
+    <string name="key_desc_second">Sekundära funktioner</string>
+    <string name="key_desc_sqrt">Kvadratrot</string>
+    <string name="graph_cartesian_mode">Kartesiska koordinater, y är lika med</string>
+    <string name="key_state_inactive">Inaktiv</string>
+    <string name="graph_polar_mode">Polära koordinater, r är lika med</string>
+    <string name="graph_curve_shown">Visad</string>
+    <string name="key_desc_npr">Permutationer</string>
+    <string name="key_desc_phi">Gyllene snittet (fi)</string>
+    <string name="key_desc_ten_pow">10 upphöjt till x</string>
+    <string name="currency_rates_updated">Kurserna uppdaterades: <xliff:g id="updated_time" example="Today, 10:30 AM">%1$s</xliff:g></string>
+    <string name="key_desc_asin">Arkussinus</string>
 </resources>
