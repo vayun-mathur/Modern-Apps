@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="hub_add_device">Lägg till enhet</string>
+    <string name="picker_connect">Anslut</string>
+    <string name="device_unlocked">Upplåst</string>
+    <string name="device_off">Av</string>
+    <string name="tv_unlock">Lås upp</string>
+    <string name="matter_code_label">Parkopplingskod</string>
+    <string name="matter_code_title">Lägg till enhet</string>
+    <string name="hub_waiting">Ansluter…</string>
+    <string name="device_on">På</string>
+    <string name="tv_back">Tillbaka</string>
+    <string name="setup_ble_permission_allow">Tillåt Bluetooth</string>
+    <string name="setup_select">Välj</string>
+    <string name="device_locked">Låst</string>
+</resources>
