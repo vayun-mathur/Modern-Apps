@@ -155,7 +155,7 @@
     <string name="no_matches">Inget matchar sökningen</string>
     <string name="preparing_medication_catalog">Förbereder läkemedelslistan…</string>
     <string name="medication_catalog_absent">Den här versionen har ingen läkemedelslista, så du kan skriva ett namn i stället.</string>
-    <string name="use_typed_name">Använd ”%1$s”</string>
+    <string name="use_typed_name">Använd ”<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>”</string>
     <string name="cvx_retired">Utgången kod</string>
     <string name="channel_dose_reminder_name">Dospåminnelser</string>
     <string name="channel_dose_reminder_description">Meddelar när det är dags att ta ett läkemedel.</string>
@@ -257,4 +257,5 @@
     <string name="delete">Ta bort</string>
     <string name="save">Spara</string>
     <string name="search">Sök</string>
+    <string name="phr_permission_action">Tillåt</string>
 </resources>
