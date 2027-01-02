@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="today">I dag</string>
+    <string name="microphone_permission_needed">Mikrofonbehörighet krävs</string>
+    <string name="search">Sök</string>
+    <string name="listening">Lyssnar…</string>
+    <string name="app_name">Rewind</string>
+    <string name="something_went_wrong">Något gick fel</string>
+    <string name="no_matching">Inga matchande transkriptioner</string>
+    <string name="not_listening">Lyssnar inte</string>
+    <string name="stop_listening">Sluta lyssna</string>
+    <string name="journal_empty_hint">Börja lyssna på din klocka</string>
+    <string name="recording_active">Inspelning pågår</string>
+    <string name="start_listening">Börja lyssna</string>
+    <string name="capture_channel">Rewind lyssnar</string>
+    <string name="capture_notification">Rewind transkriberar på den här enheten</string>
+    <string name="journal_empty">Inga transkriptioner ännu</string>
+</resources>
