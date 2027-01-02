@@ -153,4 +153,6 @@
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
     <string name="undo">Ångra</string>
+    <string name="alignment">Textjustering</string>
+    <string name="horizontal_rule">Infoga en vågrät linje</string>
 </resources>
