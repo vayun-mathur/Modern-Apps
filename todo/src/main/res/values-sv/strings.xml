@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="search">Sök</string>
@@ -30,4 +30,273 @@
     <string name="list_color_blue">Blå</string>
     <string name="add_task">Lägg till uppgift</string>
     <string name="action_select">Välj</string>
+    <string name="todo_notes">Anteckningar</string>
+    <string name="view_completed">Slutförda</string>
+    <string name="change_time">Ändra tid</string>
+    <string name="settings_digest_time">Tid för sammanfattning</string>
+    <string name="blocked_by">Väntar på…</string>
+    <string name="habit_heatmap_habit_description">Vanans historik under <xliff:g id="weeks" example="12">%1$d</xliff:g> veckor: <xliff:g id="completions" example="14">%2$d</xliff:g> slutföranden, aktuell följd <xliff:g id="current" example="5">%3$d</xliff:g>, längsta följd <xliff:g id="best" example="9">%4$d</xliff:g>, andel på 28 dagar <xliff:g id="rate" example="85%">%5$s</xliff:g></string>
+    <string name="grocery_share_title">Matvarulista</string>
+    <string name="priority_n">Prioritet <xliff:g id="level" example="1">%d</xliff:g></string>
+    <string name="repeat_month_last_day">Varje månad den sista dagen</string>
+    <string name="no_estimate">Ingen uppskattning</string>
+    <string name="settings_everysync_never">Ställ in synkronisering i EverySync</string>
+    <string name="settings_sync">Synkronisering</string>
+    <string name="delete_list">Ta bort lista</string>
+    <string name="export_done">Uppgifterna exporterades</string>
+    <string name="bucket_no_date">Inget datum</string>
+    <string name="settings_data">Data</string>
+    <string name="import_tasks">Importera uppgifter</string>
+    <string name="pick_date">Välj ett datum…</string>
+    <string name="add_due_date">Förfallodatum</string>
+    <string name="import_summary">todo.txt, CSV eller iCalendar</string>
+    <string name="settings_digest">Daglig sammanfattning</string>
+    <string name="habit_heatmap_title">Vanornas aktivitet</string>
+    <string name="tags">Taggar</string>
+    <string name="start_date">Dölj till</string>
+    <string name="action_mark_done">Markera som slutförd</string>
+    <string name="snooze_hour">Om 1 timme</string>
+    <string name="settings_calendar_mirror_summary">Visa uppgifter med förfallodatum i en skrivskyddad lokal kalender</string>
+    <string name="move_section_up">Flytta sektionen uppåt</string>
+    <string name="next_occurrence">Nästa tillfälle</string>
+    <string name="app_name">Todo</string>
+    <string name="new_list">Ny lista</string>
+    <string name="list_color_orange">Orange</string>
+    <string name="state_completed">Slutförd</string>
+    <string name="delete_list_message">Uppgifterna flyttas till inkorgen.</string>
+    <string name="duplicate">Duplicera</string>
+    <string name="habit_heatmap_aggregate_description">Vanornas aktivitet under <xliff:g id="weeks" example="12">%1$d</xliff:g> veckor: <xliff:g id="completions" example="24">%2$d</xliff:g> slutföranden under <xliff:g id="days" example="18">%3$d</xliff:g> dagar, längsta följd <xliff:g id="streak" example="7">%4$d</xliff:g></string>
+    <string name="digest_channel">Daglig sammanfattning</string>
+    <string name="sort_manual">Manuell</string>
+    <string name="delete_todo">Ta bort uppgiften?</string>
+    <string name="no_start_date">Visa nu</string>
+    <string name="settings_show_completed">Visa slutförda uppgifter</string>
+    <string name="bucket_later">Senare</string>
+    <string name="widget_preview_3">Ring Sam om lördag</string>
+    <string name="list_color_brown">Brun</string>
+    <string name="last_day_of_month">På sista dagen</string>
+    <string name="search_in">Sök i <xliff:g id="view" example="Inbox">%s</xliff:g></string>
+    <string name="list_name">Namn</string>
+    <string name="unit_years">år</string>
+    <string name="settings_everysync">EverySync</string>
+    <string name="subtask_progress"><xliff:g id="done" example="2">%1$d</xliff:g>/<xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="habit_streak"><xliff:g id="count" example="7">%1$d</xliff:g> <xliff:g id="unit" example="day">%2$s</xliff:g> i följd</string>
+    <string name="paste_title">Lägg till flera uppgifter?</string>
+    <string name="lists">Listor</string>
+    <string name="widget_today_description">Uppgifter som förfaller idag</string>
+    <string name="habit_heatmap_more">Mer</string>
+    <string name="delete_list_title">Ta bort ”<xliff:g id="name" example="Work">%s</xliff:g>”?</string>
+    <string name="section_schedule">Schemaläggning</string>
+    <string name="new_task">Ny uppgift</string>
+    <string name="sections">Sektioner</string>
+    <string name="share_label">Lägg till som uppgift</string>
+    <string name="export_todo_txt">Exportera som todo.txt</string>
+    <string name="untitled">Namnlös</string>
+    <string name="task_completed">Uppgiften slutförd</string>
+    <string name="settings_digest_summary">På morgonen sammanfattas uppgifter som förfaller idag eller är försenade</string>
+    <string name="widget_preview_2">Köp havremjölk</string>
+    <string name="move_to">Flytta till…</string>
+    <string name="view_habits">Vanor</string>
+    <string name="action_mark_not_done">Markera som inte slutförd</string>
+    <string name="no_priority">Ingen prioritet</string>
+    <string name="widget_quick_add_description">Lägg till en uppgift med ett tryck</string>
+    <string name="empty_title">Inga uppgifter</string>
+    <string name="action_move_down">Flytta ned</string>
+    <string name="list_color_red">Röd</string>
+    <string name="section_organize">Organisera</string>
+    <string name="all_done">Allt klart!</string>
+    <string name="clear_completed">Rensa</string>
+    <string name="bucket_this_week">Den här veckan</string>
+    <string name="completed_at">Slutförd <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="empty_search">Inga matchande uppgifter</string>
+    <string name="task_rolled">Nästa förfallodatum: <xliff:g id="date" example="Tomorrow">%s</xliff:g></string>
+    <string name="sort_due">Förfallodatum</string>
+    <string name="habit_stat_rate_label">Andel på 28 dagar</string>
+    <string name="settings_calendar_mirror">Visa uppgifter i kalendern</string>
+    <string name="reminder_on_the_day">På dagen kl. <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
+    <string name="settings_default_sort">Standardsortering</string>
+    <string name="reminder_at_due">Vid förfallotiden</string>
+    <string name="sort_title">Namn</string>
+    <string name="weekdays">Varje vardag</string>
+    <string name="view_inbox">Inkorg</string>
+    <string name="add_time">Lägg till tid</string>
+    <string name="voice_input">Diktera en uppgift</string>
+    <string name="habit_heatmap_missed">Missad</string>
+    <string name="view_upcoming">Kommande</string>
+    <string name="action_drag_reorder">Ändra ordning på uppgiften</string>
+    <string name="unit_days">dagar</string>
+    <string name="next_week">Nästa vecka</string>
+    <string name="pick_date_time">Välj datum och tid…</string>
+    <string name="widget_preview_1">Förnya passet</string>
+    <string name="no_section">Ingen sektion</string>
+    <string name="add_task_hint">Lägg till en uppgift</string>
+    <string name="export_failed">Exporten misslyckades</string>
+    <string name="reminder">Påminn mig</string>
+    <string name="habit_stat_best_streak">Längsta följd</string>
+    <string name="complete_action">Slutför</string>
+    <string name="voice_input_unavailable">Röstinmatning är inte tillgänglig</string>
+    <string name="list">Lista</string>
+    <string name="settings_exact_alarms_summary">Påminnelser kan komma för sent utan detta tillstånd</string>
+    <string name="state_not_completed">Inte slutförd</string>
+    <string name="view_all">Alla uppgifter</string>
+    <string name="due_yesterday">Igår</string>
+    <string name="calendar_name">Uppgifter</string>
+    <string name="add_as_one">Lägg till som en uppgift</string>
+    <string name="repeat_month_day">Varje månad den <xliff:g id="day" example="15">%d</xliff:g>:e</string>
+    <string name="unit_weeks">veckor</string>
+    <string name="todo_details">Uppgift</string>
+    <string name="select_task_prompt">Välj en uppgift för att visa eller redigera dess detaljer</string>
+    <string name="kind_once">Engångs</string>
+    <string name="list_color_teal">Blågrön</string>
+    <string name="undo">Ångra</string>
+    <string name="settings_general">Allmänt</string>
+    <string name="unit_months">månader</string>
+    <string name="delete_todo_confirm">Tas bort på alla synkroniserade enheter.</string>
+    <string name="remind_each_time">Påminn mig varje gång</string>
+    <string name="repeat_how_often">Hur ofta?</string>
+    <string name="custom">Anpassat…</string>
+    <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> av <xliff:g id="total" example="5">%2$d</xliff:g> deluppgifter slutförda</string>
+    <string name="action_move_up">Flytta upp</string>
+    <string name="export_csv">Exportera som CSV</string>
+    <string name="blocked">Väntar på annan uppgift</string>
+    <string name="import_failed">Importen misslyckades</string>
+    <string name="digest_title">Dagens uppgifter</string>
+    <string name="bucket_overdue">Försenade</string>
+    <string name="kind_repeating">Återkommande</string>
+    <string name="settings_reminders">Påminnelser</string>
+    <string name="add_tag">Lägg till en tagg</string>
+    <string name="shortcut_new_task">Ny uppgift</string>
+    <string name="export_ics">Exportera som iCalendar</string>
+    <string name="next_due">Nästa: <xliff:g id="when" example="Tomorrow">%s</xliff:g></string>
+    <string name="created_at">Skapad <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="todo_title">Titel</string>
+    <string name="habit_stat_current_streak">Aktuell följd</string>
+    <string name="synced_ago">Synkroniserad <xliff:g id="when" example="5 minutes ago">%s</xliff:g></string>
+    <string name="subtasks">Deluppgifter</string>
+    <string name="empty_body">Lägg till en uppgift ovan</string>
+    <string name="starts_on">Dold till <xliff:g id="date" example="Mar 9">%s</xliff:g></string>
+    <string name="pick_time">Välj en tid…</string>
+    <string name="habit_unit_year">år</string>
+    <string name="edit_list">Redigera lista</string>
+    <string name="every">Varje</string>
+    <string name="file_picker_unavailable">Ingen filväljare är tillgänglig</string>
+    <string name="settings_exact_alarms">Tillåt exakta påminnelser</string>
+    <string name="grocery_no_list">Ingen lista</string>
+    <string name="habit_unit_week">vecka</string>
+    <string name="remind_at">Påminn kl. <xliff:g id="time" example="8:00 AM">%s</xliff:g></string>
+    <string name="add_section">Ny sektion</string>
+    <string name="edited_at">Redigerad <xliff:g id="when" example="Mar 9, 2026">%s</xliff:g></string>
+    <string name="reminder_day_before_at">Dagen före kl. <xliff:g id="time" example="9:00 AM">%s</xliff:g></string>
+    <string name="habit_heatmap_less">Mindre</string>
+    <string name="add_subtask">Lägg till deluppgift</string>
+    <string name="habit_unit_month">månad</string>
+    <string name="estimate">Tidsuppskattning</string>
+    <string name="remove_section">Ta bort sektionen</string>
+    <string name="import_nothing">Inga uppgifter hittades</string>
+    <string name="settings_start_view">Öppna vid start</string>
+    <string name="select_all">Markera alla</string>
+    <string name="no_reminder">Ingen påminnelse</string>
+    <string name="view_groceries">Matvaror</string>
+    <string name="habit_unit_day">dag</string>
+    <string name="habit_heatmap_habit_title">Vanans historik</string>
+    <string name="task_deleted">Uppgiften borttagen</string>
+    <string name="sort_created">Nyast först</string>
+    <string name="all_day">Hela dagen</string>
+    <string name="from_completion">Räkna från slutförandet</string>
+    <plurals name="add_n_tasks">
+        <item quantity="one">Lägg till <xliff:g id="count" example="1">%d</xliff:g> uppgift</item>
+        <item quantity="other">Lägg till <xliff:g id="count" example="3">%d</xliff:g> uppgifter</item>
+    </plurals>
+    <plurals name="completed_count">
+        <item quantity="one">Slutförd (<xliff:g id="count" example="1">%d</xliff:g>)</item>
+        <item quantity="other">Slutförda (<xliff:g id="count" example="4">%d</xliff:g>)</item>
+    </plurals>
+    <plurals name="digest_overdue">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> försenad</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> försenade</item>
+    </plurals>
+    <plurals name="digest_today">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> förfaller idag</item>
+        <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> förfaller idag</item>
+    </plurals>
+    <plurals name="due_days_ago">
+        <item quantity="one">För <xliff:g id="count" example="1">%d</xliff:g> dag sedan</item>
+        <item quantity="other">För <xliff:g id="count" example="3">%d</xliff:g> dagar sedan</item>
+    </plurals>
+    <plurals name="estimate_minutes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> min</item>
+        <item quantity="other"><xliff:g id="count" example="30">%d</xliff:g> min</item>
+    </plurals>
+    <plurals name="groceries_added">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> matvara tillagd</item>
+        <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> matvaror tillagda</item>
+    </plurals>
+    <plurals name="habit_heatmap_completions">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> slutförande</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> slutföranden</item>
+    </plurals>
+    <plurals name="import_confirm">
+        <item quantity="one">Importera <xliff:g id="count" example="1">%d</xliff:g> uppgift?</item>
+        <item quantity="other">Importera <xliff:g id="count" example="12">%d</xliff:g> uppgifter?</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> uppgift importerad</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> uppgifter importerade</item>
+    </plurals>
+    <plurals name="pending_changes">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> väntande ändring</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> väntande ändringar</item>
+    </plurals>
+    <plurals name="remind_days_before_at">
+        <item quantity="one">Påminn <xliff:g id="count" example="1">%1$d</xliff:g> dag före kl. <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+        <item quantity="other">Påminn <xliff:g id="count" example="2">%1$d</xliff:g> dagar före kl. <xliff:g id="time" example="8:00 AM">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> dag före</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> dagar före</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> timme före</item>
+        <item quantity="other"><xliff:g id="count" example="2">%d</xliff:g> timmar före</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> minut före</item>
+        <item quantity="other"><xliff:g id="count" example="10">%d</xliff:g> minuter före</item>
+    </plurals>
+    <plurals name="repeat_after_completion">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> dag efter slutförandet</item>
+        <item quantity="other"><xliff:g id="count" example="7">%d</xliff:g> dagar efter slutförandet</item>
+    </plurals>
+    <plurals name="repeat_days">
+        <item quantity="one">Varje dag</item>
+        <item quantity="other">Var <xliff:g id="count" example="3">%d</xliff:g>:e dag</item>
+    </plurals>
+    <plurals name="repeat_months">
+        <item quantity="one">Varje månad</item>
+        <item quantity="other">Var <xliff:g id="count" example="3">%d</xliff:g>:e månad</item>
+    </plurals>
+    <plurals name="repeat_weeks">
+        <item quantity="one">Varje vecka</item>
+        <item quantity="other">Var <xliff:g id="count" example="2">%d</xliff:g>:e vecka</item>
+    </plurals>
+    <plurals name="repeat_weeks_on">
+        <item quantity="one">Varje vecka på <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
+        <item quantity="other">Var <xliff:g id="count" example="2">%1$d</xliff:g>:e vecka på <xliff:g id="days" example="Mon, Fri">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="repeat_years">
+        <item quantity="one">Varje år</item>
+        <item quantity="other">Vart <xliff:g id="count" example="2">%d</xliff:g>:e år</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> markerad</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> markerade</item>
+    </plurals>
+    <plurals name="tasks_deleted">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> uppgift borttagen</item>
+        <item quantity="other"><xliff:g id="count" example="3">%d</xliff:g> uppgifter borttagna</item>
+    </plurals>
+    <plurals name="waiting_on">
+        <item quantity="one">Väntar på <xliff:g id="count" example="1">%d</xliff:g> uppgift</item>
+        <item quantity="other">Väntar på <xliff:g id="count" example="2">%d</xliff:g> uppgifter</item>
+    </plurals>
 </resources>
