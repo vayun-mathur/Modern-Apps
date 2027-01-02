@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="media_nothing_playing">Inget spelas upp</string>
+    <string name="link_state_failed">Misslyckades</string>
+    <string name="bootstrap_code_label">Parkopplingskod</string>
+    <string name="link_state_connecting">Ansluter</string>
+    <string name="media_paused">Pausad</string>
+    <string name="media_playing">Spelar</string>
+    <string name="grant_permission">Tillåt Bluetooth</string>
+    <string name="media_controls">Mediereglage</string>
+    <string name="link_state_not_installed">Inte installerad</string>
+    <string name="link_state_connected">Ansluten</string>
+    <string name="bootstrap_step_connecting">Ansluter…</string>
+</resources>
