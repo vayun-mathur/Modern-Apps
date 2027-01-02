@@ -11,20 +11,20 @@
     <string name="equipped_armor">Utrustad rustning</string>
     <string name="hold_an_armor_piece_in_hand_to_equip_it">Håll en rustningsdel i handen för att utrusta den.</string>
     <string name="select_a_world">Välj en värld</string>
-    <string name="no_worlds_yet_create_one_to_start">Inga världar ännu. Skapa en för att börja.</string>
+    <string name="no_worlds_yet_create_one_to_start">Inga världar ännu</string>
     <string name="create_new_world">Skapa ny värld</string>
     <string name="create_world">Skapa värld</string>
     <string name="world_name">Världsnamn</string>
     <string name="seed">Frö</string>
     <string name="leave_blank_for_random">Lämna tomt för slumpmässigt</string>
-    <string name="a_number_or_any_text_hashed_to_a_seed">Ett tal eller valfri text som hashas till ett frö.</string>
+    <string name="a_number_or_any_text_hashed_to_a_seed">Tal eller text</string>
     <string name="create_play">Skapa och spela</string>
     <string name="villager_trades">Bybors byten</string>
     <string name="tap_a_trade_to_exchange_need_the_cost_it">Tryck på ett byte för att byta. Du behöver de angivna föremålen.</string>
     <string name="villager_level">Nivå <xliff:g id="current_level" example="2">%1$d</xliff:g> av <xliff:g id="max_level" example="5">%2$d</xliff:g></string>
     <plurals name="villager_next_tier">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fler byte låser upp nästa nivå.</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fler byten låser upp nästa nivå.</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> affär kvar till nästa nivå</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> affärer kvar till nästa nivå</item>
     </plurals>
     <string name="villager_tier">Nivå <xliff:g id="tier" example="2">%1$d</xliff:g></string>
     <string name="recipes_show_locked">Visa låsta</string>
@@ -34,7 +34,7 @@
         <item quantity="one"><xliff:g id="earned" example="1">%1$d</xliff:g> av <xliff:g id="total" example="20">%2$d</xliff:g> erhållna i den här världen</item>
         <item quantity="other"><xliff:g id="earned" example="8">%1$d</xliff:g> av <xliff:g id="total" example="20">%2$d</xliff:g> erhållna i den här världen</item>
     </plurals>
-    <string name="achievements_unavailable">Utmärkelser läses fortfarande in.</string>
+    <string name="achievements_unavailable">Läser in utmärkelser…</string>
     <string name="seed_2">Frö: <xliff:g id="seed" example="48151623">%1$s</xliff:g> • <xliff:g id="last_played" example="2 hours ago">%2$s</xliff:g></string>
     <string name="estus">Estus ×<xliff:g id="count" example="3">%1$s</xliff:g></string>
     <string name="down">Ned</string>
@@ -47,26 +47,26 @@
     <string name="chest">Kista</string>
     <string name="smelting_progress">Smältning</string>
     <string name="fuel">Bränsle</string>
-    <string name="furnace_fuel_hint">Förbrukar kol, stockar, plankor eller svavel från din inventarie.</string>
+    <string name="furnace_fuel_hint">Bränsle: kol, stockar, plankor eller svavel.</string>
     <string name="furnace_busy">Något annat smälts redan. Stoppa det först.</string>
     <string name="stonecutter">Stenhuggare</string>
     <string name="material">Material</string>
     <string name="cut_into">Skär till</string>
-    <string name="stonecutter_empty">Bär med dig ett block av sten eller trä för att skära det till plattor och trappor.</string>
+    <string name="stonecutter_empty">Ta med sten eller trä att bearbeta.</string>
     <string name="busy">Upptagen</string>
-    <string name="chest_tap_hint">Tryck på en plats i kistan för att ta föremålet eller en plats i inventariet för att lagra det.</string>
+    <string name="chest_tap_hint">Tryck för att flytta föremål.</string>
     <string name="blessings">Välsignelser</string>
     <string name="attuned">Harmoniserad</string>
     <string name="empty_slot">Tom plats</string>
     <string name="charms_held">Amuletter du bär med dig</string>
     <string name="no_charms">Tillverka en välsignelseamulett av kvicksilver för att harmonisera den.</string>
-    <string name="blessing_tap_hint">Tryck på en amulett för att harmonisera den eller en harmoniserad plats för att frigöra den.</string>
+    <string name="blessing_tap_hint">Tryck för att binda eller frigöra.</string>
     <string name="online_worlds">Världar online</string>
     <string name="host_online_world">Värd för värld online</string>
-    <string name="your_device_id">Ditt enhets-id (dela det så att andra kan bjuda in dig):</string>
+    <string name="your_device_id">Enhets-id</string>
     <string name="refresh">Uppdatera</string>
     <string name="requires_internet">Kräver internet</string>
-    <string name="no_online_worlds">Inga världar online ännu. Var värd för en eller be en vän att bjuda in dig.</string>
+    <string name="no_online_worlds">Inga världar online ännu.</string>
     <string name="hosted_by_you">Med dig som värd</string>
     <string name="shared_with_you">Delad med dig</string>
     <string name="share_world">Dela värld</string>
@@ -82,7 +82,7 @@
     <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> vill gå med i ”<xliff:g id="world_name" example="My World">%2$s</xliff:g>”</string>
     <string name="requesting_access">Begär åtkomst…</string>
     <string name="join_request_sent">Begärde att få gå med. Du får åtkomst när värden godkänner.</string>
-    <string name="connection_lost">Anslutningen bröts. Väntar på att återansluta…</string>
+    <string name="connection_lost">Återansluter…</string>
     <plurals name="players_online">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> online</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> online</item>
@@ -104,4 +104,325 @@
     <string name="online_connecting">Ansluter…</string>
     <string name="settings">Inställningar</string>
     <string name="block_1051">Diamant</string>
+    <string name="block_1124">Naan</string>
+    <string name="block_1049">Kaka med chokladbitar</string>
+    <string name="block_1131">Stroganoff</string>
+    <string name="effect_jump">Hoppförmåga</string>
+    <string name="block_1097">Adamantbenrustning</string>
+    <string name="block_116">Purpurskiva</string>
+    <string name="block_1102">Välsignelse från Talos</string>
+    <string name="block_1089">Silvertacka</string>
+    <string name="block_1149">Fiskespö</string>
+    <string name="block_1121">Japansk curry</string>
+    <string name="block_19">Järnmalm</string>
+    <string name="block_75">Tuff</string>
+    <string name="block_68">Prismarin</string>
+    <string name="block_1130">Melonsorbet</string>
+    <string name="block_1148">Sax</string>
+    <string name="cd_hotbar_slot_item">Snabbfältsplats <xliff:g id="slot_number" example="1">%1$d</xliff:g>, <xliff:g id="item_name" example="Stone">%2$s</xliff:g></string>
+    <string name="block_1061">Stenhacka</string>
+    <string name="armor_chestplate">Bröstplåt</string>
+    <string name="block_55">Nethertegel</string>
+    <string name="block_44">Blåis</string>
+    <string name="mode_survival">Överlevnad</string>
+    <string name="block_1132">Koppartacka</string>
+    <string name="delete_world_message">Ta permanent bort den här världen och dess framsteg.</string>
+    <string name="block_36">Röd sand</string>
+    <string name="block_80">Azalealöv</string>
+    <string name="block_1123">Gnocchi</string>
+    <string name="block_84">Lava</string>
+    <string name="block_1033">Läder</string>
+    <string name="cd_play_world">Spela <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
+    <string name="block_1101">Välsignelse från Yama</string>
+    <string name="recipe_cat_armor">Rustning</string>
+    <string name="effect_strength">Styrka</string>
+    <string name="block_1110">Välsignelse från Aiolos</string>
+    <string name="block_1145">Välsignelse från Anubis</string>
+    <string name="block_97">Kopparmalm</string>
+    <string name="block_1113">Välsignelse från Glaucus</string>
+    <string name="cd_delete_world">Ta bort <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
+    <string name="block_1054">Rödsten</string>
+    <string name="block_61">Rörkorall</string>
+    <string name="block_11">Snö</string>
+    <string name="block_94">Stålblock</string>
+    <string name="block_58">Höbal</string>
+    <string name="block_123">Melonplanta</string>
+    <string name="block_1034">Krut</string>
+    <string name="boss_generic">Boss</string>
+    <string name="block_1084">Elytra</string>
+    <string name="recipe_cat_tools">Verktyg</string>
+    <string name="block_26">Björkstam</string>
+    <string name="block_95">Adamantblock</string>
+    <string name="block_79">Lera</string>
+    <string name="block_1092">Adamanttacka</string>
+    <string name="jump">Hoppa</string>
+    <string name="up">Upp</string>
+    <string name="block_49">Mörk ekplanka</string>
+    <string name="block_60">Packad jord</string>
+    <string name="block_1047">Äppelempanada</string>
+    <string name="block_1053">Kol</string>
+    <string name="block_98">Guldmalm</string>
+    <string name="block_1133">Guldtacka</string>
+    <string name="block_1094">Adamantsvärd</string>
+    <string name="block_120">Misstänkt sand</string>
+    <string name="block_106">Plankskiva</string>
+    <string name="block_6">Sand</string>
+    <string name="block_1128">Fattiga riddare</string>
+    <string name="block_1129">Wienerbröd med söta bär</string>
+    <string name="block_1064">Järnsvärd</string>
+    <string name="block_1">Sten</string>
+    <string name="block_1078">Skiva: Deep Mining</string>
+    <string name="block_1062">Stensvärd</string>
+    <string name="block_102">Stenskiva</string>
+    <string name="block_7">Glas</string>
+    <string name="block_122">Morotsplanta</string>
+    <string name="armor_slot_empty"><xliff:g id="slot_name" example="Helmet">%1$s</xliff:g>: tomt</string>
+    <string name="block_27">Björkplanka</string>
+    <string name="block_1043">Småkaka</string>
+    <string name="block_1112">Välsignelse från Demeter</string>
+    <string name="block_1077">Skiva: Forest</string>
+    <string name="block_63">Bubbelkorall</string>
+    <string name="online_failed_server">Servern kan inte nås – spelar frånkopplat.</string>
+    <string name="block_72">Skulk</string>
+    <string name="block_1052">Smaragd</string>
+    <string name="block_1143">Välsignelse från Camazotz</string>
+    <string name="block_108">Tegelskiva</string>
+    <string name="block_1137">Bronshjälm</string>
+    <string name="block_92">Cinnobermalm</string>
+    <string name="block_105">Kullerstenstrappa</string>
+    <string name="block_1138">Bronsbröstplåt</string>
+    <string name="block_69">Mörk prismarin</string>
+    <string name="host_here">Värden är här</string>
+    <string name="armor_boots">Stövlar</string>
+    <string name="settings_look_sensitivity">Blickkänslighet</string>
+    <string name="block_1134">Bronstacka</string>
+    <string name="block_16">Diorit</string>
+    <string name="recipe_cat_food">Mat</string>
+    <string name="catalog_music">Musik</string>
+    <string name="block_1027">Bröd</string>
+    <string name="block_1106">Välsignelse från Lu Ban</string>
+    <string name="block_18">Kolmalm</string>
+    <string name="block_1088">Svavel</string>
+    <string name="block_30">Granplanka</string>
+    <string name="block_1104">Välsignelse från Arachne</string>
+    <string name="block_1073">Diamantbenrustning</string>
+    <string name="settings_show_debug">Visa felsökningsinformation</string>
+    <string name="block_1141">Välsignelse från Atena</string>
+    <string name="block_31">Granbarr</string>
+    <string name="block_65">Hornkorall</string>
+    <string name="fly">Flyg</string>
+    <string name="delete_world_title">Ta bort ”<xliff:g id="world_name" example="My World">%1$s</xliff:g>”?</string>
+    <string name="block_1057">Välsignelse från Ares</string>
+    <string name="block_43">Is</string>
+    <string name="block_1085">Fyrverkeriraket</string>
+    <string name="block_1071">Diamanthjälm</string>
+    <string name="block_38">Sandsten</string>
+    <string name="block_1136">Bronssvärd</string>
+    <string name="block_1026">Äpple</string>
+    <string name="block_1030">Brownie</string>
+    <string name="block_82">Jukebox</string>
+    <string name="block_88">Fyr</string>
+    <string name="block_1076">Skiva: Lullaby</string>
+    <string name="loading_generating">Genererar värld…</string>
+    <string name="block_1096">Adamantbröstplåt</string>
+    <string name="block_1056">Välsignelse från Clement</string>
+    <string name="block_1109">Välsignelse från Hyakinthos</string>
+    <string name="block_1146">Vetefrön</string>
+    <string name="block_90">Silvermalm</string>
+    <string name="cd_hotbar_slot_empty">Snabbfältsplats <xliff:g id="slot_number" example="1">%1$d</xliff:g>, tom</string>
+    <string name="block_119">Ull</string>
+    <string name="cd_hotbar_slot_item_count">Snabbfältsplats <xliff:g id="slot_number" example="1">%1$d</xliff:g>, <xliff:g id="item_name" example="Stone">%2$s</xliff:g>, <xliff:g id="count" example="64">%3$d</xliff:g></string>
+    <string name="block_1135">Bronshacka</string>
+    <string name="block_33">Bokhylla</string>
+    <string name="block_53">Granittegel</string>
+    <string name="block_99">Kopparblock</string>
+    <string name="block_51">Djungelstam</string>
+    <string name="block_81">Skyddssten</string>
+    <string name="block_1090">Kvicksilver</string>
+    <string name="block_1032">Melonskiva</string>
+    <string name="glide_active">Glidflyger – tryck på <xliff:g id="jump_button" example="Jump">%1$s</xliff:g> för att fälla in vingarna</string>
+    <string name="block_114">Nethertegelskiva</string>
+    <string name="block_17">Polerad diorit</string>
+    <string name="effect_poison">Gift</string>
+    <string name="cd_pause_menu">Pausmeny</string>
+    <string name="block_1107">Välsignelse från Eros</string>
+    <string name="block_4">Trä</string>
+    <string name="block_57">Kullerstensdjupskiffer</string>
+    <string name="settings_stick_look">Använd blickspak</string>
+    <string name="block_40">Grov jord</string>
+    <string name="block_121">Veteplanta</string>
+    <string name="block_101">Bronsblock</string>
+    <string name="block_112">Djupskiffertegelskiva</string>
+    <string name="world_save_failed">Det gick inte att spara världen.</string>
+    <string name="block_14">Grus</string>
+    <string name="catalog_build">Bygg</string>
+    <string name="block_1042">Bakad potatis</string>
+    <string name="block_1050">Järntacka</string>
+    <string name="block_29">Granstam</string>
+    <string name="block_1116">Välsignelse från skydd</string>
+    <string name="block_1063">Järnhacka</string>
+    <string name="online_failed_host">Det gick inte att verifiera värden.</string>
+    <string name="sneak">Smyg</string>
+    <string name="block_1120">Ramen</string>
+    <string name="block_100">Guldblock</string>
+    <string name="block_1098">Adamantstövlar</string>
+    <string name="block_117">Purpurtrappa</string>
+    <string name="effect_regen">Regenerering</string>
+    <string name="block_104">Kullerstensskiva</string>
+    <string name="block_1108">Välsignelse från Will</string>
+    <string name="block_91">Svavelmalm</string>
+    <string name="effect_absorb">Absorption</string>
+    <string name="launch_game_failed">Det gick inte att öppna världen.</string>
+    <string name="block_1072">Diamantbröstplåt</string>
+    <string name="block_1066">Diamantsvärd</string>
+    <string name="block_9">Tegel</string>
+    <string name="block_67">Havslykta</string>
+    <string name="mode_creative">Kreativt</string>
+    <string name="boss_dragon">Enderdraken</string>
+    <string name="block_1103">Välsignelse från gudakungen</string>
+    <string name="loading_building">Bygger terräng…</string>
+    <string name="block_1028">Tillagad fisk</string>
+    <string name="block_1075">Skiva: Golden</string>
+    <string name="block_1087">Enderpärla</string>
+    <string name="glide_hint">Tryck på <xliff:g id="jump_button" example="Jump">%1$s</xliff:g> i luften för att glidflyga</string>
+    <string name="player_left"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> lämnade spelet</string>
+    <string name="block_1058">Välsignelse från Yamm</string>
+    <string name="block_1127">Bruschetta</string>
+    <string name="block_62">Hjärnkorall</string>
+    <string name="catalog_natural">Natur</string>
+    <string name="block_1117">Välsignelse från Paris</string>
+    <string name="block_1142">Välsignelse från Sekhmet</string>
+    <string name="block_21">Rödsten</string>
+    <string name="block_32">Netherrack</string>
+    <string name="block_56">Endstenstegel</string>
+    <string name="block_1147">Vete</string>
+    <string name="settings_sfx_volume">Volym för ljudeffekter</string>
+    <string name="block_1105">Välsignelse från Prometheus</string>
+    <string name="block_1139">Bronsbenrustning</string>
+    <string name="world_create_failed">Det gick inte att skapa världen.</string>
+    <string name="use">Använd</string>
+    <string name="world_load_failed">Det gick inte att läsa in världen.</string>
+    <string name="block_1070">Järnstövlar</string>
+    <string name="block_2">Jord</string>
+    <string name="block_76">Magma</string>
+    <string name="block_1086">Snöboll</string>
+    <string name="online_failed_invite">Ogiltig inbjudan – be om en ny.</string>
+    <string name="block_77">Lyssten</string>
+    <string name="block_5">Löv</string>
+    <string name="block_12">Vatten</string>
+    <string name="player_wants_to_join"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> vill gå med</string>
+    <string name="block_1093">Adamanthacka</string>
+    <string name="world_delete_failed">Det gick inte att ta bort världen.</string>
+    <string name="settings_hud_scale">Kontrollernas storlek</string>
+    <string name="block_1095">Adamanthjälm</string>
+    <string name="settings_music_volume">Musikvolym</string>
+    <string name="block_1060">Träsvärd</string>
+    <string name="effect_slow">Långsamhet</string>
+    <string name="block_1068">Järnbröstplåt</string>
+    <string name="block_113">Djupskiffertegeltrappa</string>
+    <string name="effect_haste">Snabbhet</string>
+    <string name="armor_leggings">Benrustning</string>
+    <string name="block_47">Mörk ekstam</string>
+    <string name="block_85">Endsten</string>
+    <string name="block_1081">Skiva: Gift</string>
+    <string name="block_73">Ametist</string>
+    <string name="block_115">Nethertegeltrappa</string>
+    <string name="game_mode">Spelläge</string>
+    <string name="block_93">Silverblock</string>
+    <string name="block_28">Björklöv</string>
+    <string name="block_41">Mycel</string>
+    <string name="settings_invert_y">Invertera blickriktning uppåt och nedåt</string>
+    <string name="block_78">Obsidian</string>
+    <string name="block_1122">Grön curry</string>
+    <string name="catalog_items">Föremål</string>
+    <string name="block_25">Smaragd</string>
+    <string name="block_1080">Skiva: Piano</string>
+    <string name="block_1029">Gyllene äpple</string>
+    <string name="block_1031">Morot</string>
+    <string name="block_1119">Tillagat kött</string>
+    <string name="block_1069">Järnbenrustning</string>
+    <string name="block_107">Planktrappa</string>
+    <string name="block_50">Akaciestam</string>
+    <string name="block_48">Mörkt eklöv</string>
+    <string name="block_1025">Hjärtbehållare</string>
+    <string name="block_1083">Netherstjärna</string>
+    <string name="block_111">Sandstenstrappa</string>
+    <string name="block_1100">Välsignelse från Ikaros</string>
+    <string name="block_1045">Stekt ägg</string>
+    <string name="block_42">Packis</string>
+    <string name="block_71">Mossblock</string>
+    <string name="effect_night">Mörkerseende</string>
+    <string name="block_109">Tegeltrappa</string>
+    <string name="block_54">Djupskiffertegel</string>
+    <string name="effect_resist">Motståndskraft</string>
+    <string name="block_1059">Trähacka</string>
+    <string name="block_45">Gyttja</string>
+    <string name="block_1091">Ståltacka</string>
+    <string name="block_59">Åkermark</string>
+    <string name="effect_chip"><xliff:g id="effect" example="Speed II">%1$s</xliff:g> <xliff:g id="seconds" example="45">%2$d</xliff:g> s</string>
+    <string name="recipe_cat_blocks">Block</string>
+    <string name="block_10">Plankor</string>
+    <string name="block_1065">Diamanthacka</string>
+    <string name="block_1024">Estusflaska</string>
+    <string name="block_52">Djungelplanka</string>
+    <string name="block_46">Rotfylld jord</string>
+    <string name="block_20">Diamantmalm</string>
+    <string name="block_89">Purpur</string>
+    <string name="block_37">Röd sandsten</string>
+    <string name="block_1151">Borste</string>
+    <string name="block_8">Kullersten</string>
+    <string name="block_1044">Tillagad lax</string>
+    <string name="catalog_ocean">Hav</string>
+    <string name="block_1125">Pupusa</string>
+    <string name="block_103">Stentrappa</string>
+    <string name="cd_share_world">Dela <xliff:g id="world_name" example="My World">%1$s</xliff:g></string>
+    <string name="block_1082">Flinta och stål</string>
+    <string name="block_1126">Latke</string>
+    <string name="mode_creative_hint">Flyg och använd valfria block.</string>
+    <string name="player_joined"><xliff:g id="player_name" example="Alex">%1$s</xliff:g> gick med</string>
+    <string name="block_22">Smaragdmalm</string>
+    <string name="block_1046">Tillagad kanin</string>
+    <string name="block_1115">Välsignelse från Artemis</string>
+    <string name="effect_fireres">Eldmotstånd</string>
+    <string name="block_1111">Välsignelse från Kronos</string>
+    <string name="block_1055">Pinne</string>
+    <string name="block_1114">Välsignelse från Apollon</string>
+    <string name="block_1074">Diamantstövlar</string>
+    <string name="block_1079">Skiva: Winter</string>
+    <string name="block_1099">Välsignelse från Daidalos</string>
+    <string name="block_1150">Rå fisk</string>
+    <string name="armor_helmet">Hjälm</string>
+    <string name="block_64">Eldkorall</string>
+    <string name="mode_survival_hint">Bryt, tillverka och handla. Flygning är avstängd.</string>
+    <string name="block_1144">Välsignelse från Tangaroa</string>
+    <string name="block_74">Kalcit</string>
+    <string name="catalog_ores">Malmer</string>
+    <string name="block_3">Gräs</string>
+    <string name="block_70">Droppsten</string>
+    <string name="land">Landa</string>
+    <string name="cd_open_inventory">Öppna förrådet</string>
+    <string name="catalog_gear">Utrustning</string>
+    <string name="block_15">Mossig</string>
+    <string name="recipe_cat_materials">Material</string>
+    <string name="block_1048">Lysbärssmulpaj</string>
+    <string name="host_away">Värden är frånkopplad</string>
+    <string name="player_name">Spelare <xliff:g id="device_id" example="A1B2">%1$s</xliff:g></string>
+    <string name="block_66">Tång</string>
+    <string name="block_39">Podsol</string>
+    <string name="block_1140">Bronsstövlar</string>
+    <string name="block_1067">Järnhjälm</string>
+    <string name="block_1118">Rått kött</string>
+    <string name="block_110">Sandstensskiva</string>
+    <string name="boss_wither">Withern</string>
+    <string name="block_23">Järn</string>
+    <string name="sneaking">Smyger</string>
+    <string name="block_13">Urberg</string>
+    <plurals name="health_hearts">
+        <item quantity="one">Hälsa: <xliff:g id="current_hearts" example="1">%1$s</xliff:g> av <xliff:g id="max_hearts" example="1">%2$d</xliff:g> hjärta</item>
+        <item quantity="other">Hälsa: <xliff:g id="current_hearts" example="7.5">%1$s</xliff:g> av <xliff:g id="max_hearts" example="10">%2$d</xliff:g> hjärtan</item>
+    </plurals>
+    <plurals name="unsent_changes">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> osänd ändring</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> osända ändringar</item>
+    </plurals>
 </resources>
