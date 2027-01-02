@@ -36,4 +36,9 @@
     <string name="opt_theme_color_jade">Jade</string>
     <string name="opt_theme_color_graphite">Grafit</string>
     <string name="opt_theme_color_lilac">Syren</string>
+    <string name="watch_face_name">Analoga bågar</string>
+    <string name="cfg_show_seconds">Sekunder</string>
+    <string name="opt_tick_style_simple">Enkla markeringar</string>
+    <string name="opt_tick_style_ring">Ringmarkeringar</string>
+    <string name="cfg_tick_style">Markeringar</string>
 </resources>
