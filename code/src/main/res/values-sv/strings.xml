@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="theme">Tema</string>
     <string name="all_languages">Alla språk</string>
     <string name="new_folder">Ny mapp</string>
@@ -15,7 +15,7 @@
     <string name="replace">Ersätt</string>
     <string name="no_folder_opened">Ingen mapp är öppen</string>
     <string name="open_a_folder_to_browse_your_project_or">Öppna en mapp för att bläddra i projektet, eller öppna en enskild fil.</string>
-    <string name="delete_title">Ta bort %1$s?</string>
+    <string name="delete_title">Ta bort <xliff:g id="name" example="Main.kt">%1$s</xliff:g>?</string>
     <string name="delete_message">Detta kan inte ångras.</string>
     <string name="appearance">Utseende</string>
     <string name="editor">Redigerare</string>
@@ -79,7 +79,7 @@
     <string name="terminal_hint">Ange ett kommando</string>
     <string name="preview">Förhandsvisning</string>
     <string name="preview_no_file">Öppna en fil för förhandsvisning.</string>
-    <string name="preview_unsupported">Ingen förhandsvisning för %1$s-filer.</string>
+    <string name="preview_unsupported">Ingen förhandsvisning för <xliff:g id="language" example="Kotlin">%1$s</xliff:g>-filer.</string>
     <string name="format_document">Formatera dokument</string>
     <string name="quick_open">Snabböppna</string>
     <string name="command_palette">Kommandopalett</string>
@@ -130,4 +130,8 @@
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
     <string name="undo">Ångra</string>
+    <string name="state_expanded">Utfälld</string>
+    <string name="state_collapsed">Hopfälld</string>
+    <string name="state_off">Av</string>
+    <string name="state_on">På</string>
 </resources>
