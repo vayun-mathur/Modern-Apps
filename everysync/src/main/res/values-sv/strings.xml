@@ -36,9 +36,9 @@
     <string name="join_request_sending">Skickar begäran om anslutning…</string>
     <string name="join_request_sent">Begäran om anslutning skickad</string>
     <string name="join_request_failed">Kunde inte skicka begäran om anslutning</string>
-    <string name="sync_error_pull_failed">Kunde inte nå synkroniseringsservern. Inga ändringar gjordes. Försöker automatiskt igen.</string>
-    <string name="sync_error_undecryptable">Serverdata kunde inte låsas upp med den här valvnyckeln. Inga ändringar gjordes. Kontrollera valvnyckelns epok.</string>
-    <string name="sync_error_local_read">Kunde inte läsa lokala data. Appen kan vara låst. Inga ändringar gjordes. Försöker automatiskt igen.</string>
+    <string name="sync_error_pull_failed">Det gick inte att nå synkroniseringsservern.</string>
+    <string name="sync_error_undecryptable">Det gick inte att låsa upp valvet. Kontrollera valvnyckeln.</string>
+    <string name="sync_error_local_read">Det gick inte att läsa lokala data. Appen kan vara låst.</string>
     <string name="sync_error_relay_unavailable">Synkroniseringsservern är otillgänglig. Inga ändringar gjordes. Försöker automatiskt igen.</string>
     <string name="sync_error_hint">Synkroniseringen har pausats säkert: inga data raderades. Den återupptas vid nästa synkronisering.</string>
     <string name="snapshots_title">Återställningskopior</string>
