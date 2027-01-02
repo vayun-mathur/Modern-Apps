@@ -52,4 +52,9 @@
     <string name="opt_theme_color_dandelion">Maskros</string>
     <string name="opt_theme_color_lemongrass">Citrongräs</string>
     <string name="opt_theme_color_pear">Päron</string>
+    <string name="watch_face_name">Abstrakt</string>
+    <string name="cfg_tick_style">Markeringar</string>
+    <string name="opt_tick_style_none">Inga</string>
+    <string name="cfg_show_seconds">Sekunder</string>
+    <string name="opt_tick_style_numerals">Siffror</string>
 </resources>
