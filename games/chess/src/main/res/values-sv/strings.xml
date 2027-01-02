@@ -89,4 +89,19 @@
     <string name="new_game">Nytt spel</string>
     <string name="next">Nästa</string>
     <string name="retry">Försök igen</string>
+    <string name="square_action_select">Välj</string>
+    <string name="achievements">Prestationer</string>
+    <string name="ai_thinking">Tänker…</string>
+    <string name="square_action_move_here">Flytta hit</string>
+    <string name="draw_seventy_five_move">Remi – 75-dragsregeln.</string>
+    <string name="square_state_last_move">Senaste draget</string>
+    <string name="square_state_legal_move">Tillåtet drag</string>
+    <string name="square_state_check">Schack</string>
+    <string name="square_state_capture">Kan slå</string>
+    <string name="draw_fivefold_repetition">Remi – samma ställning fem gånger.</string>
+    <string name="learn_level_description">Nivå <xliff:g id="level" example="2">%1$d</xliff:g></string>
+    <string name="square_with_piece">Rutan <xliff:g id="square" example="e4">%1$s</xliff:g>, <xliff:g id="piece" example="White Bishop">%2$s</xliff:g></string>
+    <string name="square_empty">Rutan <xliff:g id="square" example="e4">%1$s</xliff:g>, tom</string>
+    <string name="learn_level_completed_description">Nivå <xliff:g id="level" example="2">%1$d</xliff:g>, stjärnor: <xliff:g id="stars" example="3">%2$d</xliff:g></string>
+    <string name="learn_stars_description">Stjärnor: <xliff:g id="earned" example="3">%1$d</xliff:g> av <xliff:g id="max" example="3">%2$d</xliff:g></string>
 </resources>
