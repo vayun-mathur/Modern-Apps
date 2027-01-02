@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="search_hint">Sök</string>
+    <string name="color_blue">Blå</string>
+    <string name="import_book">Importera</string>
+    <string name="filter_books">Böcker</string>
+    <string name="save">Spara</string>
+    <string name="cancel">Avbryt</string>
+    <string name="color_yellow">Gul</string>
+    <string name="color_green">Grön</string>
+    <string name="delete">Ta bort</string>
+    <string name="tab_bookmarks">Bokmärken</string>
+    <string name="tab_chapters">Kapitel</string>
+    <string name="done">Klar</string>
+</resources>
