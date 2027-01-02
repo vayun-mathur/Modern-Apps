@@ -13,4 +13,6 @@
     <string name="next_level">Nästa nivå</string>
     <string name="restart">Starta om</string>
     <string name="undo">Ångra</string>
+    <string name="try_again">Försök igen</string>
+    <string name="done">Klar</string>
 </resources>
