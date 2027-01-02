@@ -101,4 +101,22 @@
     <string name="time">Tid</string>
     <string name="today">I dag</string>
     <string name="unknown">Okänd</string>
+    <string name="loading">Läser in…</string>
+    <string name="moonset">Månnedgång</string>
+    <string name="car_allow_location">Tillåt platsåtkomst</string>
+    <string name="car_no_locations">Lägg till platser på din telefon.</string>
+    <string name="moonrise">Månuppgång</string>
+    <string name="error_open_settings">Kunde inte öppna inställningarna</string>
+    <string name="sunset">Solnedgång</string>
+    <string name="error_load_forecast">Kunde inte läsa in prognosen</string>
+    <string name="location_options">Öppna platsalternativ</string>
+    <string name="car_location_removed">Platsen togs bort.</string>
+    <string name="map_time_slider">Prognostid</string>
+    <string name="view_chart">Visa diagram</string>
+    <string name="error_search_locations">Kunde inte söka efter platser</string>
+    <string name="sunrise">Soluppgång</string>
+    <string name="daylight">Dagsljus</string>
+    <string name="metric_graph_summary_selected">Diagram för <xliff:g id="metric" example="Temperature">%1$s</xliff:g>, från <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> till <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, lägsta värde <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, högsta värde <xliff:g id="max_value" example="26°C">%5$s</xliff:g>, valt värde <xliff:g id="selected_value" example="22°C">%6$s</xliff:g> vid <xliff:g id="selected_time" example="2:00 PM">%7$s</xliff:g></string>
+    <string name="wind_from">Vind från <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
+    <string name="metric_graph_summary">Diagram för <xliff:g id="metric" example="Temperature">%1$s</xliff:g>, från <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> till <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, lägsta värde <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, högsta värde <xliff:g id="max_value" example="26°C">%5$s</xliff:g></string>
 </resources>
