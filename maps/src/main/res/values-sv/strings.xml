@@ -16,4 +16,12 @@
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
     <string name="share">Dela</string>
+    <string name="car_searching">Söker…</string>
+    <string name="loading">Läser in…</string>
+    <string name="saved_action_add_to_list">Lägg till i listan</string>
+    <string name="search_nearby">Sök</string>
+    <string name="transit_cancelled">Avbruten</string>
+    <string name="search_placeholder">Sök</string>
+    <string name="transit_departures_retry">Försök igen</string>
+    <string name="nav_channel_name">Navigering</string>
 </resources>
