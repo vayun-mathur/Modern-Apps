@@ -31,7 +31,7 @@
     <string name="section_saved_places">Sparade platser</string>
     <string name="request_from">Förfrågan från <xliff:g id="sender_id" example="ABC123">%1$s</xliff:g></string>
     <string name="expires">Upphör <xliff:g id="relative_time" example="in 5 minutes">%1$s</xliff:g></string>
-    <string name="nobody_here">ingen är här just nu</string>
+    <string name="nobody_here">Ingen är här just nu</string>
     <string name="user_is_here"><xliff:g id="person_name" example="Alice">%1$s</xliff:g> är här just nu</string>
     <string name="users_are_here"><xliff:g id="person_names" example="Alice, Bob">%1$s</xliff:g> är här just nu</string>
     <string name="since_just_now">Sedan nyss</string>
@@ -124,9 +124,9 @@
     <string name="point_the_back_of_your_phone_toward_your">Rikta telefonens baksida mot din kontakt</string>
     <string name="gps_fallback_warning_content_description">Nätverksplats är inte tillgänglig</string>
     <string name="gps_fallback_warning_title">Använder endast GPS</string>
-    <string name="gps_fallback_warning_body">Nätverksplats är inte aktiverad på enheten, så Find Family använder endast GPS för att fortsätta spåra din plats. GPS är mer exakt men kan dra mycket batteri. Aktivera nätverksplats (Wi-Fi och mobilnät) i enhetens inställningar för att minska batterianvändningen.</string>
+    <string name="gps_fallback_warning_body">Nätverksplats är avstängd. Aktivera den i inställningarna för att spara batteri.</string>
     <string name="outdated_peer_title">Uppdatering krävs</string>
-    <string name="outdated_peer_body">Den här personen använder en äldre version av Find Family som inte stöder kvantsäker kryptering. Be personen uppdatera appen och försök sedan ansluta igen.</string>
+    <string name="outdated_peer_body">Be personen uppdatera Find Family innan ni ansluter.</string>
     <string name="tile_label">Find Family-spårning</string>
     <string name="tile_subtitle_on">På</string>
     <string name="tile_subtitle_off">Av</string>
@@ -172,4 +172,5 @@
     <string name="key_mismatch_title">Kunde inte verifiera den här personen</string>
     <string name="key_mismatch_body">Krypteringsnyckeln för den här personen stämmer inte med den som angavs i personens inbjudningslänk, så personen lades inte till. Be personen skicka en ny länk.</string>
     <string name="fab_location">Plats</string>
+    <string name="uwb_permission_title">Hitta i närheten</string>
 </resources>
