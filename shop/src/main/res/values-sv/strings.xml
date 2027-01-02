@@ -7,4 +7,11 @@
     <string name="retry">Försök igen</string>
     <string name="save">Spara</string>
     <string name="search">Sök</string>
+    <string name="profile_title">Profil</string>
+    <string name="shipment_status_label">Status</string>
+    <string name="details_label">Detaljer</string>
+    <string name="search_failed">Sökningen misslyckades</string>
+    <string name="select_label">Välj</string>
+    <string name="cancel">Avbryt</string>
+    <string name="open_settings">Öppna inställningar</string>
 </resources>
