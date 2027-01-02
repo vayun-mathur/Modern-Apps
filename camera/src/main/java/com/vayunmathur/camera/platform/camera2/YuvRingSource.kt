@@ -230,7 +230,7 @@ class YuvRingOutput(
     }
 
     companion object {
-        /** Extra ImageReader slots so acquireLatestImage() never deadlocks when the ring is full. */
-        const val ACQUIRE_HEADROOM: Int = 2
+        /** Extra ImageReader slots so acquireLatestImage() and pipelined HALs never starve when the ring is full. */
+        const val ACQUIRE_HEADROOM: Int = 4
     }
 }

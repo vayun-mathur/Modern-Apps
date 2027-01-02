@@ -310,22 +310,23 @@ object StreamSelection {
 
     /**
      * The ring size: the largest advertised reprocess-input size that is
-     * also a YUV output (the only size a reprocess request can honestly
-     * consume), else the largest YUV output. Null when the lens reports
-     * no YUV sizes — no ring output is configured then.
+     * also a YUV output and fits within [MAX_RING_PIXELS] (so HAL buffer
+     * pools are never starved by a full-sensor streaming ring). Null when
+     * the lens reports no YUV sizes or no eligible size fits the cap.
      */
     fun selectRingSize(snapshot: LensCharacteristicsSnapshot): FrameSize? {
         val yuv = supportedYuvSizes(snapshot)
         if (yuv.isEmpty()) return null
         val inputSizes = snapshot.reprocessInputSizes.map { FrameSize.from(it) }
-        val reprocessable = yuv.filter { it in inputSizes }
-        val pool = if (reprocessable.isNotEmpty()) reprocessable else yuv
-        val underCap = pool.filter { it.area.toLong() <= MAX_RING_PIXELS }
-        return if (underCap.isNotEmpty()) {
-            underCap.maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
-        } else {
-            pool.minWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
-        }
+        val pool =
+            if (inputSizes.isNotEmpty()) {
+                yuv.filter { it in inputSizes }
+            } else {
+                yuv
+            }
+        return pool
+            .filter { it.area.toLong() <= MAX_RING_PIXELS }
+            .maxWithOrNull(compareBy({ it.area }, { it.width }, { it.height }))
     }
 
     /** Pixel cap for the analysis stream: the CameraX analysis cap (~1.2 MP, 1280x960). */
@@ -378,6 +379,9 @@ object StreamSelection {
     /** 1080p pixel budget: the LIMITED guaranteed-combination cap for PRIV/YUV targets. */
     const val LIMITED_STREAM_MAX_PIXELS: Long = 1920L * 1080L
 
+    /** Maximum concurrent outputs (including mandatory preview) guaranteed on Android LEVEL_3. */
+    const val MAX_LEVEL3_OUTPUTS: Int = 4
+
     /**
      * True when this lens must be planned against the conservative
      * guaranteed stream-combination table. Note the Android constants are
@@ -413,7 +417,11 @@ object StreamSelection {
         val analysis: FrameSize?,
         /** Preview pixel cap implied by the combination, or null for no cap. */
         val previewMaxPixels: Long?,
-    )
+    ) {
+        /** Total concurrent outputs including the mandatory preview surface. */
+        val totalOutputCount: Int
+            get() = 1 + listOfNotNull(jpeg, jpegR, ring, raw, analysis).size
+    }
 
     /**
      * Plans one session's outputs from the guaranteed stream-combination
@@ -465,21 +473,45 @@ object StreamSelection {
                 previewMaxPixels = LIMITED_STREAM_MAX_PIXELS,
             )
         }
+        // LEVEL_3 guarantees at most 4 concurrent outputs including the mandatory
+        // preview surface (e.g. PRIV + YUV + JPEG + RAW, or PRIV + YUV + JPEG +
+        // JPEG_R/ring). Never stack 5+ outputs together.
+        var remainingSlots = MAX_LEVEL3_OUTPUTS - 1
+        if (jpeg != null) remainingSlots--
+        val analysis =
+            if (hasAnalysisConsumer && remainingSlots > 0) {
+                selectAnalysisSize(snapshot)?.also { remainingSlots-- }
+            } else {
+                null
+            }
+        val raw =
+            if (rawEnabled && remainingSlots > 0) {
+                selectRawRingSize(snapshot)?.also { remainingSlots-- }
+            } else {
+                null
+            }
+        val jpegR =
+            if (ultraHdrEnabled && snapshot.supportsJpegR && remainingSlots > 0) {
+                selectJpegRSize(
+                    snapshot,
+                    includeHighResolution = allowHighResolutionStill,
+                    stillResolution = stillResolution,
+                )?.also { remainingSlots-- }
+            } else {
+                null
+            }
+        val ring =
+            if (ringEnabled && snapshot.supportsYuvRingReprocess && remainingSlots > 0) {
+                selectRingSize(snapshot)?.also { remainingSlots-- }
+            } else {
+                null
+            }
         return SessionStreamPlan(
             jpeg = jpeg,
-            jpegR =
-                if (ultraHdrEnabled && snapshot.supportsJpegR) {
-                    selectJpegRSize(
-                        snapshot,
-                        includeHighResolution = allowHighResolutionStill,
-                        stillResolution = stillResolution,
-                    )
-                } else {
-                    null
-                },
-            ring = if (ringEnabled && snapshot.supportsYuvRingReprocess) selectRingSize(snapshot) else null,
-            raw = if (rawEnabled) selectRawRingSize(snapshot) else null,
-            analysis = if (hasAnalysisConsumer) selectAnalysisSize(snapshot) else null,
+            jpegR = jpegR,
+            ring = ring,
+            raw = raw,
+            analysis = analysis,
             previewMaxPixels = null,
         )
     }

@@ -114,7 +114,7 @@ class CameraCaptureRedesignTest {
                     driver = driver,
                     executor = executor,
                     onStateChanged = {},
-                    onError = {},
+                    onError = { _, _ -> },
                     onCloseOutputs = { outputsClosed++ },
                 )
             coordinator.open("0") { id -> coordinator.openDevice(id) { _, _ -> } }

@@ -50,7 +50,7 @@ class Camera2ExtensionSession(
             executor = executor,
             stateMachine = stateMachine,
             onStateChanged = { listener?.onStateChanged(it) },
-            onError = { listener?.onError(it) },
+            onError = { message, _ -> listener?.onError(message) },
             onCloseOutputs = { closeOutputs() },
         )
 

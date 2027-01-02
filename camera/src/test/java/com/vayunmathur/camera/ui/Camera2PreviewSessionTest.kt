@@ -13,6 +13,7 @@ import com.vayunmathur.camera.domain.LensType
 import com.vayunmathur.camera.domain.PhysicalLens
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.camera2.Camera2ErrorKind
 import com.vayunmathur.camera.platform.camera2.Camera2FallbackLatch
 import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
 import com.vayunmathur.library.util.FullscreenPage
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows
 import org.robolectric.shadows.ShadowCameraCharacteristics
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -200,4 +202,87 @@ class Camera2PreviewSessionTest {
         assertEquals("camera", viewModel.foregroundRoute)
         assertEquals(listOf<Route>(Route.Camera), backStack.backStack)
     }
+
+    @Test
+    fun rawRingConfigIsGatedOnNightModeOnly() =
+        runBlocking {
+            registerBackCamera()
+            val normalHolder = Camera2PreviewSession(app, LensFacing.BACK)
+            try {
+                normalHolder.build()
+                val normalSession = assertNotNull(normalHolder.session)
+                assertFalse(
+                    normalSession.rawRingConfig.enabled,
+                    "RAW ring must not be enabled during normal Photo/Video/Portrait preview",
+                )
+            } finally {
+                normalHolder.close()
+            }
+
+            val nightHolder = Camera2PreviewSession(app, LensFacing.BACK, rawRingEnabled = true)
+            try {
+                nightHolder.build()
+                val nightSession = assertNotNull(nightHolder.session)
+                assertTrue(
+                    nightSession.rawRingConfig.enabled,
+                    "RAW ring should be enabled at profile 0 when Night RAW burst capture is active",
+                )
+                val degraded = assertNotNull(nightHolder.rebuildNext())
+                assertFalse(
+                    degraded.rawRingConfig.enabled,
+                    "RAW ring should be shed on profile 1 degrade",
+                )
+            } finally {
+                nightHolder.close()
+            }
+        }
+
+    @Test
+    fun repeatedTransientErrorsDoNotIncrementProfileIndexOrLatchErrorGate() =
+        runBlocking {
+            registerBackCamera()
+            val errors = mutableListOf<String>()
+            var rebuildRequests = 0
+            val holder = Camera2PreviewSession(app, LensFacing.BACK, onError = { errors.add(it) })
+            holder.rebuildHandler = { rebuildRequests++ }
+            try {
+                holder.build()
+                assertNotNull(holder.session)
+                assertEquals(0, holder.profileIndex)
+
+                // Repeated policy/external errors (ERROR_CAMERA_DISABLED, CAMERA_IN_USE,
+                // MAX_CAMERAS_IN_USE, SecurityException, onDisconnected) must never step down
+                // profileIndex or latch errorGate.
+                repeat(10) {
+                    holder.handleSessionError("camera open error 3", Camera2ErrorKind.TRANSIENT)
+                    holder.handleSessionError("camera open error 1", Camera2ErrorKind.TRANSIENT)
+                    holder.handleSessionError("camera disconnected", Camera2ErrorKind.TRANSIENT)
+                }
+                assertEquals(0, holder.profileIndex)
+                assertEquals(0, rebuildRequests)
+                assertTrue(errors.isEmpty(), "transient errors must not latch onError: $errors")
+                assertFalse(holder.hasReportedFatalError)
+
+                // Pipeline errors still trigger degrade and step down profileIndex.
+                holder.handleSessionError("repeating preview stalled (1 frames in 1800ms)", Camera2ErrorKind.PIPELINE)
+                assertEquals(1, rebuildRequests)
+                assertNotNull(holder.rebuildNext())
+                assertEquals(1, holder.profileIndex)
+
+                // Further transient errors even after a prior degrade must still not degrade or latch.
+                repeat(5) {
+                    holder.handleSessionError("camera open error 3", Camera2ErrorKind.TRANSIENT)
+                }
+                assertEquals(1, holder.profileIndex)
+                assertEquals(1, rebuildRequests)
+                assertFalse(holder.hasReportedFatalError)
+
+                // Clean resume after policy access is restored resets profileIndex back to 0.
+                assertNotNull(holder.onCleanResume())
+                assertEquals(0, holder.profileIndex)
+                assertFalse(holder.hasReportedFatalError)
+            } finally {
+                holder.close()
+            }
+        }
 }

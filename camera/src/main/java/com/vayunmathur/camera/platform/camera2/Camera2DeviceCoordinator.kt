@@ -1,6 +1,51 @@
 package com.vayunmathur.camera.platform.camera2
 
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraDevice
 import java.util.concurrent.RejectedExecutionException
+
+/**
+ * Classifies Camera2 session errors so preview holders only step down output
+ * profiles (or latch fatal bind failures) on pipeline/configure/HAL faults,
+ * never on transient external/policy interruptions.
+ */
+enum class Camera2ErrorKind {
+    /** Configure, stream-combination, HAL streaming/stall, or fatal device/service error. */
+    PIPELINE,
+
+    /** External/policy interruption: camera disabled by policy, in use, max cameras, permission, or disconnect. */
+    TRANSIENT,
+}
+
+/** Pure error classifier for Camera2 device callbacks and `openCamera` exceptions. */
+object Camera2ErrorClassifier {
+    fun classifyDeviceError(errorCode: Int): Camera2ErrorKind =
+        when (errorCode) {
+            CameraDevice.StateCallback.ERROR_CAMERA_IN_USE,
+            CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE,
+            CameraDevice.StateCallback.ERROR_CAMERA_DISABLED,
+            -> Camera2ErrorKind.TRANSIENT
+            CameraDevice.StateCallback.ERROR_CAMERA_DEVICE,
+            CameraDevice.StateCallback.ERROR_CAMERA_SERVICE,
+            -> Camera2ErrorKind.PIPELINE
+            else -> Camera2ErrorKind.PIPELINE
+        }
+
+    fun classifyOpenFailure(error: Throwable): Camera2ErrorKind =
+        when (error) {
+            is SecurityException -> Camera2ErrorKind.TRANSIENT
+            is CameraAccessException ->
+                when (error.reason) {
+                    CameraAccessException.CAMERA_DISABLED,
+                    CameraAccessException.CAMERA_DISCONNECTED,
+                    CameraAccessException.CAMERA_IN_USE,
+                    CameraAccessException.MAX_CAMERAS_IN_USE,
+                    -> Camera2ErrorKind.TRANSIENT
+                    else -> Camera2ErrorKind.PIPELINE
+                }
+            else -> Camera2ErrorKind.PIPELINE
+        }
+}
 
 /**
  * Shared Camera2 device + capture-session lifecycle coordinator used by
@@ -23,7 +68,7 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
     private val executor: Camera2Executor,
     private val stateMachine: SessionStateMachine = SessionStateMachine(),
     private val onStateChanged: (SessionState) -> Unit,
-    private val onError: (String) -> Unit,
+    private val onError: (String, Camera2ErrorKind) -> Unit,
     private val onCloseOutputs: () -> Unit,
 ) {
     val state: SessionState get() = stateMachine.state
@@ -109,9 +154,12 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
         deviceCallbackGeneration = gen
         runCatching {
             driver.openCamera(cameraId, DeviceCallbackImpl(gen, onConfigure))
-        }.onFailure {
+        }.onFailure { error ->
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
-            reportError("openCamera failed for $cameraId: ${it.message}")
+            reportError(
+                "openCamera failed for $cameraId: ${error.message}",
+                Camera2ErrorClassifier.classifyOpenFailure(error),
+            )
             teardownNow()
         }
     }
@@ -188,8 +236,11 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
         return result
     }
 
-    fun reportError(message: String) {
-        onError(message)
+    fun reportError(
+        message: String,
+        kind: Camera2ErrorKind = Camera2ErrorKind.PIPELINE,
+    ) {
+        onError(message, kind)
     }
 
     private fun openOnExecutor(
@@ -249,14 +300,17 @@ internal class Camera2DeviceCoordinator<OpenRequest>(
         override fun onDisconnected() {
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
-            reportError("camera disconnected")
+            reportError("camera disconnected", Camera2ErrorKind.TRANSIENT)
             teardownNow()
         }
 
         override fun onError(errorCode: Int) {
             if (!stateMachine.isCurrent(gen)) return
             dispatch(gen, SessionEvent.ERROR_OCCURRED)
-            reportError("camera open error $errorCode")
+            reportError(
+                "camera open error $errorCode",
+                Camera2ErrorClassifier.classifyDeviceError(errorCode),
+            )
             teardownNow()
         }
     }

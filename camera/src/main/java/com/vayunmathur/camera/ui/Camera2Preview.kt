@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.camera.domain.FlashSetting
 import com.vayunmathur.camera.domain.LensFacing
 import com.vayunmathur.camera.platform.camera2.AnalysisConsumer
@@ -46,12 +49,20 @@ internal fun Camera2Preview(
     onBindRequested: () -> Unit = {},
     analysisConsumer: AnalysisConsumer? = null,
     stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    rawRingEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val sessionHolder =
-        remember(lensFacing, stillResolution) {
-            Camera2PreviewSession(context, lensFacing, onError, analysisConsumer, stillResolution)
+        remember(lensFacing, stillResolution, rawRingEnabled) {
+            Camera2PreviewSession(
+                context = context,
+                lensFacing = lensFacing,
+                onError = onError,
+                analysisConsumer = analysisConsumer,
+                stillResolution = stillResolution,
+                rawRingEnabled = rawRingEnabled,
+            )
         }
     var session by remember(sessionHolder) { mutableStateOf<Camera2Session?>(null) }
     val rebuildScope = rememberCoroutineScope()
@@ -64,6 +75,26 @@ internal fun Camera2Preview(
             session = rebuilt
             if (rebuilt != null) onSessionChanged(rebuilt)
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, sessionHolder) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    rebuildScope.launch {
+                        if (sessionHolder.isClosedForRebuild()) return@launch
+                        val resumed = sessionHolder.onCleanResume()
+                        if (sessionHolder.isClosedForRebuild()) return@launch
+                        if (resumed != null && resumed !== session) {
+                            session = resumed
+                            onSessionChanged(resumed)
+                        }
+                    }
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     DisposableEffect(sessionHolder) {

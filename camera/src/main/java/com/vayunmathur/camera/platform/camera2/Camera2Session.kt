@@ -39,12 +39,21 @@ class Camera2Session(
     internal val highResolutionStillEnabled: Boolean = true,
     /** User-selected still photo resolution tier and aspect ratio for JPEG/JPEG_R sizing. */
     internal val stillResolution: StillResolutionTarget = StillResolutionTarget(),
+    /** Post-configure repeating-frame liveness watchdog timeout in ms (<=0 disables). */
+    internal val frameLivenessTimeoutMs: Long = DEFAULT_FRAME_LIVENESS_TIMEOUT_MS,
 ) {
     /** Session lifecycle notifications; all fire on the executor thread. */
     interface Listener {
         fun onStateChanged(state: SessionState) {}
 
         fun onError(message: String) {}
+
+        fun onError(
+            message: String,
+            kind: Camera2ErrorKind,
+        ) {
+            onError(message)
+        }
 
         fun onStreaming(previewSize: FrameSize) {}
     }
@@ -78,7 +87,7 @@ class Camera2Session(
             executor = executor,
             stateMachine = stateMachine,
             onStateChanged = { listener?.onStateChanged(it) },
-            onError = { listener?.onError(it) },
+            onError = { message, kind -> listener?.onError(message, kind) },
             onCloseOutputs = { closeOutputs() },
         )
 
@@ -114,6 +123,8 @@ class Camera2Session(
     internal val rawRing = ReprocessRing<RawHeldFrame>(rawRingConfig.capacity)
     internal var latestPreviewTimestampNs: Long? = null
     private val previewMetas = LinkedHashMap<Long, RawStillMetadata>()
+    private var repeatingFramesReceived: Int = 0
+    private var cancelFrameLivenessWatchdog: (() -> Unit)? = null
 
     @Volatile
     private var latestPreviewMeta: RawStillMetadata? = null
@@ -462,7 +473,15 @@ class Camera2Session(
         }
     }
 
-    private fun onPreviewResult(raw: RawStillMetadata) {
+    private fun onPreviewResult(
+        streamGen: Long,
+        raw: RawStillMetadata,
+    ) {
+        if (!coordinator.isCurrent(streamGen) || state != SessionState.STREAMING) return
+        repeatingFramesReceived++
+        if (repeatingFramesReceived >= MIN_LIVE_REPEATING_FRAMES) {
+            cancelLivenessWatchdog()
+        }
         val timestamp = raw.sensorTimestampNs ?: return
         latestPreviewTimestampNs = timestamp
         latestPreviewMeta = raw
@@ -511,19 +530,65 @@ class Camera2Session(
         rawRingSize = null
         rawRingFormat = null
         rawRing.drainAll().forEach { runCatching { it.close() } }
+        cancelLivenessWatchdog()
+        repeatingFramesReceived = 0
         previewMetas.clear()
         previewSurface = null
     }
 
     internal fun onStreamingConfigured() {
+        repeatingFramesReceived = 0
+        cancelLivenessWatchdog()
+        val streamGen = generation
         issueRepeatingRequest()
+        if (state != SessionState.STREAMING || !coordinator.isCurrent(streamGen)) return
+        armLivenessWatchdog(streamGen)
         previewSize?.let { listener?.onStreaming(it) }
+    }
+
+    private fun armLivenessWatchdog(gen: Long) {
+        if (frameLivenessTimeoutMs <= 0L) return
+        cancelLivenessWatchdog()
+        cancelFrameLivenessWatchdog =
+            executor.postDelayed(frameLivenessTimeoutMs) {
+                cancelFrameLivenessWatchdog = null
+                if (!coordinator.isCurrent(gen) || state != SessionState.STREAMING) return@postDelayed
+                if (repeatingFramesReceived >= MIN_LIVE_REPEATING_FRAMES) return@postDelayed
+                val received = repeatingFramesReceived
+                com.vayunmathur.library.log.Log.status(
+                    "Camera2Session",
+                    "repeating preview stalled ($received/$MIN_LIVE_REPEATING_FRAMES frames in ${frameLivenessTimeoutMs}ms)",
+                )
+                coordinator.dispatch(gen, SessionEvent.ERROR_OCCURRED)
+                coordinator.reportError(
+                    "repeating preview stalled ($received frames in ${frameLivenessTimeoutMs}ms)",
+                    Camera2ErrorKind.PIPELINE,
+                )
+                coordinator.teardownNow()
+            }
+    }
+
+    private fun cancelLivenessWatchdog() {
+        cancelFrameLivenessWatchdog?.invoke()
+        cancelFrameLivenessWatchdog = null
+    }
+
+    private fun onRepeatingStreamingFailure(
+        streamGen: Long,
+        message: String,
+    ) {
+        if (!coordinator.isCurrent(streamGen) || state != SessionState.STREAMING) return
+        cancelLivenessWatchdog()
+        coordinator.dispatch(streamGen, SessionEvent.ERROR_OCCURRED)
+        coordinator.reportError(message, Camera2ErrorKind.PIPELINE)
+        coordinator.teardownNow()
     }
 
     private fun issueRepeatingRequest() {
         val session = captureSession ?: return
         val surface = previewSurface ?: return
         if (state != SessionState.STREAMING) return
+        val streamGen = generation
         val params = Camera2Controls.resolve(controls, snapshot)
         val targets =
             listOfNotNull(
@@ -536,18 +601,35 @@ class Camera2Session(
             session.setRepeatingStreaming(
                 params,
                 targets,
-                PreviewResultCallback { raw ->
-                    try {
-                        executor.execute { onPreviewResult(raw) }
-                    } catch (_: RejectedExecutionException) {
-                        // Session is gone; preview metadata no longer matters.
+                object : PreviewResultCallback {
+                    override fun onPreviewResult(metadata: RawStillMetadata) {
+                        try {
+                            executor.execute { onPreviewResult(streamGen, metadata) }
+                        } catch (_: RejectedExecutionException) {
+                            // Session is gone; preview metadata no longer matters.
+                        }
+                    }
+
+                    override fun onStreamingFailure(message: String) {
+                        try {
+                            executor.execute { onRepeatingStreamingFailure(streamGen, message) }
+                        } catch (_: RejectedExecutionException) {
+                            // Session is gone.
+                        }
                     }
                 },
             )
-        }.onFailure { coordinator.reportError("setRepeatingPreview failed: ${it.message}") }
+        }.onFailure {
+            cancelLivenessWatchdog()
+            coordinator.dispatch(streamGen, SessionEvent.ERROR_OCCURRED)
+            coordinator.reportError("setRepeatingPreview failed: ${it.message}", Camera2ErrorKind.PIPELINE)
+            coordinator.teardownNow()
+        }
     }
 
-    private companion object {
-        const val PREVIEW_META_CAP: Int = 16
+    companion object {
+        private const val PREVIEW_META_CAP: Int = 16
+        internal const val MIN_LIVE_REPEATING_FRAMES: Int = 2
+        internal const val DEFAULT_FRAME_LIVENESS_TIMEOUT_MS: Long = 1_800L
     }
 }

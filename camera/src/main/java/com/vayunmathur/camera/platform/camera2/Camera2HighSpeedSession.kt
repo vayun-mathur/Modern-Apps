@@ -39,7 +39,7 @@ class Camera2HighSpeedSession(
             executor = executor,
             stateMachine = stateMachine,
             onStateChanged = { listener?.onStateChanged(it) },
-            onError = { listener?.onError(it) },
+            onError = { message, _ -> listener?.onError(message) },
             onCloseOutputs = {},
         )
 

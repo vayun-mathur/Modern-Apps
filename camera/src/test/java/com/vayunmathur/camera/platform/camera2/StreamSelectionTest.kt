@@ -373,4 +373,97 @@ class StreamSelectionTest {
             StreamSelection.selectJpegRSize(jpegR, includeHighResolution = false),
         )
     }
+
+    @Test fun level3PlanNeverExceedsFourOutputsAndOmitsRawOutsideNight() {
+        val snapshot = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            hardwareLevel = android.hardware.camera2.CameraMetadata
+                .INFO_SUPPORTED_HARDWARE_LEVEL_3,
+            sizesByFormat = mapOf(
+                ImageFormat.PRIVATE to listOf(Size(1920, 1080), Size(1440, 1080)),
+                ImageFormat.JPEG to listOf(Size(4096, 3072)),
+                ImageFormat.JPEG_R to listOf(Size(4096, 3072)),
+                ImageFormat.RAW_SENSOR to listOf(Size(4096, 3072)),
+                ImageFormat.YUV_420_888 to listOf(
+                    Size(4096, 3072), Size(1920, 1080), Size(1280, 960),
+                ),
+            ),
+            availableCapabilities = setOf(
+                android.hardware.camera2.CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_RAW,
+                android.hardware.camera2.CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_YUV_REPROCESSING,
+            ),
+            reprocessInputSizesByFormat = mapOf(
+                ImageFormat.YUV_420_888 to listOf(Size(4096, 3072), Size(1920, 1080)),
+            ),
+        ).snapshot
+
+        for (ring in listOf(false, true)) {
+            for (raw in listOf(false, true)) {
+                for (ultraHdr in listOf(false, true)) {
+                    for (analysis in listOf(false, true)) {
+                        val plan = StreamSelection.planSessionStreams(
+                            snapshot = snapshot,
+                            ringEnabled = ring,
+                            rawEnabled = raw,
+                            ultraHdrEnabled = ultraHdr,
+                            hasAnalysisConsumer = analysis,
+                        )
+                        assertTrue(
+                            plan.totalOutputCount <= StreamSelection.MAX_LEVEL3_OUTPUTS,
+                            "LEVEL_3 plan exceeded 4 outputs for ring=$ring raw=$raw ultraHdr=$ultraHdr " +
+                                "analysis=$analysis: $plan (total=${plan.totalOutputCount})",
+                        )
+                        if (!raw) {
+                            assertNull(plan.raw, "RAW ring must be omitted outside Night mode")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Night mode with every optional output enabled stays at 4 outputs (preview + jpeg + analysis + raw).
+        val nightPlan = StreamSelection.planSessionStreams(
+            snapshot = snapshot,
+            ringEnabled = true,
+            rawEnabled = true,
+            ultraHdrEnabled = true,
+            hasAnalysisConsumer = true,
+        )
+        assertEquals(StreamSelection.MAX_LEVEL3_OUTPUTS, nightPlan.totalOutputCount)
+        assertEquals(FrameSize(4096, 3072), nightPlan.jpeg)
+        assertEquals(FrameSize(1280, 960), nightPlan.analysis)
+        assertEquals(FrameSize(4096, 3072), nightPlan.raw)
+        assertNull(nightPlan.jpegR)
+        assertNull(nightPlan.ring)
+    }
+
+    @Test fun selectRingSizeRespectsMaxRingPixelsCap() {
+        // SHIFTphone 8 / CamX pattern: reprocess input only advertises full-sensor 12.6 MP.
+        // selectRingSize must return null rather than configuring a 12.6 MP YUV streaming ring.
+        val oversizedOnly = CharacteristicsFacade.fromFakeMap(
+            cameraId = "0",
+            hardwareLevel = android.hardware.camera2.CameraMetadata
+                .INFO_SUPPORTED_HARDWARE_LEVEL_3,
+            sizesByFormat = mapOf(
+                ImageFormat.YUV_420_888 to listOf(
+                    Size(4096, 3072), Size(1920, 1080), Size(1280, 960),
+                ),
+            ),
+            availableCapabilities = setOf(
+                android.hardware.camera2.CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_YUV_REPROCESSING,
+            ),
+            reprocessInputSizesByFormat = mapOf(
+                ImageFormat.YUV_420_888 to listOf(Size(4096, 3072)),
+            ),
+        ).snapshot
+        assertNull(StreamSelection.selectRingSize(oversizedOnly))
+
+        // When a <= 4 MP reprocessable size is advertised, select it cleanly.
+        val withCappedReprocess = oversizedOnly.copy(
+            reprocessInputSizesByFormat = mapOf(
+                ImageFormat.YUV_420_888 to listOf(Size(4096, 3072), Size(1920, 1080)),
+            ),
+        )
+        assertEquals(FrameSize(1920, 1080), StreamSelection.selectRingSize(withCappedReprocess))
+    }
 }

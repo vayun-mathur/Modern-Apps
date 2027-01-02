@@ -48,9 +48,12 @@ interface DeviceCallback {
     fun onError(errorCode: Int)
 }
 
-/** Callbacks for preview `CaptureResult`s (ring metadata pairing). */
+/** Callbacks for preview `CaptureResult`s (ring metadata pairing + streaming liveness). */
 fun interface PreviewResultCallback {
     fun onPreviewResult(metadata: RawStillMetadata)
+
+    /** Fires when repeating capture fails consecutively (capture failures or lost buffers). */
+    fun onStreamingFailure(message: String) {}
 }
 
 /** Input stream config for a reprocessable session (the ring format). */

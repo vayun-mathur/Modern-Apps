@@ -131,6 +131,9 @@ internal class AndroidCaptureSessionHandle(
         val builder = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
         builder.applyPreviewParams(params, targets.first(), includeTriggers = false)
         targets.drop(1).forEach { builder.addTarget(it) }
+        var consecutiveFailures = 0
+        var consecutiveBufferLosses = 0
+        var lastBufferLostFrame = -1L
         val captureCallback =
             object : CameraCaptureSession.CaptureCallback() {
                 override fun onCaptureCompleted(
@@ -138,6 +141,10 @@ internal class AndroidCaptureSessionHandle(
                     request: CaptureRequest,
                     result: TotalCaptureResult,
                 ) {
+                    consecutiveFailures = 0
+                    if (result.frameNumber != lastBufferLostFrame) {
+                        consecutiveBufferLosses = 0
+                    }
                     activePrecaptureObserver?.invoke(result.get(CaptureResult.CONTROL_AE_STATE))
                     if (callback != null) {
                         result.get(CaptureResult.SENSOR_TIMESTAMP)?.let { ts ->
@@ -147,6 +154,43 @@ internal class AndroidCaptureSessionHandle(
                             }
                         }
                         callback.onPreviewResult(result.toRawStillMetadata())
+                    }
+                }
+
+                override fun onCaptureFailed(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    failure: android.hardware.camera2.CaptureFailure,
+                ) {
+                    consecutiveFailures++
+                    com.vayunmathur.library.log.Log.status(
+                        "Camera2Session",
+                        "repeating onCaptureFailed count=$consecutiveFailures reason=${failure.reason} " +
+                            "frame=${failure.frameNumber} wasImageCaptured=${failure.wasImageCaptured()}",
+                    )
+                    if (consecutiveFailures == CONSECUTIVE_STREAMING_FAILURE_THRESHOLD) {
+                        callback?.onStreamingFailure(
+                            "repeating capture failed $consecutiveFailures times (reason ${failure.reason})",
+                        )
+                    }
+                }
+
+                override fun onCaptureBufferLost(
+                    session: CameraCaptureSession,
+                    request: CaptureRequest,
+                    target: Surface,
+                    frameNumber: Long,
+                ) {
+                    lastBufferLostFrame = frameNumber
+                    consecutiveBufferLosses++
+                    com.vayunmathur.library.log.Log.status(
+                        "Camera2Session",
+                        "repeating onCaptureBufferLost count=$consecutiveBufferLosses frame=$frameNumber",
+                    )
+                    if (consecutiveBufferLosses == CONSECUTIVE_BUFFER_LOSS_THRESHOLD) {
+                        callback?.onStreamingFailure(
+                            "repeating capture lost $consecutiveBufferLosses consecutive buffers (frame $frameNumber)",
+                        )
                     }
                 }
             }
@@ -355,5 +399,7 @@ internal class AndroidCaptureSessionHandle(
 
     private companion object {
         const val AE_PRECAPTURE_TIMEOUT_MS = 1200L
+        const val CONSECUTIVE_STREAMING_FAILURE_THRESHOLD = 3
+        const val CONSECUTIVE_BUFFER_LOSS_THRESHOLD = 5
     }
 }

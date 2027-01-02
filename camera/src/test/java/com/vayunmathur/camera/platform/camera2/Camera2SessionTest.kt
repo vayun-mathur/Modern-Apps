@@ -1,10 +1,13 @@
 package com.vayunmathur.camera.platform.camera2
 
 import android.graphics.ImageFormat
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraMetadata
 import android.util.Range
 import android.util.Size
 import android.view.Surface
+import java.time.Duration
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
@@ -14,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 
 /**
  * Session-logic tests over a fake driver: Robolectric's Camera2 shadows
@@ -26,9 +30,18 @@ class Camera2SessionTest {
 
     private class FakeSessionHandle : CaptureSessionHandle {
         val repeating = mutableListOf<ResolvedRequestParams>()
+        @Volatile var previewCallback: PreviewResultCallback? = null
         var closed = false
         override fun setRepeatingPreview(params: ResolvedRequestParams, target: Surface) {
             repeating += params
+        }
+        override fun setRepeatingStreaming(
+            params: ResolvedRequestParams,
+            targets: List<Surface>,
+            callback: PreviewResultCallback?,
+        ) {
+            previewCallback = callback
+            if (targets.isNotEmpty()) setRepeatingPreview(params, targets.first())
         }
         override fun captureStill(
             params: ResolvedStillParams,
@@ -446,6 +459,206 @@ class Camera2SessionTest {
             executor.drain()
             assertEquals(1, driver.openCount)
             assertEquals(SessionState.CLOSED, session.state)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    @Test fun livenessWatchdogTriggersDegradeWhenFramesStallAfterConfigured() {
+        val executor = Camera2Executor("Camera2SessionTest-watchdog-stall")
+        try {
+            val driver = FakeDriver()
+            val kinds = mutableListOf<Camera2ErrorKind>()
+            val messages = mutableListOf<String>()
+            val session = Camera2Session(
+                driver = driver,
+                executor = executor,
+                snapshot = snapshot(),
+                listener = object : Camera2Session.Listener {
+                    override fun onError(message: String, kind: Camera2ErrorKind) {
+                        messages += message
+                        kinds += kind
+                    }
+                },
+            )
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
+
+            // Simulate SHIFTphone 8 freeze: only 1 frame arrives, then stream stalls.
+            driver.device.sessionHandleRef.previewCallback!!.onPreviewResult(
+                RawStillMetadata(sensorTimestampNs = 1_000L, frameNumber = 1L),
+            )
+            executor.drain()
+            assertTrue(messages.isEmpty(), "must not trigger before deadline")
+
+            Shadows.shadowOf(executor.looper).idleFor(
+                Duration.ofMillis(Camera2Session.DEFAULT_FRAME_LIVENESS_TIMEOUT_MS + 100L),
+            )
+            executor.drain()
+            assertEquals(listOf(Camera2ErrorKind.PIPELINE), kinds)
+            assertTrue(messages.single().contains("stalled"), "got: $messages")
+            assertEquals(SessionState.CLOSED, session.state)
+            assertTrue(driver.device.sessionHandleRef.closed)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    @Test fun livenessWatchdogDoesNotTriggerWhenNormalFramesArrive() {
+        val executor = Camera2Executor("Camera2SessionTest-watchdog-live")
+        try {
+            val driver = FakeDriver()
+            val errors = mutableListOf<Pair<String, Camera2ErrorKind>>()
+            val session = Camera2Session(
+                driver = driver,
+                executor = executor,
+                snapshot = snapshot(),
+                listener = object : Camera2Session.Listener {
+                    override fun onError(message: String, kind: Camera2ErrorKind) {
+                        errors += message to kind
+                    }
+                },
+            )
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
+
+            val callback = driver.device.sessionHandleRef.previewCallback!!
+            callback.onPreviewResult(RawStillMetadata(sensorTimestampNs = 1_000L, frameNumber = 1L))
+            callback.onPreviewResult(RawStillMetadata(sensorTimestampNs = 2_000L, frameNumber = 2L))
+            executor.drain()
+
+            // Advance past the watchdog deadline to confirm it was cancelled after 2 frames.
+            Shadows.shadowOf(executor.looper).idleFor(
+                Duration.ofMillis(Camera2Session.DEFAULT_FRAME_LIVENESS_TIMEOUT_MS + 500L),
+            )
+            executor.drain()
+
+            assertTrue(errors.isEmpty(), "healthy stream must not trigger watchdog: $errors")
+            assertEquals(SessionState.STREAMING, session.state)
+            session.close()
+            executor.drain()
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    @Test fun consecutiveStreamingFailureReportsPipelineErrorAndTearsDown() {
+        val executor = Camera2Executor("Camera2SessionTest-stream-fail")
+        try {
+            val driver = FakeDriver()
+            val kinds = mutableListOf<Camera2ErrorKind>()
+            val session = Camera2Session(
+                driver = driver,
+                executor = executor,
+                snapshot = snapshot(),
+                listener = object : Camera2Session.Listener {
+                    override fun onError(message: String, kind: Camera2ErrorKind) {
+                        kinds += kind
+                    }
+                },
+            )
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            assertEquals(SessionState.STREAMING, session.state)
+
+            driver.device.sessionHandleRef.previewCallback!!.onStreamingFailure(
+                "repeating capture failed 3 times (reason 0)",
+            )
+            executor.drain()
+            assertEquals(listOf(Camera2ErrorKind.PIPELINE), kinds)
+            assertEquals(SessionState.CLOSED, session.state)
+        } finally {
+            executor.shutdown()
+        }
+    }
+
+    @Test fun errorClassifierSeparatesTransientPolicyErrorsFromPipelineErrors() {
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyDeviceError(CameraDevice.StateCallback.ERROR_CAMERA_DISABLED),
+        )
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyDeviceError(CameraDevice.StateCallback.ERROR_CAMERA_IN_USE),
+        )
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyDeviceError(CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE),
+        )
+        assertEquals(
+            Camera2ErrorKind.PIPELINE,
+            Camera2ErrorClassifier.classifyDeviceError(CameraDevice.StateCallback.ERROR_CAMERA_DEVICE),
+        )
+        assertEquals(
+            Camera2ErrorKind.PIPELINE,
+            Camera2ErrorClassifier.classifyDeviceError(CameraDevice.StateCallback.ERROR_CAMERA_SERVICE),
+        )
+
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyOpenFailure(SecurityException("camera policy disabled")),
+        )
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyOpenFailure(
+                CameraAccessException(CameraAccessException.CAMERA_DISABLED),
+            ),
+        )
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyOpenFailure(
+                CameraAccessException(CameraAccessException.CAMERA_IN_USE),
+            ),
+        )
+        assertEquals(
+            Camera2ErrorKind.TRANSIENT,
+            Camera2ErrorClassifier.classifyOpenFailure(
+                CameraAccessException(CameraAccessException.MAX_CAMERAS_IN_USE),
+            ),
+        )
+        assertEquals(
+            Camera2ErrorKind.PIPELINE,
+            Camera2ErrorClassifier.classifyOpenFailure(
+                CameraAccessException(CameraAccessException.CAMERA_ERROR),
+            ),
+        )
+
+        // End-to-end session callback classification: disabled + disconnect -> TRANSIENT, device -> PIPELINE.
+        val executor = Camera2Executor("Camera2SessionTest-classify")
+        try {
+            val driver = FakeDriver()
+            val kinds = mutableListOf<Camera2ErrorKind>()
+            val session = Camera2Session(
+                driver = driver,
+                executor = executor,
+                snapshot = snapshot(),
+                listener = object : Camera2Session.Listener {
+                    override fun onError(message: String, kind: Camera2ErrorKind) {
+                        kinds += kind
+                    }
+                },
+            )
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            driver.deviceCallback!!.onError(CameraDevice.StateCallback.ERROR_CAMERA_DISABLED)
+            executor.drain()
+
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            driver.deviceCallback!!.onDisconnected()
+            executor.drain()
+
+            session.open("0", mock(Surface::class.java), FrameSize(1280, 720))
+            executor.drain()
+            driver.deviceCallback!!.onError(CameraDevice.StateCallback.ERROR_CAMERA_DEVICE)
+            executor.drain()
+
+            assertEquals(
+                listOf(Camera2ErrorKind.TRANSIENT, Camera2ErrorKind.TRANSIENT, Camera2ErrorKind.PIPELINE),
+                kinds,
+            )
         } finally {
             executor.shutdown()
         }

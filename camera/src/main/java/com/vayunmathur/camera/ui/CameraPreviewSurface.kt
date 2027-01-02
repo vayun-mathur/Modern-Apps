@@ -169,6 +169,9 @@ internal fun CameraPreviewSurface(
                 // effects — see Camera2AnalysisGlue.
                 analysisConsumer = viewModel.camera2AnalysisConsumer(),
                 stillResolution = stillResolution,
+                rawRingEnabled =
+                    state.cameraMode == com.vayunmathur.camera.platform.CameraMode.PHOTO &&
+                        state.bindNightModeActive,
                 onError = { viewModel.onCamera2PreviewFailed(camera2Id) },
                 onBindRequested = { viewModel.noteCamera2BindRequested() },
                 modifier = previewModifier,
