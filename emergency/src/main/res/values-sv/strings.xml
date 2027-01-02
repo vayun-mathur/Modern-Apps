@@ -1,3 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="organ_donor_unknown">Okänd</string>
+    <string name="sos_cancel">Avbryt</string>
+    <string name="field_address">Adress</string>
+    <string name="remove_contact">Ta bort</string>
+    <string name="dismiss_error">Avfärda</string>
 </resources>
