@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="wallet_search_hint">Sök</string>
+    <string name="barcode_zoom_close">Stäng</string>
+    <string name="id_field_address">Adress</string>
+    <string name="flight_phase_cancelled">Avbruten</string>
+    <string name="countdown_tomorrow">I morgon</string>
+    <string name="pass_details">Detaljer</string>
+    <string name="pass_delete_confirm">Ta bort</string>
+    <string name="countdown_today">I dag</string>
+    <string name="pass_cancel">Avbryt</string>
+    <string name="scanner_permission_settings">Öppna inställningar</string>
+    <string name="paste_barcode_continue">Fortsätt</string>
+    <string name="wallet_save">Spara</string>
+    <string name="wallet_dialog_ok">OK</string>
+    <string name="tier_silver">Silver</string>
+</resources>
