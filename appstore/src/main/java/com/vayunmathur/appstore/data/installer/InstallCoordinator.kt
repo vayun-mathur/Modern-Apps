@@ -341,7 +341,10 @@ class InstallCoordinator internal constructor(
     private fun failureReason(e: Throwable): String =
         when (e) {
             is ServerPlayException -> e.message
-            else -> e.message?.takeIf { it.isNotBlank() } ?: "download failed"
+            else ->
+                e.message?.takeIf { it.isNotBlank() }
+                    ?: e.javaClass.simpleName.takeIf { it.isNotBlank() }
+                    ?: "download failed"
         }
 
     /** Drop a terminal [InstallStage.Failed] marker, e.g. when the user retries. */

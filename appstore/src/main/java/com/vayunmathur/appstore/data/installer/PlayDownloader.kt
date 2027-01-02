@@ -164,6 +164,12 @@ class PlayDownloader(
         return overall.coerceIn(0f, 1f)
     }
 
+    /** Connect timeout for download requests; tests may lower this to exercise timeouts quickly. */
+    internal var connectTimeoutMs: Int = CONNECT_TIMEOUT_MS
+
+    /** Read timeout for download requests; tests may lower this to exercise timeouts quickly. */
+    internal var readTimeoutMs: Int = READ_TIMEOUT_MS
+
     /**
      * How waits between download attempts are slept. Production sleeps for real;
      * tests substitute a no-op so exercising the retry loop costs no wall-clock.
@@ -186,15 +192,31 @@ class PlayDownloader(
         val urlString =
             dFile.url.takeIf { it.isNotBlank() }
                 ?: return Result.failure(java.io.IOException("Empty URL for ${dFile.name}"))
-        var lastFailure: Result<File>? = null
+        var lastCause: Throwable? = null
         for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
             val result = downloadAttempt(urlString, dFile, destFile, tmpFile, progressCallback)
             if (result.isSuccess) return result
-            if (result.exceptionOrNull() !is TransportAbortException) return result
-            lastFailure = result
+            val error = result.exceptionOrNull()
+            if (error !is TransportAbortException) {
+                Log.status(
+                    TAG,
+                    "Download failed for ${dFile.name} on attempt $attempt/$MAX_DOWNLOAD_ATTEMPTS: " +
+                        describeFailure(error),
+                    error,
+                )
+                return result
+            }
+            val realCause = error.cause ?: error
+            Log.status(
+                TAG,
+                "Download attempt $attempt/$MAX_DOWNLOAD_ATTEMPTS failed for ${dFile.name}: " +
+                    describeFailure(realCause),
+                realCause,
+            )
+            lastCause = realCause
             if (attempt < MAX_DOWNLOAD_ATTEMPTS) sleeper(RETRY_BACKOFF_MS * attempt)
         }
-        return lastFailure ?: Result.failure(java.io.IOException("Download failed for ${dFile.name}"))
+        return Result.failure(lastCause ?: java.io.IOException("Download failed for ${dFile.name}"))
     }
 
     private fun downloadAttempt(
@@ -206,9 +228,13 @@ class PlayDownloader(
     ): Result<File> {
         val existing = prepareTmpOffset(tmpFile, dFile.sizeBytes)
         val conn = buildDownloadConnection(urlString, existing)
-        val validationError = validateDownloadResponse(conn, tmpFile, existing)
+        val code =
+            openConnection(conn).getOrElse { cause ->
+                return Result.failure(TransportAbortException(asIoException(cause)))
+            }
+        val validationError = validateDownloadResponse(conn, code, tmpFile, existing)
         if (validationError != null) return validationError
-        val append = resumesPartial(conn.responseCode, existing)
+        val append = resumesPartial(code, existing)
         return readAndPromote(conn, dFile, destFile, tmpFile, append, existing, progressCallback)
     }
 
@@ -236,8 +262,8 @@ class PlayDownloader(
             }
         }
         return (rawConn as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
             instanceFollowRedirects = true
             useCaches = false
             if (existing > 0) {
@@ -248,13 +274,10 @@ class PlayDownloader(
 
     private fun validateDownloadResponse(
         conn: HttpURLConnection,
+        code: Int,
         tmpFile: File,
         existing: Long,
     ): Result<File>? {
-        val code =
-            openConnection(conn) ?: return Result.failure(
-                TransportAbortException(java.io.IOException("No response")),
-            )
         if (code == HTTP_RANGE_NOT_SATISFIABLE) {
             tmpFile.delete()
             conn.disconnect()
@@ -285,10 +308,9 @@ class PlayDownloader(
         progressCallback: (Long) -> Unit,
     ): Result<File> {
         val input =
-            openInput(conn)
-                ?: return Result.failure(
-                    TransportAbortException(java.io.IOException("Empty body")),
-                )
+            openInput(conn).getOrElse { cause ->
+                return Result.failure(TransportAbortException(asIoException(cause)))
+            }
         return try {
             streamToTmp(input, tmpFile, if (append) existing else 0L, progressCallback)
             if (dFile.sizeBytes > 0 && tmpFile.length() != dFile.sizeBytes) {
@@ -307,21 +329,37 @@ class PlayDownloader(
         }
     }
 
-    private fun openConnection(conn: HttpURLConnection): Int? =
+    private fun openConnection(conn: HttpURLConnection): Result<Int> =
         try {
-            conn.responseCode
-        } catch (_: java.io.IOException) {
+            Result.success(conn.responseCode)
+        } catch (expected: java.io.IOException) {
             conn.disconnect()
-            null
+            Result.failure(expected)
         }
 
-    private fun openInput(conn: HttpURLConnection): java.io.InputStream? =
+    private fun openInput(conn: HttpURLConnection): Result<java.io.InputStream> =
         try {
-            conn.inputStream
-        } catch (_: java.io.IOException) {
+            val stream: java.io.InputStream? = conn.inputStream
+            if (stream != null) {
+                Result.success(stream)
+            } else {
+                conn.disconnect()
+                Result.failure(java.io.IOException("Empty response stream"))
+            }
+        } catch (expected: java.io.IOException) {
             conn.disconnect()
-            null
+            Result.failure(expected)
         }
+
+    private fun asIoException(cause: Throwable): java.io.IOException =
+        cause as? java.io.IOException ?: java.io.IOException(cause)
+
+    private fun describeFailure(error: Throwable?): String {
+        if (error == null) return "unknown error"
+        val name = error.javaClass.simpleName.ifBlank { error.javaClass.name }
+        val msg = error.message?.takeIf { it.isNotBlank() }
+        return if (msg != null) "$name: $msg" else name
+    }
 
     private fun expiredOrFailed(code: Int): Result<File> =
         if (code == HTTP_FORBIDDEN || code == HTTP_GONE) {
