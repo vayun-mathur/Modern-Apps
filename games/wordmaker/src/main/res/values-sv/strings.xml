@@ -51,4 +51,16 @@
     <string name="retry">Försök igen</string>
     <string name="settings">Inställningar</string>
     <string name="loading">Läser in…</string>
+    <string name="a11y_level_complete">Nivå <xliff:g id="level" example="12">%1$d</xliff:g> slutförd</string>
+    <string name="a11y_word_already_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> har redan hittats</string>
+    <string name="letter_tile">Bokstaven <xliff:g id="letter" example="A">%1$s</xliff:g></string>
+    <string name="a11y_word_invalid"><xliff:g id="word" example="XYZ">%1$s</xliff:g> finns inte i pusslet</string>
+    <string name="a11y_bonus_word_found"><xliff:g id="word" example="ACT">%1$s</xliff:g> lades till bland bonusorden</string>
+    <string name="cd_show_definition">Visa definition</string>
+    <string name="a11y_word_found"><xliff:g id="word" example="CAT">%1$s</xliff:g> hittat</string>
+    <string name="letter_selected">Vald</string>
+    <plurals name="a11y_hint_cooldown">
+        <item quantity="one">Tillgänglig om <xliff:g id="seconds" example="1">%1$d</xliff:g> sekund</item>
+        <item quantity="other">Tillgänglig om <xliff:g id="seconds" example="15">%1$d</xliff:g> sekunder</item>
+    </plurals>
 </resources>
