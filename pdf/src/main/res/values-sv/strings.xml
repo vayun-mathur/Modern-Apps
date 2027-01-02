@@ -47,4 +47,9 @@
     <string name="done">Klar</string>
     <string name="none">Ingen</string>
     <string name="search">Sök</string>
+    <string name="delete_object">Ta bort</string>
+    <string name="color_yellow">Gul</string>
+    <string name="loading">Läser in…</string>
+    <string name="color_purple">Lila</string>
+    <string name="camera_error">Kameran är inte tillgänglig</string>
 </resources>
