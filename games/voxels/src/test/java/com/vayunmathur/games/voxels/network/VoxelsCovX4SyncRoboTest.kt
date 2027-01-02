@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,14 +23,30 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Cov-x4: VoxelsSync with a real identity (native PQC loads on the host JVM).
- * Read-only relay paths only: no world/members appends are exercised, so nothing is
- * written to shared relay channels beyond the device registration `init` itself performs.
+ * Uses [FakeVoxelsWsRelay] so tests stay hermetic and exercise the `/voxels/ws` RPC contract.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @OptIn(ExperimentalEncodingApi::class)
 class VoxelsCovX4SyncRoboTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private var previousTransport: VoxelsWsTransport? = null
+    private lateinit var relay: FakeVoxelsWsRelay
+
+    @Before
+    fun setUp() {
+        previousTransport = VoxelsSync.wsTransport
+        VoxelsSync.resetForTest()
+        relay = FakeVoxelsWsRelay()
+        VoxelsSync.wsTransport = relay.transport()
+    }
+
+    @After
+    fun tearDown() {
+        VoxelsSync.resetForTest()
+        VoxelsSync.wsTransport = previousTransport
+        relay.closeAll()
+    }
 
     @Test fun initIsIdempotentAndIdentityCryptoRoundTrips() = runBlocking {
         assertTrue(VoxelsSync.init(ctx))

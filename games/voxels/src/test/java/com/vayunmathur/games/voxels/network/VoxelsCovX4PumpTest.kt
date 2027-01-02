@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,6 +33,23 @@ import org.robolectric.annotation.GraphicsMode
 class VoxelsCovX4PumpTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private var previousTransport: VoxelsWsTransport? = null
+    private lateinit var relay: FakeVoxelsWsRelay
+
+    @Before
+    fun setUp() {
+        previousTransport = VoxelsSync.wsTransport
+        VoxelsSync.resetForTest()
+        relay = FakeVoxelsWsRelay()
+        VoxelsSync.wsTransport = relay.transport()
+    }
+
+    @After
+    fun tearDown() {
+        VoxelsSync.resetForTest()
+        VoxelsSync.wsTransport = previousTransport
+        relay.closeAll()
+    }
 
     private fun pump(role: Int, ownerBundle: ByteArray? = byteArrayOf(1, 2, 3)): Any {
         val params = MultiplayerPump.Params("wid", "a2V5", "owner-dev", role, "World")

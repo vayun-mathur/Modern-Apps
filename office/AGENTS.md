@@ -49,7 +49,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - `com/vayunmathur/office/data/odf/ExcelFormula.kt`, `ExcelNumFmt.kt`, `OmmlToMathml.kt`
 ### domain/ & sync/ & util/
 - `com/vayunmathur/office/domain/DocumentTreeCrdt.kt` — tree CRDT wrapper over native engine
-- `com/vayunmathur/office/sync/OfficeSync.kt`, `OfficeSyncCrypto.kt` — E2EE relay HTTP/WebSocket sync
+- `com/vayunmathur/office/sync/OfficeSync.kt`, `OfficeRelaySocket.kt`, `OfficeSyncCrypto.kt` — E2EE relay WebSocket-only sync (`wss://api.maproj.org/office/ws`)
 - `com/vayunmathur/office/util/OfficeNative.kt` — JNI-frozen Rust formula/CRDT bridge
 ### platform/ — ViewModels and document mutations
 - `com/vayunmathur/office/platform/OfficeViewModel.kt` — core state, undo/redo, auto-save, settings delegation

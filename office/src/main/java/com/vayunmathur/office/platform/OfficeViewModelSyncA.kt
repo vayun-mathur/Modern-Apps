@@ -244,7 +244,7 @@ internal suspend fun OfficeViewModel.applyLiveActions(msg: OfficeSync.LiveMsg, d
     if (changed) mergeLiveTree(docId, msg.seq, tree, localXml, startVersion)
 }
 
-/** Pushes local ops over the live channel, falling back to HTTP when the socket is down. */
+/** Pushes local ops over the live channel, falling back to RPC append when the live socket is down. */
 internal suspend fun OfficeViewModel.pushLiveOps(docId: String, key: ByteArray, opsJson: String) {
     val sig = Base64.encode(OfficeSync.sign(opsJson.encodeToByteArray()))
     val signed = syncJson.encodeToString(SignedOp(OfficeSync.deviceId, sig, opsJson))

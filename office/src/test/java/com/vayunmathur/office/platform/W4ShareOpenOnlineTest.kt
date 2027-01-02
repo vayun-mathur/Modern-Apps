@@ -4,7 +4,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.PqcIdentity
-import com.vayunmathur.library.network.SimpleResponse
 import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfParagraph
@@ -30,6 +29,7 @@ import kotlinx.coroutines.test.setMain
 
 import com.vayunmathur.office.domain.DocumentTreeCrdt
 import com.vayunmathur.office.sync.OfficeSync
+import com.vayunmathur.office.sync.OfficeWsTransport
 import com.vayunmathur.office.sync.securityCode
 import com.vayunmathur.office.sync.sign
 /**
@@ -57,42 +57,22 @@ class W4ShareOpenOnlineTest {
     private val roboApp: android.app.Application
         get() = ApplicationProvider.getApplicationContext()
 
-    private var previousTransport: OfficeSync.HttpTransport? = null
-    private val rawChannels = mutableMapOf<String, List<String>>()
-    private val appended = mutableListOf<Pair<String, List<String>>>()
-    private var getKeyStatus = 200
-
-    private fun channelOf(body: String): String =
-        Regex(""""channel":"([^"]+)"""").find(body)?.groupValues?.get(1) ?: ""
-
-    private fun resp(status: Int, body: String, url: String) =
-        SimpleResponse(status, "", body, emptyMap(), url)
+    private var previousTransport: OfficeWsTransport? = null
+    private lateinit var relay: FakeOfficeWsRelay
+    private val rawChannels: MutableMap<String, List<String>> get() = relay.rawChannels
+    private val appended: List<Pair<String, List<String>>> get() = relay.appended
+    private var getKeyStatus: Int
+        get() = relay.getKeyStatus
+        set(value) {
+            relay.getKeyStatus = value
+        }
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        previousTransport = OfficeSync.httpTransport
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { url, body ->
-            when {
-                url.endsWith("/register") -> resp(200, "{}", url)
-                url.endsWith("/getkey") ->
-                    if (getKeyStatus == 200) resp(200, Base64.encode(OfficeSync.publicBundle), url)
-                    else resp(getKeyStatus, "", url)
-                url.endsWith("/append") -> {
-                    val actions = Regex(""""actions":\[(.*?)\]""").find(body)?.groupValues?.get(1)
-                        ?.let { Regex(""""([^"]*)"""").findAll(it).map { m -> m.groupValues[1] }.toList() }
-                        ?: emptyList()
-                    appended.add(channelOf(body) to actions)
-                    resp(200, """{"seq":${appended.size}}""", url)
-                }
-                url.endsWith("/pull") -> {
-                    val actions = rawChannels[channelOf(body)] ?: emptyList()
-                    val jsonActions = actions.joinToString(",") { "\"$it\"" }
-                    resp(200, """{"actions":[$jsonActions],"seq":${actions.size}}""", url)
-                }
-                else -> resp(404, "", url)
-            }
-        }
+        previousTransport = OfficeSync.wsTransport
+        relay = FakeOfficeWsRelay(defaultBundle = { Base64.encode(OfficeSync.publicBundle) })
+        OfficeSync.wsTransport = relay.transport()
         runBlocking {
             if (runCatching { OfficeSync.identity }.isFailure) {
                 OfficeSync.identity = PqcIdentity.loadOrCreate(MemStore(), "w4share")
@@ -103,8 +83,9 @@ class W4ShareOpenOnlineTest {
 
     @AfterTest
     fun tearDown() {
-        OfficeSync.httpTransport = previousTransport
+        OfficeSync.wsTransport = previousTransport
         OfficeSync.stopLive()
+        relay.closeAll()
         Dispatchers.resetMain()
     }
 

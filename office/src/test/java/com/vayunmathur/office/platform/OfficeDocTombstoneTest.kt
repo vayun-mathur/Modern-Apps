@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.PqcIdentity
-import com.vayunmathur.library.network.SimpleResponse
 import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfParagraph
@@ -32,6 +31,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import com.vayunmathur.office.domain.DocumentTreeCrdt
 import com.vayunmathur.office.sync.OfficeSync
+import com.vayunmathur.office.sync.OfficeWsTransport
 import com.vayunmathur.office.sync.seal
 import com.vayunmathur.office.sync.sign
 
@@ -57,30 +57,18 @@ class OfficeDocTombstoneTest {
     private val roboApp: android.app.Application
         get() = ApplicationProvider.getApplicationContext()
 
-    private var previousTransport: OfficeSync.HttpTransport? = null
-    private val rawChannels = mutableMapOf<String, List<String>>()
-
-    private fun channelOf(body: String): String =
-        Regex(""""channel":"([^"]+)"""").find(body)?.groupValues?.get(1) ?: ""
+    private var previousTransport: OfficeWsTransport? = null
+    private lateinit var relay: FakeOfficeWsRelay
+    private val rawChannels: MutableMap<String, List<String>> get() = relay.rawChannels
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        previousTransport = OfficeSync.httpTransport
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { url, body ->
-            when {
-                url.endsWith("/register") -> SimpleResponse(200, "", "{}", emptyMap(), url)
-                url.endsWith("/getkey") ->
-                    SimpleResponse(200, "", Base64.encode(OfficeSync.publicBundle), emptyMap(), url)
-                url.endsWith("/append") -> SimpleResponse(200, "", """{"seq":1}""", emptyMap(), url)
-                url.endsWith("/pull") -> {
-                    val actions = rawChannels[channelOf(body)] ?: emptyList()
-                    val jsonActions = actions.joinToString(",") { "\"$it\"" }
-                    SimpleResponse(200, "", """{"actions":[$jsonActions],"seq":7}""", emptyMap(), url)
-                }
-                else -> SimpleResponse(404, "", "", emptyMap(), url)
-            }
+        previousTransport = OfficeSync.wsTransport
+        relay = FakeOfficeWsRelay(defaultBundle = { Base64.encode(OfficeSync.publicBundle) }).apply {
+            fixedPullSeq = 7
         }
+        OfficeSync.wsTransport = relay.transport()
         runBlocking {
             if (runCatching { OfficeSync.identity }.isFailure) {
                 OfficeSync.identity = PqcIdentity.loadOrCreate(MemStore(), "tombstone")
@@ -91,8 +79,9 @@ class OfficeDocTombstoneTest {
 
     @AfterTest
     fun tearDown() {
-        OfficeSync.httpTransport = previousTransport
+        OfficeSync.wsTransport = previousTransport
         OfficeSync.stopLive()
+        relay.closeAll()
         Dispatchers.resetMain()
         // Leave the shared real store as other test classes expect to find
         // it (empty index/requests, no tombstones): these tests seed it.

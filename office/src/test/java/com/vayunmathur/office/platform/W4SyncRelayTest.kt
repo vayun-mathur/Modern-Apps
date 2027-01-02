@@ -5,7 +5,6 @@ import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
-import com.vayunmathur.library.network.SimpleResponse
 import com.vayunmathur.library.ui.odf.OdfContentBlock
 import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.library.ui.odf.OdfParagraph
@@ -33,13 +32,14 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 
 import com.vayunmathur.office.sync.OfficeSync
+import com.vayunmathur.office.sync.OfficeWsTransport
 import com.vayunmathur.office.sync.seal
 import com.vayunmathur.office.sync.sign
 /**
  * W4: positive-path sync relay tests.
  *
- * A scripted [OfficeSync.HttpTransport] replaces the relay: `/pull` serves
- * per-channel actions, `/append` acknowledges, `/getkey` serves this
+ * A scripted [OfficeWsTransport] replaces the relay: `pull` serves
+ * per-channel actions, `append` acknowledges, `getkey` serves this
  * device's own public bundle. Member/title/key/owner records are signed
  * with the real test identity, so the ViewModel's owner-signature
  * verification, key-epoch resolution and ownership-chain following run
@@ -61,57 +61,28 @@ class W4SyncRelayTest {
     private val roboApp: android.app.Application
         get() = ApplicationProvider.getApplicationContext()
 
-    private var previousTransport: OfficeSync.HttpTransport? = null
+    private var previousTransport: OfficeWsTransport? = null
+    private lateinit var relay: FakeOfficeWsRelay
 
     /** Raw (unencrypted) actions served per channel by the fake relay. */
-    private val rawChannels = mutableMapOf<String, List<String>>()
-    private val appended = mutableListOf<Pair<String, List<String>>>()
-    private var getKeyStatus = 200
-
-    private fun resp(status: Int, body: String, url: String) =
-        SimpleResponse(status, "", body, emptyMap(), url)
-
-    private fun channelOf(body: String): String =
-        Regex(""""channel":"([^"]+)"""").find(body)?.groupValues?.get(1) ?: ""
-
-    private fun installTransport() {
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { url, body ->
-            when {
-                url.endsWith("/register") -> resp(200, "{}", url)
-                url.endsWith("/getkey") ->
-                    if (getKeyStatus == 200) {
-                        resp(200, Base64.encode(OfficeSync.publicBundle), url)
-                    } else {
-                        resp(getKeyStatus, "", url)
-                    }
-                url.endsWith("/append") -> {
-                    val channel = channelOf(body)
-                    val actions = Regex(""""actions":\[(.*?)\]""").find(body)?.groupValues?.get(1)
-                        ?.let { Regex(""""([^"]*)"""").findAll(it).map { m -> m.groupValues[1] }.toList() }
-                        ?: emptyList()
-                    appended.add(channel to actions)
-                    resp(200, """{"seq":${appended.size}}""", url)
-                }
-                url.endsWith("/pull") -> {
-                    val channel = channelOf(body)
-                    val actions = rawChannels[channel] ?: emptyList()
-                    val jsonActions = actions.joinToString(",") { "\"$it\"" }
-                    resp(200, """{"actions":[$jsonActions],"seq":${actions.size}}""", url)
-                }
-                else -> resp(404, "", url)
-            }
+    private val rawChannels: MutableMap<String, List<String>> get() = relay.rawChannels
+    private val appended: List<Pair<String, List<String>>> get() = relay.appended
+    private var getKeyStatus: Int
+        get() = relay.getKeyStatus
+        set(value) {
+            relay.getKeyStatus = value
         }
-    }
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        previousTransport = OfficeSync.httpTransport
+        previousTransport = OfficeSync.wsTransport
+        relay = FakeOfficeWsRelay(defaultBundle = { Base64.encode(OfficeSync.publicBundle) })
         runBlocking {
             if (runCatching { OfficeSync.identity }.isFailure) {
                 OfficeSync.identity = PqcIdentity.loadOrCreate(MemStore(), "w4sync")
             }
-            installTransport()
+            OfficeSync.wsTransport = relay.transport()
             // Registration succeeds against the fake relay, so init mints a device id.
             OfficeSync.init(roboApp)
         }
@@ -119,8 +90,9 @@ class W4SyncRelayTest {
 
     @AfterTest
     fun tearDown() {
-        OfficeSync.httpTransport = previousTransport
+        OfficeSync.wsTransport = previousTransport
         OfficeSync.stopLive()
+        relay.closeAll()
         Dispatchers.resetMain()
     }
 

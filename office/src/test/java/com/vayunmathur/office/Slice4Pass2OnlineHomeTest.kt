@@ -48,6 +48,10 @@ class Slice4Pass2OnlineHomeTest {
     /** VM init asynchronously resets onlineEnabled from stored identity; settle it first. */
     private fun settledVm(): OfficeViewModel {
         val viewModel = vm()
+        val deadline = System.currentTimeMillis() + 5_000
+        while (!viewModel.hasLoaded.value && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         return viewModel
     }
@@ -80,8 +84,10 @@ class Slice4Pass2OnlineHomeTest {
         // setting only the flows raced that load, and on the CI box the
         // load landed mid-scroll and the doc list vanished under the test.
         // A failing transport keeps initSync/refreshOnline offline.
-        val previousTransport = OfficeSync.httpTransport
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { _, _ -> null }
+        val previousTransport = OfficeSync.wsTransport
+        OfficeSync.wsTransport = com.vayunmathur.office.sync.OfficeWsTransport { _, _ ->
+            throw java.io.IOException("offline test")
+        }
         val ds = DataStoreUtils.getInstance(ctx)
         kotlinx.coroutines.runBlocking {
             ds.setString("officeDocsIndex", Json.encodeToString(listOf(owned, shared)))
@@ -117,7 +123,7 @@ class Slice4Pass2OnlineHomeTest {
             ds.setString("officeDocsIndex", "[]")
             ds.setString("officePendingRequests", "[]")
         }
-        OfficeSync.httpTransport = previousTransport
+        OfficeSync.wsTransport = previousTransport
     }
 
     @Test fun onlineTabJoinRequestButtonsRender() {

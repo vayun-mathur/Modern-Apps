@@ -24,7 +24,9 @@ import com.vayunmathur.office.data.odf.OdfWriter
 import com.vayunmathur.office.platform.OfficeDocMeta
 import com.vayunmathur.office.platform.OfficeDocTombstones
 import com.vayunmathur.office.sync.OfficeSync
+import com.vayunmathur.office.sync.OfficeWsTransport
 import kotlinx.coroutines.runBlocking
+import java.io.IOException
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -38,7 +40,7 @@ import java.io.File
  * Uses [SystemClock.uptimeMillis] for every polling deadline and exposes
  * offline-safe fixture helpers for local documents (`files/documents/`),
  * preferences (`OfficePrefs`), and cached online state (`DataStoreUtils` +
- * `OfficeSync.httpTransport` stub).
+ * `OfficeSync.wsTransport` stub).
  */
 abstract class OfficeE2eHarness {
     protected val instrumentation get() = InstrumentationRegistry.getInstrumentation()
@@ -103,7 +105,7 @@ abstract class OfficeE2eHarness {
         deviceId: String = DETERMINISTIC_DEVICE_ID,
     ) {
         // Prevent any network calls or timeouts while offline.
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { _, _ -> null }
+        OfficeSync.wsTransport = OfficeWsTransport { _, _ -> throw IOException("offline e2e harness") }
         val ds = DataStoreUtils.getInstance(targetContext)
         runBlocking {
             ds.removeKeys(ONLINE_DATASTORE_KEYS)
@@ -125,7 +127,7 @@ abstract class OfficeE2eHarness {
     }
 
     protected fun clearOnlineState() {
-        OfficeSync.httpTransport = null
+        OfficeSync.wsTransport = null
         val ds = DataStoreUtils.getInstance(targetContext)
         runBlocking { ds.removeKeys(ONLINE_DATASTORE_KEYS) }
     }

@@ -33,7 +33,7 @@ Host: `api.maproj.org` (Cloudflare FIRST_PARTY pins). Server checkout: `../locat
 - com/vayunmathur/games/voxels/platform/MusicFx.kt
 ### data/ + network/ — worlds + E2EE sync
 - com/vayunmathur/games/voxels/data/WorldManager.kt
-- com/vayunmathur/games/voxels/network/VoxelsSync.kt — relay sync (everysync pattern over `NetworkClient`; OS-enforced `TrustTier.FIRST_PARTY`)
+- com/vayunmathur/games/voxels/network/VoxelsSync.kt, VoxelsRelaySocket.kt — WebSocket-only E2EE relay sync (`wss://api.maproj.org/voxels/ws`; OS-enforced `TrustTier.FIRST_PARTY`)
 ### ui/ — menus, inventory, HUD (thin chrome over the engine)
 - com/vayunmathur/games/voxels/ui/VoxelsLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (menu header and world actions inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body)
 - com/vayunmathur/games/voxels/ui/VoxelSurfaceView.kt

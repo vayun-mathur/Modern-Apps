@@ -40,6 +40,7 @@ import org.mockito.Mockito.`when`
 
 import com.vayunmathur.office.domain.DocumentTreeCrdt
 import com.vayunmathur.office.sync.OfficeSync
+import com.vayunmathur.office.sync.OfficeWsTransport
 /**
  * Slice 3/4: SyncA/B/C ViewModel helpers with no real network.
  *
@@ -65,18 +66,16 @@ class OfficeViewModelSyncSlice3Test {
     private val roboApp: android.app.Application
         get() = ApplicationProvider.getApplicationContext()
 
-    private var previousTransport: OfficeSync.HttpTransport? = null
+    private var previousTransport: OfficeWsTransport? = null
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         // Hermetic: never touch the real relay. The fake transport fails
-        // every request (null), so registration/pull exercise the
-        // production offline branches instead of depending on whether
-        // this host can reach api.maproj.org (via proxy it can, which
-        // made syncDoc adopt a live cursor and registration succeed).
-        previousTransport = OfficeSync.httpTransport
-        OfficeSync.httpTransport = OfficeSync.HttpTransport { _, _ -> null }
+        // every request, so registration/pull exercise the production
+        // offline branches instead of depending on network reachability.
+        previousTransport = OfficeSync.wsTransport
+        OfficeSync.wsTransport = offlineOfficeWsTransport()
         runBlocking {
             if (runCatching { OfficeSync.identity }.isFailure) {
                 OfficeSync.identity = PqcIdentity.loadOrCreate(MemStore(), "slice3sync")
@@ -86,7 +85,7 @@ class OfficeViewModelSyncSlice3Test {
 
     @AfterTest
     fun tearDown() {
-        OfficeSync.httpTransport = previousTransport
+        OfficeSync.wsTransport = previousTransport
         OfficeSync.stopLive()
         Dispatchers.resetMain()
     }

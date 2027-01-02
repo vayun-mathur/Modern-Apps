@@ -2,49 +2,64 @@
 
 package com.vayunmathur.office.sync
 
-import kotlin.uuid.Uuid
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.SimpleResponse
-import com.vayunmathur.library.network.WebSocketClient
-import com.vayunmathur.library.network.WsSession
-import com.vayunmathur.library.network.webSocket
 import com.vayunmathur.library.util.DataStoreUtils
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
+import kotlin.uuid.Uuid
 
-import com.vayunmathur.office.platform.startLive
-/** Singleton holding office sync state and operations. */
+/**
+ * Singleton holding office sync state and operations over `wss://api.maproj.org/office/ws`.
+ *
+ * Every relay interaction — `register`, `getkey`, `append`, `pull`, plus live `sub`,
+ * `append`, and ephemeral `presence` — rides the app's WebSocket exclusively (no HTTP).
+ */
 object OfficeSync {
     // Cloudflare-fronted; covered by the FIRST_PARTY pins.
-    private const val URL = "https://api.maproj.org/office"
+    private const val WS_URL = "wss://api.maproj.org/office/ws"
     private const val TAG = "OfficeSync"
-    private const val HTTP_OK = 200
-    private val HTTP_SUCCESS = 200..299
-    private const val MAX_BACKOFF_MS = 15_000L
-    private const val INITIAL_BACKOFF_MS = 1000L
+    private const val STATUS_OK = 200
+    private val STATUS_SUCCESS = 200..299
+    private const val STATUS_CONFLICT = 409
+    private const val MAX_CAS_RETRIES = 3
+
     internal val json = Json { ignoreUnknownKeys = true }
+    private val relay = OfficeRelaySocket(WS_URL, TAG, json)
 
     internal lateinit var identity: PqcIdentity
     var deviceId: String = ""
         private set
     private var initialized = false
     private val initMutex = Mutex()
+
+    /** WebSocket transport seam: null uses `webSocket`; tests install a fake. */
+    internal var wsTransport: OfficeWsTransport?
+        get() = relay.transport
+        set(value) {
+            relay.transport = value
+        }
+
+    /** Per-RPC timeout; tests can tighten this to verify timeout behavior quickly. */
+    internal var rpcTimeoutMs: Long
+        get() = relay.rpcTimeoutMs
+        set(value) {
+            relay.rpcTimeoutMs = value
+        }
+
+    internal fun resetForTest() {
+        stopLive()
+        initialized = false
+        relay.rpcTimeoutMs = OfficeRelaySocket.DEFAULT_RPC_TIMEOUT_MS
+    }
 
     private class DataStoreKeyStore(private val ds: DataStoreUtils) : E2eeKeyStore {
         override suspend fun getBytes(name: String): ByteArray? = ds.getByteArrayAwait(name)
@@ -71,13 +86,26 @@ object OfficeSync {
         }
     }
 
-    private suspend fun register(): Boolean =
-        post("/register", RegisterReq(deviceId, Base64.encode(identity.publicBundle)))
+    internal suspend fun register(
+        id: String = deviceId,
+        bundle: ByteArray = identity.publicBundle,
+    ): Boolean {
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            RegisterRpcReq(op = "register", reqId = reqId, id = id, bundle = Base64.encode(bundle)),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return false
+        return resp.ok && resp.status in STATUS_SUCCESS
+    }
 
     suspend fun getKey(id: String): ByteArray? {
-        val r = raw("/getkey", IdReq(id)) ?: return null
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(GetKeyRpcReq(op = "getkey", reqId = reqId, id = id))
+        val resp = relay.callRpc(reqId, payload) ?: return null
+        if (!resp.ok || resp.status != STATUS_OK) return null
+        val bundleB64 = resp.bundle ?: return null
         // Relay stores registrations verbatim; a malformed bundle must not crash the caller.
-        return if (r.status == HTTP_OK) runCatching { Base64.decode(r.body) }.getOrNull() else null
+        return runCatching { Base64.decode(bundleB64) }.getOrNull()
     }
 
     fun newDocumentKey(): ByteArray = E2ee.newContentKey()
@@ -89,7 +117,7 @@ object OfficeSync {
     }
 
     /**
-     * Pulls doc actions since [since], or returns null on transport/HTTP
+     * Pulls doc actions since [since], or returns null on transport/relay
      * failure. Null is deliberately distinct from an empty success: callers
      * must not advance their cursor, persist-as-synced, or treat "no news"
      * as confirmed when the relay never answered. Individual undecryptable
@@ -117,7 +145,8 @@ object OfficeSync {
     ): Boolean {
         val peerBundle = getKey(recipientId) ?: return false
         val invite = json.encodeToString(
-            Invite(docId, Base64.encode(key), title, charMode, role, ownerKeyB64, charKind))
+            Invite(docId, Base64.encode(key), title, charMode, role, ownerKeyB64, charKind),
+        )
         val blob = Base64.encode(Pqc.encryptTo(peerBundle, invite.encodeToByteArray()))
         return append("inbox:$recipientId", listOf(blob)) != null
     }
@@ -182,124 +211,152 @@ object OfficeSync {
 
     // --- Live sync + presence over WebSocket (Android-only WebSocketClient) ---
 
-    private const val WS_URL = "wss://api.maproj.org/office/ws"
-    @Volatile private var wsSession: WsSession? = null
-    private var liveJob: Job? = null
-    private var liveChannel: String? = null
-
     fun startLive(
         scope: CoroutineScope,
         channel: String,
         onConnected: suspend () -> Unit,
         onMessage: (String) -> Unit,
     ) {
-        if (liveChannel == channel && liveJob?.isActive == true) return
-        stopLive()
-        liveChannel = channel
-        liveJob = scope.launch(Dispatchers.IO) {
-            var backoff = INITIAL_BACKOFF_MS
-            while (isActive) {
-                try {
-                    webSocket(WS_URL) {
-                        wsSession = this
-                        send(json.encodeToString(SubMsg("sub", channel)))
-                        backoff = INITIAL_BACKOFF_MS
-                        try {
-                            onConnected()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (expected: Exception) {
-                            Log.dev(TAG, "live onConnected hook failed", expected)
-                        }
-                        incoming.collect { frame ->
-                            when (frame) {
-                                is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
-                                else -> Unit
-                            }
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.dev(TAG, "live websocket disconnected", expected)
-                }
-                wsSession = null
-                if (!isActive) break
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(MAX_BACKOFF_MS)
-            }
-        }
+        relay.startLive(
+            scope = scope,
+            channel = channel,
+            subFrame = json.encodeToString(SubMsg("sub", channel)),
+            onConnected = onConnected,
+            onMessage = onMessage,
+        )
     }
 
     fun stopLive() {
-        liveJob?.cancel(); liveJob = null; wsSession = null; liveChannel = null
+        relay.stopLive()
     }
 
     suspend fun sendPresence(channel: String, key: ByteArray, plaintext: String) {
         val data = Base64.encode(E2ee.aesEncrypt(key, plaintext.encodeToByteArray()))
-        runCatching { wsSession?.send(json.encodeToString(PresenceMsg("presence", channel, data))) }
+        relay.sendLive(json.encodeToString(PresenceMsg("presence", channel, data)))
     }
 
     suspend fun liveAppend(channel: String, key: ByteArray, items: List<String>): Boolean {
-        val session = wsSession ?: return false
+        if (!relay.isLive) return false
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
-        return runCatching {
-            session.send(json.encodeToString(AppendMsg("append", channel, blobs)))
-            true
-        }.getOrDefault(false)
+        return relay.sendLive(json.encodeToString(AppendMsg("append", channel, blobs)))
     }
 
-    internal suspend fun append(channel: String, blobs: List<String>): Int? {
-        val r = raw("/append", AppendReq(channel, blobs)) ?: return null
-        if (r.status != HTTP_OK) return null
-        return runCatching { json.decodeFromString<SeqResp>(r.body).seq }.getOrNull()
+    // --- WebSocket RPCs (register / getkey / append / pull) ---
+
+    /** Outcome of a single `append` RPC, distinguishing a 409 CAS conflict from transport errors. */
+    internal sealed interface AppendResult {
+        data class Ok(val seq: Int) : AppendResult
+
+        data class Conflict(val currentSeq: Int) : AppendResult
+
+        data object Failed : AppendResult
+    }
+
+    internal suspend fun appendEntry(
+        channel: String,
+        ciphertext: String,
+        expectedSeq: Int? = null,
+    ): AppendResult {
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            AppendRpcReq(
+                op = "append",
+                reqId = reqId,
+                channel = channel,
+                ciphertext = ciphertext,
+                expectedSeq = expectedSeq,
+            ),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return AppendResult.Failed
+        return when {
+            resp.ok && resp.status == STATUS_OK && resp.seq != null -> AppendResult.Ok(resp.seq)
+            !resp.ok && resp.status == STATUS_CONFLICT && resp.seq != null -> AppendResult.Conflict(resp.seq)
+            else -> AppendResult.Failed
+        }
+    }
+
+    internal suspend fun append(channel: String, blobs: List<String>): Int? =
+        append(channel, blobs, expectedSeq = null)
+
+    internal suspend fun append(channel: String, blobs: List<String>, expectedSeq: Int?): Int? {
+        if (blobs.isEmpty()) return 0
+        var lastSeq: Int? = null
+        var nextExpected = expectedSeq
+        val allowCasRetry = expectedSeq == null
+        for (blob in blobs) {
+            val seq = appendSingle(channel, blob, nextExpected, allowCasRetry) ?: return null
+            lastSeq = seq
+            if (nextExpected != null) nextExpected = seq
+        }
+        return lastSeq
+    }
+
+    private suspend fun appendSingle(
+        channel: String,
+        ciphertext: String,
+        initialExpected: Int?,
+        allowCasRetry: Boolean,
+    ): Int? {
+        var expected = initialExpected
+        repeat(MAX_CAS_RETRIES + 1) { attempt ->
+            when (val res = appendEntry(channel, ciphertext, expected)) {
+                is AppendResult.Ok -> return res.seq
+                is AppendResult.Conflict -> {
+                    if (!allowCasRetry || attempt >= MAX_CAS_RETRIES) return null
+                    expected = res.currentSeq
+                }
+                AppendResult.Failed -> return null
+            }
+        }
+        return null
     }
 
     internal suspend fun pull(channel: String, since: Int): PullResp? {
-        val r = raw("/pull", PullReq(channel, since)) ?: return null
-        if (r.status != HTTP_OK) return null
-        return runCatching { json.decodeFromString<PullResp>(r.body) }.getOrNull()
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            PullRpcReq(op = "pull", reqId = reqId, channel = channel, since = since),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return null
+        if (!resp.ok || resp.status != STATUS_OK) return null
+        val entries = resp.entries ?: emptyList()
+        val seq = resp.seq ?: entries.maxOfOrNull { it.seq } ?: since
+        return PullResp(actions = entries.map { it.ciphertext }, seq = seq)
     }
 
-    private suspend inline fun <reified T> post(path: String, body: T): Boolean {
-        val r = raw(path, body) ?: return false
-        return r.status in HTTP_SUCCESS
-    }
+    @Serializable
+    private data class RegisterRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val id: String,
+        val bundle: String,
+    )
 
-    /** HTTP seam: null (the default) uses the real [NetworkClient]; unit tests install a fake. */
-    internal fun interface HttpTransport {
-        suspend fun post(url: String, bodyJson: String): SimpleResponse?
-    }
+    @Serializable
+    private data class GetKeyRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val id: String,
+    )
 
-    internal var httpTransport: HttpTransport? = null
+    @Serializable
+    private data class AppendRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val channel: String,
+        val ciphertext: String,
+        @SerialName("expected_seq") val expectedSeq: Int?,
+    )
 
-    private suspend inline fun <reified T> raw(path: String, body: T) =
-        try {
-            val bodyJson = json.encodeToString(body)
-            val seam = httpTransport
-            if (seam != null) {
-                seam.post("$URL$path", bodyJson)
-            } else {
-                NetworkClient.performRequest(
-                    url = "$URL$path",
-                    method = "POST",
-                    headers = mapOf("Content-Type" to "application/json"),
-                    body = bodyJson,
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (expected: Exception) {
-            Log.status(TAG, "request failed: ${expected.message}")
-            null
-        }
+    @Serializable
+    private data class PullRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val channel: String,
+        val since: Int,
+    )
 
-    @Serializable private data class RegisterReq(val id: String, val key: String)
-    @Serializable private data class IdReq(val id: String)
-    @Serializable private data class AppendReq(val channel: String, val actions: List<String>)
-    @Serializable private data class PullReq(val channel: String, val since: Int)
-    @Serializable private data class SeqResp(val seq: Int = 0)
-    @Serializable internal data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
+    @Serializable
+    internal data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
 
     /** Document action exchanged over the sync channel; a flattened snapshot by default. */
     @Serializable data class DocAction(val type: String = "snapshot", val flat: String = "")

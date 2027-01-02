@@ -7,22 +7,12 @@ import com.vayunmathur.e2ee.E2ee
 import com.vayunmathur.e2ee.E2eeKeyStore
 import com.vayunmathur.e2ee.Pqc
 import com.vayunmathur.e2ee.PqcIdentity
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
-import com.vayunmathur.library.network.WebSocketClient
-import com.vayunmathur.library.network.WsSession
-import com.vayunmathur.library.network.webSocket
 import com.vayunmathur.library.util.DataStoreUtils
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
@@ -31,9 +21,10 @@ import kotlin.uuid.Uuid
 /**
  * Encrypted relay client for online voxel worlds — the transport half of multiplayer.
  *
- * This is the voxels twin of [com.vayunmathur.office.util.OfficeSync]: same untrusted-relay model
- * (a dumb append-only log keyed by string channels over `/register|/getkey|/append|/pull` plus a
- * WebSocket), same PQC identity + AES-256-GCM content encryption. All confidentiality, authenticity
+ * This is the voxels twin of `OfficeSync`: same untrusted-relay model (a dumb append-only
+ * log keyed by string channels over `wss://api.maproj.org/voxels/ws` with JSON RPCs for
+ * `register`, `getkey`, `append`, and `pull` plus live `sub`/`append`/`presence` frames),
+ * same PQC identity + AES-256-GCM content encryption. All confidentiality, authenticity
  * and authorization are enforced client-side; the relay only ever sees ciphertext.
  *
  * Channels used per world:
@@ -47,18 +38,40 @@ import kotlin.uuid.Uuid
 @Suppress("TooManyFunctions")
 object VoxelsSync {
     private const val TAG = "VoxelsSync"
-    private const val URL = "https://api.maproj.org/voxels"
     private const val WS_URL = "wss://api.maproj.org/voxels/ws"
-    private const val HTTP_OK = 200
-    private const val RECONNECT_INITIAL_MS = 1000L
-    private const val RECONNECT_MAX_MS = 15_000
+    private const val STATUS_OK = 200
+    private val STATUS_SUCCESS = 200..299
+    private const val STATUS_CONFLICT = 409
+    private const val MAX_CAS_RETRIES = 3
+
     private val json = Json { ignoreUnknownKeys = true }
+    private val relay = VoxelsRelaySocket(WS_URL, TAG, json)
 
     private lateinit var identity: PqcIdentity
     var deviceId: String = ""
         private set
     private var initialized = false
     private val initMutex = Mutex()
+
+    /** WebSocket transport seam: null uses `webSocket`; tests install a fake. */
+    internal var wsTransport: VoxelsWsTransport?
+        get() = relay.transport
+        set(value) {
+            relay.transport = value
+        }
+
+    /** Per-RPC timeout; tests can tighten this to verify timeout behavior quickly. */
+    internal var rpcTimeoutMs: Long
+        get() = relay.rpcTimeoutMs
+        set(value) {
+            relay.rpcTimeoutMs = value
+        }
+
+    internal fun resetForTest() {
+        stopLive()
+        initialized = false
+        relay.rpcTimeoutMs = VoxelsRelaySocket.DEFAULT_RPC_TIMEOUT_MS
+    }
 
     private class DataStoreKeyStore(private val ds: DataStoreUtils) : E2eeKeyStore {
         override suspend fun getBytes(name: String): ByteArray? = ds.getByteArrayAwait(name)
@@ -85,14 +98,30 @@ object VoxelsSync {
         }
     }
 
-    private suspend fun register(): Boolean =
-        post("/register", RegisterReq(deviceId, Base64.encode(identity.publicBundle)))
+    internal suspend fun register(
+        id: String = deviceId,
+        bundle: ByteArray = identity.publicBundle,
+    ): Boolean {
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            RegisterRpcReq(op = "register", reqId = reqId, id = id, bundle = Base64.encode(bundle)),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return false
+        return resp.ok && resp.status in STATUS_SUCCESS
+    }
 
     /** Fetches a peer's public bundle by device id (needed to seal invites / verify their signatures). */
     suspend fun getKey(id: String): ByteArray? {
-        val r = raw("/getkey", IdReq(id)) ?: return null
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(GetKeyRpcReq(op = "getkey", reqId = reqId, id = id))
+        val resp = relay.callRpc(reqId, payload) ?: return null
+        val bundleB64 = resp.bundle
         // The relay is untrusted: a non-Base64 200 body is no key, not a crash.
-        return if (r.status == HTTP_OK) runCatching { Base64.decode(r.body) }.getOrNull() else null
+        return if (resp.ok && resp.status == STATUS_OK && bundleB64 != null) {
+            runCatching { Base64.decode(bundleB64) }.getOrNull()
+        } else {
+            null
+        }
     }
 
     fun newWorldKey(): ByteArray = E2ee.newContentKey()
@@ -130,7 +159,7 @@ object VoxelsSync {
     ): Boolean {
         val peerBundle = getKey(recipientId) ?: return false
         val invite = json.encodeToString(
-            Invite(worldId, Base64.encode(key), name, seed, role, ownerKeyB64, ownerDeviceId)
+            Invite(worldId, Base64.encode(key), name, seed, role, ownerKeyB64, ownerDeviceId),
         )
         val blob = Base64.encode(Pqc.encryptTo(peerBundle, invite.encodeToByteArray()))
         return append("inbox:$recipientId", listOf(blob)) != null
@@ -292,144 +321,162 @@ object VoxelsSync {
 
     // --- Live sync + presence over WebSocket ---
 
-    @Volatile private var wsSession: WsSession? = null
-    private var liveJob: Job? = null
-    private var liveChannel: String? = null
-
     /** Subscribes to [channel] over the relay WebSocket with exponential-backoff reconnects. */
-    @Synchronized
-    @Suppress("TooGenericExceptionCaught")
     fun startLive(
         scope: CoroutineScope,
         channel: String,
         onConnected: suspend () -> Unit,
         onMessage: (String) -> Unit,
     ) {
-        if (liveChannel == channel && liveJob?.isActive == true) return
-        stopLive()
-        liveChannel = channel
-        liveJob = scope.launch(Dispatchers.IO) {
-            var backoff = RECONNECT_INITIAL_MS
-            while (isActive) {
-                try {
-                    webSocket(WS_URL) {
-                        wsSession = this
-                        send(json.encodeToString(SubMsg("sub", channel)))
-                        backoff = RECONNECT_INITIAL_MS
-                        try {
-                            onConnected()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Log.status(TAG, "onConnected callback failed for $channel", e)
-                        }
-                        incoming.collect { frame ->
-                            when (frame) {
-                                is WebSocketClient.WsFrame.Text -> onMessage(frame.text)
-                                else -> Unit
-                            }
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.status(TAG, "Live socket disconnected for $channel; retrying in ${backoff}ms", e)
-                }
-                wsSession = null
-                if (!isActive) break
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(RECONNECT_MAX_MS.toLong())
-            }
-        }
+        relay.startLive(
+            scope = scope,
+            channel = channel,
+            subFrame = json.encodeToString(SubMsg("sub", channel)),
+            onConnected = onConnected,
+            onMessage = onMessage,
+        )
     }
 
-    @Synchronized
     fun stopLive() {
-        liveJob?.cancel(); liveJob = null; wsSession = null; liveChannel = null
+        relay.stopLive()
     }
 
     /** True while the live WebSocket is connected — the host-reachability signal for the join gate. */
-    val isLive: Boolean get() = wsSession != null
+    val isLive: Boolean get() = relay.isLive
 
     /** Broadcasts an AES-encrypted ephemeral presence frame (player transform); never persisted. */
-    @Suppress("TooGenericExceptionCaught")
     suspend fun sendPresence(channel: String, key: ByteArray, plaintext: String) {
         val data = Base64.encode(E2ee.aesEncrypt(key, plaintext.encodeToByteArray()))
-        try {
-            wsSession?.send(json.encodeToString(PresenceMsg("presence", channel, data)))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.debug(TAG, "sendPresence failed for $channel", e)
-        }
+        relay.sendLive(json.encodeToString(PresenceMsg("presence", channel, data)))
     }
 
     /** Appends AES-encrypted ops over the live socket (instant fan-out); false if not connected. */
-    @Suppress("TooGenericExceptionCaught")
     suspend fun liveAppend(channel: String, key: ByteArray, items: List<String>): Boolean {
-        val session = wsSession ?: return false
+        if (!relay.isLive) return false
         val blobs = items.map { Base64.encode(E2ee.aesEncrypt(key, it.encodeToByteArray())) }
-        return try {
-            session.send(json.encodeToString(AppendMsg("append", channel, blobs)))
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.status(TAG, "liveAppend failed for $channel", e)
-            false
-        }
+        return relay.sendLive(json.encodeToString(AppendMsg("append", channel, blobs)))
     }
 
     fun parseLive(raw: String): LiveMsg? = runCatching { json.decodeFromString<LiveMsg>(raw) }.getOrNull()
     fun decrypt(key: ByteArray, b64: String): String? =
         runCatching { E2ee.aesDecrypt(key, Base64.decode(b64)).decodeToString() }.getOrNull()
 
-    // --- REST plumbing (identical relay contract to office) ---
+    // --- WebSocket RPCs (register / getkey / append / pull) ---
 
-    private suspend fun append(channel: String, blobs: List<String>): Int? {
-        val r = raw("/append", AppendReq(channel, blobs)) ?: return null
-        if (r.status != HTTP_OK) return null
-        return runCatching { json.decodeFromString<SeqResp>(r.body).seq }.getOrNull()
+    /** Outcome of a single `append` RPC, distinguishing a 409 CAS conflict from transport errors. */
+    internal sealed interface AppendResult {
+        data class Ok(val seq: Int) : AppendResult
+
+        data class Conflict(val currentSeq: Int) : AppendResult
+
+        data object Failed : AppendResult
     }
 
-    private suspend fun pull(channel: String, since: Int): PullResp? {
-        val r = raw("/pull", PullReq(channel, since)) ?: return null
-        if (r.status != HTTP_OK) return null
-        return runCatching { json.decodeFromString<PullResp>(r.body) }.getOrNull()
-    }
-
-    private suspend inline fun <reified T> post(path: String, body: T): Boolean {
-        val r = raw(path, body) ?: return false
-        return r.isSuccess
-    }
-
-    // Broad catch is deliberate: any transport/serialization failure mode means
-    // "no response" per this function's contract (see comment in the catch below).
-    @Suppress("TooGenericExceptionCaught")
-    private suspend inline fun <reified T> raw(path: String, body: T) =
-        try {
-            NetworkClient.performRequest(
-                url = "$URL$path",
-                method = "POST",
-                headers = mapOf("Content-Type" to "application/json"),
-                body = json.encodeToString(body),
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Best-effort poll: any failure mode means "no response" and the
-            // next tick retries. Cancellation is rethrown above so this never
-            // swallows structured-concurrency signals.
-            Log.status("VoxelsSync", "request failed: $path", e)
-            null
+    internal suspend fun appendEntry(
+        channel: String,
+        ciphertext: String,
+        expectedSeq: Int? = null,
+    ): AppendResult {
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            AppendRpcReq(
+                op = "append",
+                reqId = reqId,
+                channel = channel,
+                ciphertext = ciphertext,
+                expectedSeq = expectedSeq,
+            ),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return AppendResult.Failed
+        return when {
+            resp.ok && resp.status == STATUS_OK && resp.seq != null -> AppendResult.Ok(resp.seq)
+            !resp.ok && resp.status == STATUS_CONFLICT && resp.seq != null -> AppendResult.Conflict(resp.seq)
+            else -> AppendResult.Failed
         }
+    }
 
-    @Serializable private data class RegisterReq(val id: String, val key: String)
-    @Serializable private data class IdReq(val id: String)
-    @Serializable private data class AppendReq(val channel: String, val actions: List<String>)
-    @Serializable private data class PullReq(val channel: String, val since: Int)
-    @Serializable private data class SeqResp(val seq: Int = 0)
-    @Serializable private data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
+    internal suspend fun append(channel: String, blobs: List<String>): Int? =
+        append(channel, blobs, expectedSeq = null)
+
+    internal suspend fun append(channel: String, blobs: List<String>, expectedSeq: Int?): Int? {
+        if (blobs.isEmpty()) return 0
+        var lastSeq: Int? = null
+        var nextExpected = expectedSeq
+        val allowCasRetry = expectedSeq == null
+        for (blob in blobs) {
+            val seq = appendSingle(channel, blob, nextExpected, allowCasRetry) ?: return null
+            lastSeq = seq
+            if (nextExpected != null) nextExpected = seq
+        }
+        return lastSeq
+    }
+
+    private suspend fun appendSingle(
+        channel: String,
+        ciphertext: String,
+        initialExpected: Int?,
+        allowCasRetry: Boolean,
+    ): Int? {
+        var expected = initialExpected
+        repeat(MAX_CAS_RETRIES + 1) { attempt ->
+            when (val res = appendEntry(channel, ciphertext, expected)) {
+                is AppendResult.Ok -> return res.seq
+                is AppendResult.Conflict -> {
+                    if (!allowCasRetry || attempt >= MAX_CAS_RETRIES) return null
+                    expected = res.currentSeq
+                }
+                AppendResult.Failed -> return null
+            }
+        }
+        return null
+    }
+
+    internal suspend fun pull(channel: String, since: Int): PullResp? {
+        val reqId = relay.nextReqId()
+        val payload = json.encodeToString(
+            PullRpcReq(op = "pull", reqId = reqId, channel = channel, since = since),
+        )
+        val resp = relay.callRpc(reqId, payload) ?: return null
+        if (!resp.ok || resp.status != STATUS_OK) return null
+        val entries = resp.entries ?: emptyList()
+        val seq = resp.seq ?: entries.maxOfOrNull { it.seq } ?: since
+        return PullResp(actions = entries.map { it.ciphertext }, seq = seq)
+    }
+
+    @Serializable
+    private data class RegisterRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val id: String,
+        val bundle: String,
+    )
+
+    @Serializable
+    private data class GetKeyRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val id: String,
+    )
+
+    @Serializable
+    private data class AppendRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val channel: String,
+        val ciphertext: String,
+        @SerialName("expected_seq") val expectedSeq: Int?,
+    )
+
+    @Serializable
+    private data class PullRpcReq(
+        val op: String,
+        @SerialName("req_id") val reqId: String,
+        val channel: String,
+        val since: Int,
+    )
+
+    @Serializable
+    internal data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
 
     /** An invite to a shared world: carries everything a client needs to open it. */
     @Serializable data class Invite(

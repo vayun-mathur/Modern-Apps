@@ -40,7 +40,7 @@ Payloads are encrypted on device; our server directly receives routing metadata,
 | :--- | :--- | :--- |
 | **`findfamily`** (Android, iOS & web share) | `wss://api.maproj.org/api/ws`, `data.maproj.org`, `maproj.org` | Opaque encrypted location and UWB payloads, random numeric user IDs, public keys, recipient IDs, message size and timing, optional tracker beacon secrets/epoch IDs, powered-off EIDs, web share link IDs, and which geographic map areas you load. |
 | **`passwords`** | `wss://cable.brlyjgemzzwqb.org` | Phone and desktop IP addresses, random tunnel and routing IDs, session duration, and opaque encrypted frame sizes and timing. |
-| **`office`** & **`games:voxels`** | `api.maproj.org`, `maproj.org` | Random device IDs, public keys, opaque channel IDs, opaque encrypted action blobs, and connection timing. |
+| **`office`** & **`games:voxels`** | `wss://api.maproj.org/office/ws`, `wss://api.maproj.org/voxels/ws`, `maproj.org` | Random device IDs, public keys, opaque channel IDs, opaque encrypted action blobs, and connection timing. |
 
 ---
 
