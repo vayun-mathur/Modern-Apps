@@ -11,26 +11,31 @@
     <string name="bypass_lockdown_warning">Om ”Blockera anslutningar utan VPN” är aktiverat i Androids VPN-inställningar får dessa appar ingen internetåtkomst alls i stället för att använda din vanliga anslutning. Stäng av det för att undantag ska fungera.</string>
     <string name="bypass_loading_apps">Läser in appar …</string>
     <plurals name="bypass_selected_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kringgår VPN</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> kringgår VPN</item>
-        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> kringgår VPN</item>
     </plurals>
     <string name="delete_all_logs">Ta bort alla loggar?</string>
     <string name="this_will_permanently_remove_all_connect">Detta tar permanent bort alla anslutningsloggar och kan inte ångras.</string>
-    <string name="address">Adress: %1$s</string>
-    <string name="allowed">Tillåtet: %1$s</string>
+    <string name="address">Adress: <xliff:g id="interface_address" example="10.0.0.2/32">%1$s</xliff:g></string>
+    <string name="allowed">Tillåtet: <xliff:g id="allowed_ips" example="0.0.0.0/0">%1$s</xliff:g></string>
     <string name="need_activity_to_grant_vpn_permission">En aktivitet krävs för att bevilja VPN-behörighet</string>
-    <string name="tunnel">Tunnel — %1$s</string>
-    <string name="name">Namn: %1$s</string>
-    <string name="endpoint">Slutpunkt: %1$s</string>
-    <string name="dns">DNS: %1$s</string>
-    <string name="allowedips">AllowedIPs: %1$s</string>
-    <string name="mtu_keepalive_s">MTU: %1$s Håll vid liv: %2$ss</string>
-    <string name="privatekey">Privat nyckel: %1$s…</string>
-    <string name="publickey">Offentlig nyckel: %1$s</string>
-    <string name="peer_publickey">Motpartens offentliga nyckel: %1$s</string>
+    <string name="tunnel">Tunnel — <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
+    <string name="name">Namn: <xliff:g id="tunnel_name" example="Home VPN">%1$s</xliff:g></string>
+    <string name="endpoint">Slutpunkt: <xliff:g id="endpoint" example="vpn.example.com:51820">%1$s</xliff:g></string>
+    <string name="dns">DNS: <xliff:g id="dns_servers" example="1.1.1.1">%1$s</xliff:g></string>
+    <string name="allowedips">AllowedIPs: <xliff:g id="allowed_ips" example="0.0.0.0/0, ::/0">%1$s</xliff:g></string>
+    <string name="mtu_keepalive_s">MTU: <xliff:g id="mtu" example="1420">%1$s</xliff:g> Håll vid liv: <xliff:g id="keepalive_seconds" example="25">%2$s</xliff:g>s</string>
+    <string name="privatekey">Privat nyckel: <xliff:g id="private_key_prefix" example="aB3dE5fG">%1$s</xliff:g>…</string>
+    <string name="publickey">Offentlig nyckel: <xliff:g id="public_key" example="xY9zA1bC3dE5fG7h">%1$s</xliff:g></string>
+    <string name="peer_publickey">Motpartens offentliga nyckel: <xliff:g id="peer_public_key" example="kL2mN4pQ6rS8tU0v">%1$s</xliff:g></string>
     <string name="vpn_channel_name">VPN-tunnel</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="delete">Ta bort</string>
     <string name="search">Sök</string>
+    <string name="connect">Anslut</string>
+    <string name="bypass_no_apps">Inga appar hittades</string>
+    <string name="geo_connect">Anslut</string>
+    <string name="connected_status_a11y">Ansluten</string>
+    <string name="connecting_status">Ansluter…</string>
 </resources>
