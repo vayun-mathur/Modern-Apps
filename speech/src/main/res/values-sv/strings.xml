@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Tal</string>
     <string name="tts_engine_label">MA Tal</string>
     <string name="recognition_service_label">MA Tal</string>
@@ -10,7 +10,28 @@
     <string name="test_microphone">Testa mikrofonen</string>
     <string name="try_the_voice">Prova rösten</string>
     <string name="speak_sample">Läs upp exempel</string>
-    <string name="heard">Hörde: %1$s</string>
+    <string name="heard">Hörde: <xliff:g id="transcript" example="Hello world">%1$s</xliff:g></string>
     <string name="broken_install_title">Installationen verkar skadad</string>
     <string name="broken_install_body">En medföljande modell kunde inte läsas. Att installera om appen bör lösa problemet.</string>
+    <string name="status_transcribing">Transkriberar…</string>
+    <string name="status_loading">Läser in…</string>
+    <string name="status_listening">Lyssnar…</string>
+    <string name="status_audio_error">Ljudfel.</string>
+    <string name="status_engine_failed">Motorn kunde inte starta.</string>
+    <string name="status_settings_unavailable">Det går inte att öppna systeminställningarna.</string>
+    <string name="status_tts_speak_failed">Det gick inte att läsa upp exemplet.</string>
+    <string name="step_microphone_access">Mikrofonåtkomst</string>
+    <string name="step_set_tts">Ange som talsyntesmotor</string>
+    <string name="status_voices_unavailable">Inga röster är tillgängliga.</string>
+    <string name="step_status_done">Slutfört</string>
+    <string name="step_status_pending">Inte slutfört</string>
+    <string name="status_no_speech">Inget tal upptäcktes.</string>
+    <string name="tts_language_selector">Röstens språk</string>
+    <string name="status_recognizer_failed">Taligenkännaren kunde inte starta.</string>
+    <string name="status_mic_permission_needed">Mikrofonbehörighet krävs.</string>
+    <string name="status_recognizer_busy">Taligenkännaren är upptagen.</string>
+    <string name="tts_language_selector_expanded">Röstens språk, utfällt</string>
+    <string name="status_no_recognizer">Välj en taligenkännare i steg 2.</string>
+    <string name="step_set_recognizer">Ange som taligenkännare</string>
+    <string name="status_error">Fel (<xliff:g id="error_code" example="7">%1$d</xliff:g>)</string>
 </resources>
