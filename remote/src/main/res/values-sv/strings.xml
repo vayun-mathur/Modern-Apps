@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="control_back">Tillbaka</string>
+    <string name="control_mute">Stäng av ljudet</string>
+    <string name="control_ok">OK</string>
+    <string name="a11y_dpad_select">Välj</string>
+    <string name="action_cancel">Avbryt</string>
+    <string name="control_settings">Inställningar</string>
+    <string name="status_connected">Ansluten</string>
+    <string name="pair_code_label">Parkopplingskod</string>
+    <string name="action_close">Stäng</string>
+    <string name="pair_action_retry">Försök igen</string>
+    <string name="status_connecting">Ansluter…</string>
+    <string name="control_search">Sök</string>
+    <string name="keyboard_action_backspace">Backsteg</string>
+</resources>
