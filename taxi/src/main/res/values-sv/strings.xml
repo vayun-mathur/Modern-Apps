@@ -104,4 +104,10 @@
     <string name="retry">Försök igen</string>
     <string name="settings">Inställningar</string>
     <string name="use_current_location">Använd aktuell plats</string>
+    <string name="loading">Läser in…</string>
+    <string name="clear_destination">Rensa destinationen</string>
+    <string name="booking_open_failed">Ingen app eller webbläsare kan öppna bokningslänken</string>
+    <string name="cancel_unsupported">Avbokning stöds inte</string>
+    <string name="sign_in_save_failed">Kunde inte spara inloggningssessionen på den här enheten</string>
+    <string name="lyft_web_challenge">Slutför inloggningen i webbläsaren: <xliff:g id="challenge" example="CAPTCHA">%1$s</xliff:g></string>
 </resources>
