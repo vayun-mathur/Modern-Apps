@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="bookmarks">Bokmärken</string>
     <string name="new_folder">Ny mapp</string>
     <string name="history">Historik</string>
     <string name="app_name">Webb</string>
     <string name="search_or_enter_address">Sök eller ange adress</string>
-    <string name="search_with_engine_or_enter_address">Sök med %1$s eller ange en adress</string>
+    <string name="search_with_engine_or_enter_address">Sök med <xliff:g id="search_engine" example="DuckDuckGo">%1$s</xliff:g> eller ange en adress</string>
     <string name="new_tab">Ny flik</string>
     <string name="new_private_tab">Ny privat flik</string>
     <string name="downloads">Hämtningar</string>
@@ -49,27 +49,27 @@
     <string name="clear_history">Rensa historiken?</string>
     <string name="this_will_permanently_delete_your_browsi">Detta tar permanent bort din webbhistorik.</string>
     <plurals name="tabs">
-        <item quantity="one">%1$s flik</item>
-        <item quantity="other">%1$s flikar</item>
+        <item quantity="one"><xliff:g id="tab_count" example="1">%1$s</xliff:g> flik</item>
+        <item quantity="other"><xliff:g id="tab_count" example="5">%1$s</xliff:g> flikar</item>
     </plurals>
-    <string name="sites_permission_grants">%1$s webbplatser • %2$s beviljade behörigheter</string>
+    <string name="sites_permission_grants"><xliff:g id="site_count" example="12">%1$s</xliff:g> webbplatser • <xliff:g id="permission_count" example="4">%2$s</xliff:g> beviljade behörigheter</string>
     <plurals name="entries">
-        <item quantity="one">%1$s post</item>
-        <item quantity="other">%1$s poster</item>
+        <item quantity="one"><xliff:g id="entry_count" example="1">%1$s</xliff:g> post</item>
+        <item quantity="other"><xliff:g id="entry_count" example="24">%1$s</xliff:g> poster</item>
     </plurals>
     <plurals name="files">
-        <item quantity="one">%1$s fil</item>
-        <item quantity="other">%1$s filer</item>
+        <item quantity="one"><xliff:g id="file_count" example="1">%1$s</xliff:g> fil</item>
+        <item quantity="other"><xliff:g id="file_count" example="8">%1$s</xliff:g> filer</item>
     </plurals>
     <plurals name="pwas">
-        <item quantity="one">%1$s PWA</item>
-        <item quantity="other">%1$s PWA:er</item>
+        <item quantity="one"><xliff:g id="app_count" example="1">%1$s</xliff:g> PWA</item>
+        <item quantity="other"><xliff:g id="app_count" example="3">%1$s</xliff:g> PWA:er</item>
     </plurals>
-    <string name="allow_to_access">Tillåt att %1$s får åtkomst?</string>
-    <string name="wants_to_know_your_location">%1$s vill veta var du är.</string>
+    <string name="allow_to_access">Tillåt att <xliff:g id="site_host" example="example.com">%1$s</xliff:g> får åtkomst?</string>
+    <string name="wants_to_know_your_location"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> vill veta var du är.</string>
     <string name="no_site_data_yet_cookies_localstorage_in">Ingen webbplatsdata ännu. Cookies, localStorage, IndexedDB och behörigheter sparas mellan inläsningar i WebView-profilkatalogen. Privata flikar undantas.</string>
     <string name="open_a_site_and_tap_menu_install_app_add">Öppna en webbplats och tryck på Meny → Installera app/Lägg till på startskärmen. Då skapas en fäst genväg som startar PwaActivity fristående, utan webbläsargränssnitt. Ikonen använder den bästa ikonen i 192x192 eller apple-touch-icon; annars används en bokstavsbricka.</string>
-    <string name="bookmarks_inside_will_also_be_deleted">Bokmärken i \"%1$s\" tas också bort.</string>
+    <string name="bookmarks_inside_will_also_be_deleted">Bokmärken i \"<xliff:g id="folder_name" example="Reading list">%1$s</xliff:g>\" tas också bort.</string>
     <string name="share_link">Dela länk</string>
     <string name="clear_all_tabs">Stäng alla flikar</string>
     <string name="new_window">Nytt fönster</string>
@@ -77,7 +77,7 @@
     <string name="new_incognito_tab">Ny inkognitoflik</string>
     <string name="shields">Skydd</string>
     <string name="shields_down">Skyddet är av för den här webbplatsen</string>
-    <string name="shields_for_host">Skydd för %1$s</string>
+    <string name="shields_for_host">Skydd för <xliff:g id="site_host" example="example.com">%1$s</xliff:g></string>
     <string name="shields_level">Skyddsnivå</string>
     <string name="shields_level_off_desc">Ingen blockering av annonser, spårare eller fingeravtryck</string>
     <string name="shields_level_standard">Standard</string>
@@ -87,7 +87,7 @@
     <string name="shields_block_trackers">Blockera annonser och spårare</string>
     <string name="shields_block_trackers_desc">EasyList-, EasyPrivacy- och Brave-filterlistor</string>
     <string name="shields_cosmetic">Dölj annonsplatshållare</string>
-    <string name="shields_cosmetic_desc">Tar bort kvarvarande luckor med regler för att dölja element</string>
+    <string name="shields_cosmetic_desc">Tar bort tomma annonsytor</string>
     <string name="shields_fingerprint">Blockera fingeravtrycksspårning</string>
     <string name="shields_fingerprint_desc">Slumpar canvas-, WebGL-, ljud- och teckensnittsavläsningar</string>
     <string name="shields_https">Uppgradera anslutningar till HTTPS</string>
@@ -101,13 +101,13 @@
     <string name="open_in_new_tab">Öppna i ny flik</string>
     <string name="link_copied">Länken har kopierats</string>
     <string name="cleartext_blocked_title">Osäker anslutning blockerad</string>
-    <string name="cleartext_blocked_message">%1$s begärdes via vanlig HTTP. Okrypterade anslutningar tillåts endast till enheter i ditt lokala nätverk.</string>
+    <string name="cleartext_blocked_message"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> begärdes via vanlig HTTP. Okrypterade anslutningar tillåts endast till enheter i ditt lokala nätverk.</string>
     <string name="local_network_title">Tillåt åtkomst till lokalt nätverk?</string>
-    <string name="local_network_message">%1$s verkar vara en enhet i ditt nätverk. Android behöver behörighet till det lokala nätverket innan sidan kan läsas in.</string>
+    <string name="local_network_message"><xliff:g id="site_host" example="192.168.1.1">%1$s</xliff:g> verkar vara en enhet i ditt nätverk. Android behöver behörighet till det lokala nätverket innan sidan kan läsas in.</string>
     <string name="open_link">Öppna länk</string>
     <plurals name="shields_blocked_count">
-        <item quantity="one">%1$d blockerad på den här sidan</item>
-        <item quantity="other">%1$d blockerade på den här sidan</item>
+        <item quantity="one">1 blockerad på den här sidan</item>
+        <item quantity="other"><xliff:g id="blocked_count" example="12">%1$d</xliff:g> blockerade på den här sidan</item>
     </plurals>
     <string name="retry">Försök igen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
@@ -123,4 +123,5 @@
     <string name="permission_name_microphone">Mikrofon</string>
     <string name="permission_name_notifications">Aviseringar</string>
     <string name="settings">Inställningar</string>
+    <string name="search_tab_text">Webb</string>
 </resources>
