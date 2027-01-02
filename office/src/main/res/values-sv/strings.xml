@@ -24,7 +24,7 @@
     <string name="requests_header">Förfrågningar</string>
     <string name="approve">Godkänn</string>
     <string name="deny">Neka</string>
-    <string name="request_wants_to_join">%1$s vill gå med i ”%2$s”</string>
+    <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> vill gå med i ”<xliff:g id="document_title" example="Q4 Plan">%2$s</xliff:g>”</string>
     <string name="app_name">Office</string>
     <string name="open_document">Öppna dokument</string>
     <string name="document_info">Information</string>
@@ -136,7 +136,7 @@
     <string name="resolve">Lös</string>
     <string name="horizontal_line">Vågrät linje</string>
     <string name="date_field">Datum (fält)</string>
-    <string name="some_formatting_and_features_may_be_lost">Viss formatering och vissa funktioner kan gå förlorade vid export utanför Open Document Format. Fortsätta?</string>
+    <string name="some_formatting_and_features_may_be_lost">Viss formatering kan gå förlorad utanför ODF.</string>
     <string name="next">Nästa ▶</string>
     <string name="save_as_1">Spara som…</string>
     <string name="excel_xlsx">Excel (.xlsx)…</string>
