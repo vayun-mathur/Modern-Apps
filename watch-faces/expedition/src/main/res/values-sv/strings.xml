@@ -65,4 +65,5 @@
     <string name="opt_theme_color_atlantic">Atlanten</string>
     <string name="opt_theme_color_vermillion">Cinnober</string>
     <string name="opt_theme_color_pigeon">Duva</string>
+    <string name="watch_face_name">Expedition</string>
 </resources>
