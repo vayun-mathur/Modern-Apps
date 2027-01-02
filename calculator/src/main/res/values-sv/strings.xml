@@ -35,4 +35,6 @@
     <string name="close">Stäng</string>
     <string name="today">I dag</string>
     <string name="swap_units">Byt enheter</string>
+    <string name="key_desc_backspace">Backsteg</string>
+    <string name="currency_clear_search">Rensa sökningen</string>
 </resources>
