@@ -3,4 +3,10 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="reset">Återställ</string>
+    <string name="permission_bluetooth">Bluetooth</string>
+    <string name="add_device">Lägg till enhet</string>
+    <string name="scale_profile">Profil</string>
+    <string name="permissions_rationale_done">Klar</string>
+    <string name="searching">Söker…</string>
+    <string name="permission_open_settings">Öppna inställningar</string>
 </resources>
