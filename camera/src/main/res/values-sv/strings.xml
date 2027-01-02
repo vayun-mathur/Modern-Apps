@@ -25,7 +25,7 @@
     <string name="ae_af_lock">LÅS AE/AF</string>
     <string name="processing_panorama_u2026">Bearbetar panorama…</string>
     <string name="auto">Automatiskt</string>
-    <string name="night_2">Natt %1$s%%</string>
+    <string name="night_2">Natt <xliff:g id="percent" example="50">%1$s</xliff:g>%%</string>
     <string name="qr_scanning_paused">QR-skanning pausad</string>
     <string name="mode_photo">Foto</string>
     <string name="mode_portrait">Porträtt</string>
@@ -40,8 +40,8 @@
     <string name="settings_edge_sharpening">Kantskärpning</string>
     <string name="settings_edge_sharpening_description">Gör kanterna skarpare i foton och videor (stäng av för ett naturligt utseende)</string>
     <plurals name="motion_duration">
-        <item quantity="one">%1$d sekund</item>
-        <item quantity="other">%1$d sekunder</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sekund</item>
+        <item quantity="other"><xliff:g id="seconds" example="3">%1$d</xliff:g> sekunder</item>
     </plurals>
     <string name="add_esim">Lägg till eSIM</string>
     <string name="no_app_to_add_esim">Ingen app kan lägga till detta eSIM</string>
@@ -53,4 +53,8 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="retry">Försök igen</string>
     <string name="settings">Inställningar</string>
+    <string name="a11y_setting_brightness">Ljusstyrka</string>
+    <string name="a11y_setting_warmth">Värme</string>
+    <string name="photo_format_jpeg_description">Mest kompatibel</string>
+    <string name="a11y_setting_shadows">Skuggor</string>
 </resources>
