@@ -130,8 +130,8 @@
     <string name="settings_sponsorblock">SponsorBlock</string>
     <string name="settings_data">Data och säkerhetskopiering</string>
     <plurals name="settings_sponsorblock_summary">
-        <item quantity="one">%1$d av %2$d blockerade</item>
-        <item quantity="other">%1$d av %2$d blockerade</item>
+        <item quantity="one"><xliff:g id="active_count" example="1">%1$d</xliff:g> av <xliff:g id="total_count" example="6">%2$d</xliff:g> blockerade</item>
+        <item quantity="other"><xliff:g id="active_count" example="4">%1$d</xliff:g> av <xliff:g id="total_count" example="6">%2$d</xliff:g> blockerade</item>
     </plurals>
     <string name="preset_custom">Anpassat</string>
     <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
@@ -140,7 +140,7 @@
     <string name="label_keep_controls_visible_description">Reglagen visas på skärmen i stället för att döljas efter två sekunder. Praktiskt för tillgängligheten.</string>
     <string name="label_notification_style_progress">Förloppsindikator i aviseringsstil</string>
     <string name="label_notification_style_progress_description">Ersätt sökreglaget med en smal indikator som reglagen i aviseringen. Den ser olika ut vid uppspelning och paus.</string>
-    <string name="cast_playing_on">Spelas upp på %1$s</string>
+    <string name="cast_playing_on">Spelas upp på <xliff:g id="device_name" example="Living Room TV">%1$s</xliff:g></string>
     <string name="cast_stop">Stoppa castning</string>
     <string name="cast_install_prompt">MA Cast är inte installerat. Appens butikssida öppnas så att du kan installera den.</string>
     <string name="cast_update_prompt">MA Cast är för gammal för att spela upp videor på din tv. Appens butikssida öppnas så att du kan uppdatera den.</string>
@@ -163,4 +163,15 @@
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
     <string name="share">Dela</string>
+    <string name="label_captions_off">Av</string>
+    <string name="label_speed">Hastighet</string>
+    <string name="cd_mini_player_pause">Pausa</string>
+    <string name="action_close">Stäng</string>
+    <string name="loading">Läser in…</string>
+    <string name="tv_section_chapters">Kapitel</string>
+    <string name="cd_mini_player_play">Spela</string>
+    <string name="tv_action_resume">Fortsätt</string>
+    <string name="tv_action_details">Detaljer</string>
+    <string name="ai_action_skip">Hoppa över</string>
+    <string name="ai_action_off">Av</string>
 </resources>
