@@ -43,4 +43,5 @@
     <string name="opt_theme_color_chai">Chai</string>
     <string name="opt_theme_color_wheat">Vete</string>
     <string name="opt_theme_color_sage">Salvia</string>
+    <string name="watch_face_name">Adventure</string>
 </resources>
