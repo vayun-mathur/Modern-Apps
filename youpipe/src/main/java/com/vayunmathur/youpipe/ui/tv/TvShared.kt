@@ -139,7 +139,11 @@ internal fun TvVideoCard(
                         .data(item.row.thumbnailURL)
                         .memoryCacheKey(
                             "video-thumb-${item.row.videoID}-" +
-                                if (item.row.representativeThumbnail) "frame" else "yt",
+                                if (item.row.representativeThumbnail) {
+                                    "frame-${item.row.thumbnailURL.hashCode()}"
+                                } else {
+                                    "yt"
+                                },
                         )
                         .build(),
                     contentDescription = null,
@@ -217,7 +221,11 @@ internal fun TvSelectableCard(
                         .data(item.row.thumbnailURL)
                         .memoryCacheKey(
                             "video-thumb-${item.row.videoID}-" +
-                                if (item.row.representativeThumbnail) "frame" else "yt",
+                                if (item.row.representativeThumbnail) {
+                                    "frame-${item.row.thumbnailURL.hashCode()}"
+                                } else {
+                                    "yt"
+                                },
                         )
                         .build(),
                     contentDescription = null,

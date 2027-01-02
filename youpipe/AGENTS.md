@@ -66,7 +66,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/network/NativeYoutubeDecoder.kt — lazy `YoutubeJavaScriptDecoder` implementation (registered in `YouPipeApplication.onCreate`) bridging `:youpipe:extractor`'s `YoutubeApiDecoder` / `YoutubeJavaScriptPlayerManager` to `YouPipeNative`'s local Rust `base.js` decoder without eagerly loading native libraries during JVM tests
 - com/vayunmathur/youpipe/network/MyDownloader.kt
 - com/vayunmathur/youpipe/network/TranscriptFetcher.kt — fetches the extractor's timed-caption (WebVTT) track via `NetworkClient`; the transcript never leaves the device
-- DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (branding metadata exclusively from static R2 shards on `static.maproj.org`, thumbnail frames from `api.maproj.org/api/dearrow/thumbnail`); DeArrow titles are not used — titles are generated on device
+- DeArrow thumbnails (only) come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` and `domain/FramePicker.kt` (branding timestamps exclusively from static R2 shards on `static.maproj.org`; replacement frames resolve locally to YouTube's `i.ytimg.com/vi/<id>/hq{1,2,3}.jpg` endpoints on feeds and nearby chapter previews or cropped `i.ytimg.com/sb/...` storyboard tiles on watch pages); DeArrow titles are not used — titles are generated on device
 ### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
 - com/vayunmathur/youpipe/domain/PlaybackSpeedPolicy.kt — fixed 0.05x speed snapping/stepping (`0.25x..2.0x`) with pitch locked to 1.0x
@@ -78,7 +78,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/domain/TitleGenerator.kt — pure-Kotlin fallback title ranker used when native T5 inference is unavailable
 - com/vayunmathur/youpipe/domain/SponsorSegmentDetector.kt — pure-Kotlin fallback segment detector (10 s windows scored per category with hysteresis decoding and overlap resolution, used when native inference is unavailable such as JVM unit tests) and playhead `actionAt` decision helper
 - com/vayunmathur/youpipe/domain/ClickbaitAnalyzer.kt — pure-Kotlin fallback clickbait scorer and chapter/sentence honest-title extractor used when native T5 inference is unavailable
-- com/vayunmathur/youpipe/domain/FramePicker.kt — representative frame = extractor chapter preview at the midpoint of the longest content range
+- com/vayunmathur/youpipe/domain/FramePicker.kt — local YouTube real-frame picker (`hq{1,2,3}.jpg`, nearby chapter previews, and storyboard sprite-sheet tile crops for DeArrow timestamps, plus midpoint chapter preview for AI analysis)
 ### ui/ — tabs, feed, search, library
 - com/vayunmathur/youpipe/ui/YouPipeLoadingScreen.kt — startup `Route.Loading` screen keeping home search bar chrome visible inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` while `hasLoaded` is false
 - com/vayunmathur/youpipe/ui/VideoPage.kt

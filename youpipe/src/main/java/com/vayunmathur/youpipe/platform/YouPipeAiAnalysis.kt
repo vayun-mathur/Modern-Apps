@@ -12,14 +12,19 @@ import com.vayunmathur.youpipe.domain.ClickbaitResult
 import com.vayunmathur.youpipe.domain.FramePicker
 import com.vayunmathur.youpipe.domain.SegmentAction
 import com.vayunmathur.youpipe.domain.SponsorSegmentDetector
+import com.vayunmathur.youpipe.domain.StoryboardFrameset
 import com.vayunmathur.youpipe.domain.TitleGenerator
 import com.vayunmathur.youpipe.domain.TrainedModels
 import com.vayunmathur.youpipe.domain.TranscriptCue
+import com.vayunmathur.youpipe.domain.WatchFrameChoice
 import com.vayunmathur.youpipe.nativeext.YouPipeNative
 import com.vayunmathur.youpipe.network.TranscriptFetcher
 import com.vayunmathur.youpipe.network.decodeHtml
+import com.vayunmathur.youpipe.network.decodeVideoID
+import com.vayunmathur.youpipe.network.extractStoryboardFrameUri
 import com.vayunmathur.youpipe.network.getDeArrowBranding
 import com.vayunmathur.youpipe.network.trustedThumbnailUrl
+import com.vayunmathur.youpipe.network.trustedTimestampSeconds
 import com.vayunmathur.youpipe.ui.SubtitleTrack
 import com.vayunmathur.youpipe.ui.VideoChapter
 import kotlinx.coroutines.Dispatchers
@@ -585,14 +590,70 @@ internal fun SegmentAction.storageValue(): String = when (this) {
     SegmentAction.OFF -> "off"
 }
 
-/** Fetches DeArrow thumbnail URLs (community frames) for feed/watch display. */
-fun YouPipeViewModel.fetchDeArrowThumbnailsForVideos(videoIds: List<Long>) {
-    val fresh = videoIds.filter { it !in deArrowThumbnailCacheMutable.value }
+/** Fetches DeArrow local frame URLs (from static R2 timestamps) for feed/watch display. */
+fun YouPipeViewModel.fetchDeArrowThumbnailsForVideos(
+    videoIds: List<Long>,
+    durationsById: Map<Long, Long> = emptyMap(),
+) {
+    val fresh = videoIds.distinct().filter { it !in deArrowThumbnailCacheMutable.value }
     if (fresh.isEmpty()) return
     fresh.forEach { id ->
         viewModelScope.launch(Dispatchers.IO) {
-            val url = getDeArrowBranding(id)?.trustedThumbnailUrl(id)
-            deArrowThumbnailCacheMutable.update { it + (id to url) }
+            val durationSeconds = durationsById[id]?.takeIf { it > 0L }?.toDouble()
+            val url = getDeArrowBranding(id)?.trustedThumbnailUrl(id, durationSeconds)
+            deArrowThumbnailCacheMutable.update { cache ->
+                if (id in cache) cache else cache + (id to url)
+            }
+        }
+    }
+}
+
+/**
+ * Resolves the watched video's DeArrow frame using nearby chapter previews or a locally cropped
+ * YouTube storyboard sprite-sheet tile when available, falling back cleanly to `hq{1,2,3}.jpg`.
+ */
+fun YouPipeViewModel.fetchDeArrowWatchThumbnail(
+    videoId: Long,
+    durationSeconds: Long,
+    chapters: List<VideoChapter>,
+    storyboards: List<StoryboardFrameset>,
+) {
+    viewModelScope.launch(Dispatchers.IO) {
+        val branding = getDeArrowBranding(videoId)
+        val timestampSeconds = branding?.trustedTimestampSeconds()
+        if (timestampSeconds == null) {
+            deArrowThumbnailCacheMutable.update { it + (videoId to null) }
+            return@launch
+        }
+        val effectiveDuration = durationSeconds.takeIf { it > 0L }?.toDouble()
+            ?: branding.videoDuration?.takeIf { it.isFinite() && it > 0.0 }
+        val targetMs = (timestampSeconds * 1_000.0).toLong()
+        val chapterPreviews = chapters.map { it.time to it.previewURL }
+        when (
+            val choice = FramePicker.pickWatchFrame(
+                videoId = decodeVideoID(videoId),
+                targetTimestampMs = targetMs,
+                durationSeconds = effectiveDuration,
+                chapterPreviews = chapterPreviews,
+                storyboards = storyboards,
+            )
+        ) {
+            is WatchFrameChoice.DirectUrl -> {
+                deArrowThumbnailCacheMutable.update { it + (videoId to choice.url) }
+            }
+            is WatchFrameChoice.StoryboardTile -> {
+                deArrowThumbnailCacheMutable.update { cache ->
+                    if (cache[videoId] != null) cache else cache + (videoId to choice.fallbackUrl)
+                }
+                val croppedUri = extractStoryboardFrameUri(
+                    cacheDir = getApplication<Application>().cacheDir,
+                    videoId = videoId,
+                    crop = choice.crop,
+                )
+                deArrowThumbnailCacheMutable.update {
+                    it + (videoId to (croppedUri ?: choice.fallbackUrl))
+                }
+            }
         }
     }
 }

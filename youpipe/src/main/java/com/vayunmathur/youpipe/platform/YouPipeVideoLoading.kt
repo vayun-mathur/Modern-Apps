@@ -4,6 +4,7 @@ import com.vayunmathur.library.log.Log
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.youpipe.data.CachedRelatedVideo
 import com.vayunmathur.youpipe.data.DownloadedVideo
+import com.vayunmathur.youpipe.domain.StoryboardFrameset
 import com.vayunmathur.youpipe.ui.AudioStream
 import com.vayunmathur.youpipe.ui.Comment
 import com.vayunmathur.youpipe.ui.SubtitleTrack
@@ -162,6 +163,7 @@ private suspend fun YouPipeViewModel.loadVideoContent(
                 subtitles = streams.subtitles,
                 relatedVideos = related,
                 loadedAtMs = System.currentTimeMillis(),
+                storyboards = streams.storyboards,
             )
         }
 
@@ -173,7 +175,11 @@ private suspend fun YouPipeViewModel.loadVideoContent(
             data.title,
             data.author,
         )
-        fetchDeArrowThumbnailsForVideos(listOf(videoID) + related.map { it.videoID })
+        fetchDeArrowWatchThumbnail(videoID, data.duration, streams.segments, streams.storyboards)
+        fetchDeArrowThumbnailsForVideos(
+            related.map { it.videoID },
+            related.associate { it.videoID to it.duration },
+        )
         scoreClickbaitForVideosAsync(related)
         cacheRelatedVideos(videoID, related)
     }
@@ -185,7 +191,7 @@ private suspend fun YouPipeViewModel.loadContentStreams(
 ): LoadedNetworkStreams {
     if (downloadedVideo != null) {
         val (videoList, audioList) = downloadedStreams(downloadedVideo)
-        return LoadedNetworkStreams(videoList, audioList, emptyList(), emptyList())
+        return LoadedNetworkStreams(videoList, audioList, emptyList(), emptyList(), emptyList())
     }
     return loadNetworkStreams(ex)
 }
@@ -308,6 +314,7 @@ private class LoadedNetworkStreams(
     val audioStreams: List<AudioStream>,
     val segments: List<VideoChapter>,
     val subtitles: List<SubtitleTrack>,
+    val storyboards: List<StoryboardFrameset>,
 )
 
 private fun loadNetworkStreams(
@@ -319,6 +326,22 @@ private fun loadNetworkStreams(
             it.getTitle(),
             it.getPreviewUrl(),
         )
+    }
+    val storyboards = try {
+        ex.getFrames().map { frameset ->
+            StoryboardFrameset(
+                urls = frameset.urls,
+                frameWidth = frameset.frameWidth,
+                frameHeight = frameset.frameHeight,
+                totalCount = frameset.totalCount,
+                durationPerFrameMs = frameset.durationPerFrame,
+                framesPerPageX = frameset.framesPerPageX,
+                framesPerPageY = frameset.getFramesPerPageY(),
+            )
+        }
+    } catch (error: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
+        Log.status(TAG, "Could not parse storyboards", error)
+        emptyList()
     }
     // Use TTML for playback (matching PipePipeExtractor): YouTube's TTML captions carry clean
     // timed <p> cues without WebVTT's rolling word-by-word ASR duplication, while TranscriptFetcher
@@ -338,7 +361,7 @@ private fun loadNetworkStreams(
 
     val videoStreams = selectVideoStreams(ex, partition, videoId)
     val audioStreams = selectAudioStreams(partition, videoId)
-    return LoadedNetworkStreams(videoStreams, audioStreams, segments, subtitles)
+    return LoadedNetworkStreams(videoStreams, audioStreams, segments, subtitles, storyboards)
 }
 
 private class StreamPartition(

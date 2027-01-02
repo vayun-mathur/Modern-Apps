@@ -1,7 +1,12 @@
 package com.vayunmathur.youpipe.network
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
+import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.StaticMirror
+import com.vayunmathur.youpipe.domain.FramePicker
+import com.vayunmathur.youpipe.domain.StoryboardFrameCrop
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.VideoInfo
 import kotlinx.coroutines.CancellationException
@@ -11,6 +16,8 @@ import kotlinx.serialization.json.Json
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.ContentAvailability
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
+import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import kotlin.io.encoding.Base64
 import kotlin.time.toKotlinInstant
@@ -178,19 +185,20 @@ data class DeArrowBranding(
 )
 
 /**
- * DeArrow thumbnail frames are self-hosted on the same origin as before
- * (see location_share_server `handlers/dearrow.rs`), with fallback proxy
- * to dearrow-thumb.ajay.app. Branding metadata is read exclusively from
- * static R2 shards on `static.maproj.org`. Titles are NOT taken from
- * DeArrow: they are generated on device by the trained title models.
+ * DeArrow branding metadata (community frame timestamps and original-thumbnail flags)
+ * is read exclusively from static R2 shards on `static.maproj.org`. Replacement frames
+ * are resolved locally from YouTube's built-in video-frame endpoints (`i.ytimg.com`),
+ * chapter previews, or storyboard sprite sheets. Titles are not taken from DeArrow;
+ * they are generated on device by the trained title models.
  *
- * `internal var` (not const) so tests can redirect requests to a local
- * loopback server; production keeps the defaults below.
+ * `internal var` (not const) so tests can redirect shard requests to a local
+ * loopback server; production keeps the default below.
  */
-internal var DEARROW_THUMB_MIRROR = "https://api.maproj.org/api/dearrow/thumbnail"
 internal var DEARROW_STATIC = "${StaticMirror.BASE}/sb/v1"
 
 private const val DEARROW_SHARD_PREFIX_HEX = 4
+private const val STORYBOARD_CACHE_DIR = "dearrow_frames"
+private const val STORYBOARD_JPEG_QUALITY = 90
 
 internal fun deArrowShardPrefix(videoId: String): String =
     java.security.MessageDigest.getInstance("SHA-256").digest(videoId.toByteArray(Charsets.UTF_8))
@@ -220,10 +228,91 @@ suspend fun getDeArrowBranding(videoId: Long): DeArrowBranding? {
     }
 }
 
-fun DeArrowBranding.trustedThumbnailUrl(videoId: Long): String? {
+/** Community-submitted DeArrow frame timestamp in seconds, or null when original/untrusted/absent. */
+fun DeArrowBranding.trustedTimestampSeconds(): Double? {
     val thumb = thumbnails.firstOrNull() ?: return null
     if (thumb.original) return null
     if (!thumb.locked && thumb.votes < 0) return null
-    val timestamp = thumb.timestamp ?: return null
-    return "$DEARROW_THUMB_MIRROR?videoID=${decodeVideoID(videoId)}&time=$timestamp"
+    return thumb.timestamp?.takeIf { it.isFinite() && it >= 0.0 }
+}
+
+/**
+ * Resolves a trusted DeArrow branding record to a local YouTube video frame URL
+ * (`https://i.ytimg.com/vi/<videoId>/hq{1,2,3}.jpg`), or null when the creator's
+ * original thumbnail should be kept.
+ */
+fun DeArrowBranding.trustedThumbnailUrl(
+    videoId: Long,
+    durationSeconds: Double? = null,
+): String? {
+    val timestamp = trustedTimestampSeconds() ?: return null
+    val effectiveDuration = durationSeconds?.takeIf { it.isFinite() && it > 0.0 }
+        ?: videoDuration?.takeIf { it.isFinite() && it > 0.0 }
+    return FramePicker.youtubeFrameUrl(decodeVideoID(videoId), timestamp, effectiveDuration)
+}
+
+internal fun storyboardFrameCacheKey(videoId: Long, crop: StoryboardFrameCrop): String {
+    val raw = "$videoId:${crop.sheetUrl}:${crop.left}:${crop.top}:${crop.width}:${crop.height}"
+    return java.security.MessageDigest.getInstance("SHA-256")
+        .digest(raw.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * Downloads a YouTube storyboard sprite sheet (`i.ytimg.com/sb/...`), crops the requested tile
+ * locally into [cacheDir], and returns a `file://` URI loadable by the image pipeline, or null
+ * when fetching/decoding fails so callers can fall back to `hq{1,2,3}.jpg`.
+ */
+internal suspend fun extractStoryboardFrameUri(
+    cacheDir: File,
+    videoId: Long,
+    crop: StoryboardFrameCrop,
+    fetchBytes: suspend (String) -> ByteArray = NetworkClient::getBytes,
+): String? = withContext(Dispatchers.IO) {
+    val dir = File(cacheDir, STORYBOARD_CACHE_DIR).apply { mkdirs() }
+    val outFile = File(dir, "${storyboardFrameCacheKey(videoId, crop)}.jpg")
+    if (outFile.exists() && outFile.length() > 0L) {
+        return@withContext outFile.toURI().toString()
+    }
+    try {
+        val bytes = fetchBytes(crop.sheetUrl)
+        if (bytes.isEmpty()) return@withContext null
+        val sheet = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+        var cropped: Bitmap? = null
+        try {
+            if (crop.left < 0 || crop.top < 0 || crop.left >= sheet.width || crop.top >= sheet.height) {
+                return@withContext null
+            }
+            val width = minOf(crop.width, sheet.width - crop.left)
+            val height = minOf(crop.height, sheet.height - crop.top)
+            if (width <= 0 || height <= 0) return@withContext null
+            cropped = Bitmap.createBitmap(sheet, crop.left, crop.top, width, height)
+            val tmpFile = File(dir, "${outFile.name}.tmp")
+            val compressed = tmpFile.outputStream().use { stream ->
+                cropped.compress(Bitmap.CompressFormat.JPEG, STORYBOARD_JPEG_QUALITY, stream)
+            }
+            if (!compressed || tmpFile.length() <= 0L) {
+                tmpFile.delete()
+                return@withContext null
+            }
+            if (!tmpFile.renameTo(outFile)) {
+                tmpFile.copyTo(outFile, overwrite = true)
+                tmpFile.delete()
+            }
+            outFile.toURI().toString()
+        } finally {
+            if (cropped != null && cropped !== sheet) {
+                cropped.recycle()
+            }
+            sheet.recycle()
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    } catch (_: RuntimeException) {
+        null
+    }
 }

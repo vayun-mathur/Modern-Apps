@@ -153,7 +153,10 @@ private fun YouPipeViewModel.enrichRecommendationVideos(ranked: List<RankedVideo
     viewModelScope.launch(Dispatchers.Default) {
         scoreClickbaitForVideos(videos)
     }
-    fetchDeArrowThumbnailsForVideos(videos.map { it.videoID })
+    fetchDeArrowThumbnailsForVideos(
+        videos.map { it.videoID },
+        videos.associate { it.videoID to it.duration },
+    )
 }
 
 private fun rankWithContext(

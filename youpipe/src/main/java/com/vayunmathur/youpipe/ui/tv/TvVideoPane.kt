@@ -119,7 +119,8 @@ private fun TvVideoThumbnailCard(
                     model = ImageRequest.Builder(context)
                         .data(videoData.thumbnailURL)
                         .memoryCacheKey(
-                            "video-thumb-$videoID-" + if (representativeThumbnail) "frame" else "yt",
+                            "video-thumb-$videoID-" +
+                                if (representativeThumbnail) "frame-${videoData.thumbnailURL.hashCode()}" else "yt",
                         )
                         .build(),
                     contentDescription = null,

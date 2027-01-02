@@ -15,7 +15,6 @@ launcherIcon {
 
 networkSecurity {
     allowFirstParty(
-        "api.maproj.org",
         "static.maproj.org",
         "youtu.be",
         "youtubei.googleapis.com",

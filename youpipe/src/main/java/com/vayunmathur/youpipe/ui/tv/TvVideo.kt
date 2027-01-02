@@ -104,7 +104,9 @@ fun TvVideoPage(
     )?.let { return }
     val loadedVideoData = videoData ?: return
     val loadedArgs = TvVideoLoadedArgs(
-        backStack, ypvm, videoID, loadedVideoData, likelyClickbait && videoState.representativeFrame?.previewUrl != null, videoStreams, audioStreams,
+        backStack, ypvm, videoID, loadedVideoData,
+        likelyClickbait && (deArrowThumb != null || videoState.representativeFrame?.previewUrl != null),
+        videoStreams, audioStreams,
         comments, relatedVideos, chapters, historyById, subscriptions, playlists, messenger,
         addedToWatchLater, chaptersTitle, relatedTitle, downloadedVideo, playFocus,
         showDownloadSheet, showDescription, showOptions, { showDownloadSheet = true },

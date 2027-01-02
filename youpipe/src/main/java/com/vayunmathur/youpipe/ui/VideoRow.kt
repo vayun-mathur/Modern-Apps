@@ -197,7 +197,10 @@ private fun VideoThumbnail(row: VideoRowState, modifier: Modifier = Modifier) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
                     .data(row.thumbnailURL)
-                    .memoryCacheKey("video-thumb-${row.videoID}-${if (row.representativeThumbnail) "frame" else "yt"}")
+                    .memoryCacheKey(
+                        "video-thumb-${row.videoID}-" +
+                            if (row.representativeThumbnail) "frame-${row.thumbnailURL.hashCode()}" else "yt",
+                    )
                     .build(),
                 contentDescription = null,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f)

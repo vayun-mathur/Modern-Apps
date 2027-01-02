@@ -21,6 +21,7 @@ import com.vayunmathur.youpipe.data.Subscription
 import com.vayunmathur.youpipe.data.SubscriptionCategory
 import com.vayunmathur.youpipe.data.SubscriptionRepository
 import com.vayunmathur.youpipe.data.SubscriptionVideo
+import com.vayunmathur.youpipe.domain.StoryboardFrameset
 import com.vayunmathur.youpipe.ui.AudioStream
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.Comment
@@ -382,8 +383,12 @@ class YouPipeViewModel internal constructor(
                     }
                 }
                 _searchResults.value = results
-                scoreClickbaitForVideosAsync(results.filterIsInstance<VideoInfo>())
-                fetchDeArrowThumbnailsForVideos(results.filterIsInstance<VideoInfo>().map { it.videoID })
+                val resultVideos = results.filterIsInstance<VideoInfo>()
+                scoreClickbaitForVideosAsync(resultVideos)
+                fetchDeArrowThumbnailsForVideos(
+                    resultVideos.map { it.videoID },
+                    resultVideos.associate { it.videoID to it.duration },
+                )
                 _suggestions.value = emptyList()
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Search error", e)
@@ -424,7 +429,10 @@ class YouPipeViewModel internal constructor(
                     _channelState.update { it.copy(videos = it.videos + video) }
                 }
                 scoreClickbaitForVideosAsync(channelVideos)
-                fetchDeArrowThumbnailsForVideos(channelVideos.map { it.videoID })
+                fetchDeArrowThumbnailsForVideos(
+                    channelVideos.map { it.videoID },
+                    channelVideos.associate { it.videoID to it.duration },
+                )
             } catch (e: org.schabi.newpipe.extractor.exceptions.ExtractionException) {
                 Log.error(TAG, "Channel load error", e)
             } catch (e: java.io.IOException) {
@@ -452,6 +460,7 @@ class YouPipeViewModel internal constructor(
         val aiAnalyzed: Boolean = false,
         val error: Boolean = false,
         val loadedAtMs: Long = 0L,
+        val storyboards: List<StoryboardFrameset> = emptyList(),
     )
 
     internal val videoStateMutable = MutableStateFlow(VideoState())
