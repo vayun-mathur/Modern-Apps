@@ -2,4 +2,7 @@
 <resources>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="search">Sök</string>
+    <string name="settings_drawer_list_summary">Visa appar som en lista i stället för ett rutnät</string>
+    <string name="app_name">Startprogram</string>
+    <string name="settings_drawer_list_title">Listvy</string>
 </resources>
