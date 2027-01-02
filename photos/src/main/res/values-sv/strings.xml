@@ -48,7 +48,7 @@
     <string name="people_empty">Inga personer hittades ännu. Genomsökning sker i bakgrunden. Titta igen när bilderna har indexerats.</string>
     <string name="people_scanning">Grupperar ansikten… personer visas här när de hittas.</string>
     <string name="face_indexing_progress">Indexerar <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>
-    <string name="people_model_missing">Ansiktsgruppering kräver en MobileFaceNet-modell. Lägg till en tillåtande licensierad mobilefacenet.tflite i photos/src/main/assets (se FaceRecognizer).</string>
+    <string name="people_model_missing">Ansiktsgruppering är inte tillgänglig</string>
     <plurals name="people_photo_count">
         <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> bild</item>
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> bilder</item>
@@ -56,7 +56,7 @@
     <string name="people_unnamed">Namnlös</string>
     <plurals name="people_in_photo">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> person</item>
-        <item quantity="other"><xliff:g id="count" example="1">%1$d</xliff:g> personer</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> personer</item>
     </plurals>
     <string name="taken_on">Tagen: <xliff:g id="date" example="Jan 5, 2024">%1$s</xliff:g></string>
     <string name="location">Plats: <xliff:g id="place" example="Paris, France">%1$s</xliff:g></string>
@@ -114,7 +114,7 @@
     <string name="draw_freehand_highlight_erase_or_tap_to">Rita på fri hand, markera, sudda eller tryck för att lägga till text. Tryck på verktyget igen för att ändra färg och storlek.</string>
     <string name="locks_the_crop_to_a_fixed_width_height_s">Låser beskärningen till ett fast förhållande mellan bredd och höjd. ”Fri” låter dig beskära i valfri storlek.</string>
     <string name="drag_the_round_handle_above_the_crop_box">Dra i det runda handtaget ovanför beskärningsrutan för att luta och räta upp bilden.</string>
-    <string name="drag_the_four_corner_handles_to_scale_ro">Dra i de fyra hörnhandtagen för att skala, rotera, skeva eller förvränga det aktiva lagret. Verkställ bakar in ändringen.</string>
+    <string name="drag_the_four_corner_handles_to_scale_ro">Dra i hörnen för att förvränga lagret.</string>
     <string name="new_replaces_the_selection_add_subtract">Ny ersätter markeringen. Lägg till, ta bort eller överlappa kombinerar nästa figur med den aktuella markeringen.</string>
     <string name="how_close_in_color_a_pixel_must_be_to_th">Anger hur nära en bildpunkt måste ligga den valda punkten i färg för att markeras. Högre värde markerar mer.</string>
     <string name="blurs_the_selection_s_edge_so_edits_fade">Gör markeringens kant oskarp så att redigeringar tonar in gradvis. 0 ger en hård, skarp kant.</string>
@@ -282,4 +282,8 @@
     <string name="reset">Återställ</string>
     <string name="search">Sök</string>
     <string name="share">Dela</string>
+    <string name="simple_filter_warm">Varm</string>
+    <string name="simple_filter_bw">S/V</string>
+    <string name="simple_filter_vivid">Intensiv</string>
+    <string name="simple_filter_cool">Kall</string>
 </resources>
