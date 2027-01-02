@@ -10,4 +10,7 @@
     <string name="new_game">Nytt spel</string>
     <string name="time">Tid</string>
     <string name="undo">Ångra</string>
+    <string name="skip">Hoppa över</string>
+    <string name="give_up">Ge upp</string>
+    <string name="mode_original">Original</string>
 </resources>
