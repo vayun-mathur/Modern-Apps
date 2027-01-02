@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="playback_state_playing">Spelar</string>
+    <string name="playback_position">Uppspelningsposition</string>
+    <string name="transcribing">Transkriberar…</string>
+    <string name="search">Sök</string>
+    <string name="playback_state_paused">Pausad</string>
+    <string name="cancel">Avbryt</string>
+    <string name="delete">Ta bort</string>
+    <string name="save">Spara</string>
+    <string name="microphone_permission_needed">Mikrofonbehörighet krävs</string>
+</resources>
