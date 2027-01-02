@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Mät</string>
     <string name="tool_compass">Kompass</string>
     <string name="tool_level">Vattenpass</string>
@@ -7,7 +7,7 @@
     <string name="compass_true_north">Geografisk nord</string>
     <string name="compass_magnetic_north">Magnetisk nord</string>
     <string name="compass_tilt_warning">Håll telefonen plant för en exakt riktning</string>
-    <string name="compass_declination">Deklination %1$s</string>
+    <string name="compass_declination">Deklination <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
     <string name="compass_no_location">Ingen platsinformation. Visar bara magnetisk nord</string>
     <string name="compass_show_magnetic">Visa magnetisk nord</string>
     <string name="compass_show_true_north">Visa geografisk nord</string>
@@ -29,8 +29,8 @@
     <string name="ar_tracking_lost">Spårningen har gått förlorad. Rikta kameran mot en strukturerad yta för att återuppta den</string>
     <string name="ar_tracking_ready">Klar. Tryck för att placera punkter</string>
     <string name="ar_tracking_ready_no_surface">Klar. Ingen yta har hittats ännu</string>
-    <string name="ar_area">Area %1$s</string>
-    <string name="ar_perimeter">Omkrets %1$s</string>
+    <string name="ar_area">Area <xliff:g id="area" example="2.40 m²">%1$s</xliff:g></string>
+    <string name="ar_perimeter">Omkrets <xliff:g id="length" example="6.20 m">%1$s</xliff:g></string>
     <string name="ar_unavailable_title">AR-mätning är inte tillgänglig</string>
     <string name="ar_unavailable_native">AR-mätning kräver den inbyggda spårningsmotorn, som inte är tillgänglig på den här enheten.</string>
     <string name="ar_unavailable_camera">Kameraåtkomst krävs för att mäta med AR.</string>
@@ -78,4 +78,5 @@
     <string name="save">Spara</string>
     <string name="saved">Sparad</string>
     <string name="settings">Inställningar</string>
+    <string name="level_state_level">I våg</string>
 </resources>
