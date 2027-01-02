@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="call">Ring</string>
     <string name="cancel">Avbryt</string>
@@ -24,4 +24,217 @@
     <string name="search_placeholder">Sök</string>
     <string name="transit_departures_retry">Försök igen</string>
     <string name="nav_channel_name">Navigering</string>
+    <string name="car_route_failed">Ingen rutt hittades.</string>
+    <string name="directions">Vägbeskrivning</string>
+    <string name="saved_lists_header">Listor</string>
+    <string name="nav_bike_title_format">Cykelnavigering till <xliff:g id="destination" example="Golden Gate">%1$s</xliff:g></string>
+    <string name="tts_now">Nu, <xliff:g id="instruction" example="Turn left">%1$s</xliff:g></string>
+    <string name="search_category_gas">Tankning och laddning</string>
+    <string name="google_consent_enable">Aktivera</string>
+    <string name="nav_elevation_gain_loss">↑ <xliff:g id="ascent" example="120">%1$d</xliff:g> m   ↓ <xliff:g id="descent" example="80">%2$d</xliff:g> m</string>
+    <string name="no_route_found">Ingen rutt hittades</string>
+    <string name="maneuver_merge">Kör in i trafiken på <xliff:g id="road_name" example="I-80">%1$s</xliff:g></string>
+    <string name="poi_photo_description">Foto av verksamheten</string>
+    <string name="duration_under_a_minute">mindre än en minut</string>
+    <string name="closed_status">Stängt</string>
+    <string name="menu_label">Meny</string>
+    <string name="leave_at">Avresa <xliff:g id="time" example="08:42">%1$s</xliff:g></string>
+    <string name="maneuver_straight">Fortsätt på <xliff:g id="road_name" example="Market St">%1$s</xliff:g></string>
+    <string name="street_view_unavailable">Street View är inte tillgängligt här</string>
+    <string name="wikipedia">Wikipedia</string>
+    <string name="app_name">Maps</string>
+    <string name="maneuver_turn_slight_left">Håll något åt vänster mot <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
+    <string name="body_mars">Mars</string>
+    <string name="body_jupiter">Jupiter</string>
+    <string name="saved_list_empty">Platser du sparar visas här</string>
+    <string name="maneuver_turn_slight_left_unnamed">Håll något åt vänster</string>
+    <string name="maneuver_fork_left">Håll vänster mot <xliff:g id="road_name" example="Downtown">%1$s</xliff:g></string>
+    <string name="nav_transit_title_default">Kollektivtrafik till <xliff:g id="destination" example="Downtown">%1$s</xliff:g></string>
+    <string name="downloading_basemap">Hämtar kartdata…</string>
+    <string name="reviews_summary"><xliff:g id="rating" example="4.5">%1$s</xliff:g> stjärnor | <xliff:g id="review_count" example="128">%2$s</xliff:g> recensioner</string>
+    <string name="maneuver_turn_slight_right_unnamed">Håll något åt höger</string>
+    <string name="nav_status_idle">Redo att navigera</string>
+    <string name="nav_progress_content_format"><xliff:g id="progress" example="60">%1$d</xliff:g> % · <xliff:g id="remaining" example="2.1 km">%2$s</xliff:g> kvar · Beräknad ankomst <xliff:g id="eta" example="10:30 AM">%3$s</xliff:g></string>
+    <string name="car_no_results">Inga resultat hittades.</string>
+    <string name="nav_elevation_title">Höjd</string>
+    <string name="parking_note_hint">Lägg till en anteckning (plan, avdelning…)</string>
+    <string name="layer_traffic_desc">Aktuellt trafikläge</string>
+    <string name="lane_guidance_desc">Körfältsvägledning</string>
+    <string name="search_category_restaurants">Restauranger</string>
+    <string name="maneuver_uturn">Gör en U-sväng in på <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
+    <string name="settings_map_update_current">Kartdata är aktuella</string>
+    <string name="nav_steps_title">Vägbeskrivning</string>
+    <string name="saved_rename_title">Byt namn på plats</string>
+    <string name="nav_compass_north_up">Norr uppåt</string>
+    <string name="compass_reset_north">Återställ kartan mot norr</string>
+    <string name="arrive_at">Ankomst <xliff:g id="time" example="09:15">%1$s</xliff:g></string>
+    <string name="nav_error_no_location">Åtkomst till plats krävs</string>
+    <string name="nav_status_recalculating">Beräknar om rutten…</string>
+    <string name="google_consent_title">Aktivera Googles tjänster?</string>
+    <string name="settings_google_services_desc">Platsfoton, öppettider och Street View</string>
+    <string name="settings_theme_system">Systemstandard</string>
+    <string name="maneuver_fork_right_unnamed">Håll höger</string>
+    <string name="choose_address">Välj en adress</string>
+    <string name="body_neptune">Neptunus</string>
+    <string name="nav_error_recalc_failed">Det gick inte att beräkna om rutten</string>
+    <string name="generating_route">Söker efter rutt…</string>
+    <string name="maneuver_turn_right_unnamed">Sväng höger</string>
+    <string name="search_category_groceries">Matbutiker</string>
+    <string name="transit_departures_none">Inga kommande avgångar</string>
+    <string name="transit_departures_unavailable_title">Avgångar är inte tillgängliga</string>
+    <string name="transit_platform">Läge <xliff:g id="platform" example="4B">%1$s</xliff:g></string>
+    <string name="body_mercury">Merkurius</string>
+    <string name="transit_detail_separator"><xliff:g id="headsign" example="Towards Downtown">%1$s</xliff:g> · <xliff:g id="stops" example="6 stops">%2$s</xliff:g></string>
+    <string name="poi_popular_times_header">Populära tider</string>
+    <string name="coordinates">Koordinater: <xliff:g id="latitude" example="37.7749">%1$s</xliff:g>, <xliff:g id="longitude" example="-122.4194">%2$s</xliff:g></string>
+    <string name="maneuver_merge_unnamed">Kör samman med trafiken</string>
+    <string name="poi_tab_details">Översikt</string>
+    <string name="nav_off_route">Utanför rutten – beräknar om…</string>
+    <string name="maneuver_roundabout">Fortsätt i rondellen mot <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
+    <string name="transit_departures_unavailable_message">Kontrollera anslutningen och försök igen.</string>
+    <string name="maneuver_turn_left_unnamed">Sväng vänster</string>
+    <string name="street_view_move">Flytta <xliff:g id="direction" example="NE">%1$s</xliff:g></string>
+    <string name="travel_mode_walk">Gå</string>
+    <string name="layer_traffic">Trafik</string>
+    <string name="settings_section_display">Visning</string>
+    <string name="maneuver_turn_sharp_left">Sväng tvärt vänster in på <xliff:g id="road_name" example="Alpine Rd">%1$s</xliff:g></string>
+    <string name="place_action_order">Beställ</string>
+    <string name="settings_map_auto_update">Uppdatera kartor automatiskt</string>
+    <string name="body_saturn">Saturnus</string>
+    <string name="add_stop_to_route">Lägg till stopp</string>
+    <string name="settings_section_places">Platser och kartor</string>
+    <string name="nav_walk_title_format">Gångnavigering till <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
+    <string name="place_share_text"><xliff:g id="name" example="Blue Bottle Coffee">%1$s</xliff:g>\n<xliff:g id="url" example="https://www.openstreetmap.org/?mlat=37.0&amp;mlon=-122.0#map=17/37.0/-122.0">%2$s</xliff:g></string>
+    <string name="maneuver_uturn_unnamed">Gör en U-sväng</string>
+    <string name="poi_photos_header">Foton</string>
+    <string name="poi_hours_live">Just nu</string>
+    <string name="poi_fuel_price_header">Bränslepris</string>
+    <string name="maneuver_depart">Kör mot <xliff:g id="road_name" example="Main Street">%1$s</xliff:g></string>
+    <string name="settings_voice_guidance">Röstvägledning</string>
+    <string name="maneuver_wait">Vänta <xliff:g id="wait_duration" example="5 min">%1$s</xliff:g> på <xliff:g id="line_name" example="N-Judah">%2$s</xliff:g></string>
+    <string name="parking_title">Parkering</string>
+    <string name="layers_title">Kartlager</string>
+    <string name="settings_map_auto_update_desc">Hämta uppdateringar endast via wifi</string>
+    <string name="speed_limit_desc">Hastighetsgräns <xliff:g id="limit" example="55">%1$d</xliff:g> <xliff:g id="unit" example="mph">%2$s</xliff:g></string>
+    <string name="nav_compass_heading_up">Färdriktningen uppåt</string>
+    <string name="layer_safety_unavailable">Kommer snart</string>
+    <string name="no_results_found">Inga resultat hittades i området</string>
+    <string name="recent_searches">Senaste</string>
+    <string name="closes_at">Stänger <xliff:g id="time" example="9 PM">%1$s</xliff:g></string>
+    <string name="maneuver_roundabout_unnamed">Fortsätt i rondellen</string>
+    <string name="travel_mode_drive">Kör</string>
+    <string name="layer_satellite">Satellit</string>
+    <string name="saved_lists_new">Ny lista</string>
+    <string name="min"><xliff:g id="minutes" example="12">%1$s</xliff:g> min · <xliff:g id="distance" example="1.2 km">%2$s</xliff:g></string>
+    <string name="transit_departures_loading">Läser in avgångar…</string>
+    <string name="nav_destination_format">Till <xliff:g id="destination" example="Central Park">%1$s</xliff:g></string>
+    <string name="poi_hours_header">Öppettider</string>
+    <string name="then">Sedan: <xliff:g id="next_instruction" example="Turn left onto Main St">%1$s</xliff:g></string>
+    <string name="nav_action_recenter">Centrera om</string>
+    <string name="transit_now">Nu</string>
+    <string name="transit_departures_stale">Realtidsavgångar är inte tillgängliga – visar sparade uppgifter</string>
+    <string name="opens_at">Öppnar <xliff:g id="time" example="9 AM">%1$s</xliff:g></string>
+    <string name="search_category_coffee">Kaféer</string>
+    <string name="layer_safety">Säkerhetslager</string>
+    <string name="nav_default_destination">din destination</string>
+    <string name="maneuver_fork_right">Håll höger mot <xliff:g id="road_name" example="Airport">%1$s</xliff:g></string>
+    <string name="your_location">Din plats</string>
+    <string name="maneuver_turn_sharp_right_unnamed">Sväng tvärt höger</string>
+    <string name="type_to_search">Skriv minst två tecken för att söka</string>
+    <string name="search_category_atms">Bankomater</string>
+    <string name="settings_globe_desc">Visa kartan som ett 3D-klot</string>
+    <string name="maneuver_turn_right">Sväng höger in på <xliff:g id="road_name" example="Broadway">%1$s</xliff:g></string>
+    <string name="maneuver_turn_sharp_left_unnamed">Sväng tvärt vänster</string>
+    <string name="transit_early_minutes"><xliff:g id="minutes" example="2">%1$d</xliff:g> min tidig</string>
+    <string name="nav_end_confirm_message">Den löpande vägbeskrivningen stoppas.</string>
+    <string name="maneuver_unspecified">Fortsätt in på <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
+    <string name="nav_channel_desc">Navigering med löpande vägbeskrivning</string>
+    <string name="google_consent_message">Hämta platsfoton, öppettider och Street View från Google.</string>
+    <string name="settings_map_update_pending">Hämtar uppdatering på <xliff:g id="mb" example="340">%1$d</xliff:g> MB</string>
+    <string name="body_earth">Jorden</string>
+    <string name="body_venus">Venus</string>
+    <string name="transit_departures_title">Avgångar</string>
+    <string name="maneuver_turn_left">Sväng vänster in på <xliff:g id="road_name" example="1st Ave">%1$s</xliff:g></string>
+    <string name="google_consent_disable">Fortsätt offline</string>
+    <string name="body_uranus">Uranus</string>
+    <string name="nav_end_confirm_title">Avsluta resan?</string>
+    <string name="nav_status_starting">Startar navigeringen…</string>
+    <string name="route_taxi_book">Boka resa</string>
+    <string name="nav_drive_content_format"><xliff:g id="distance_or_duration" example="2.3 km">%1$s</xliff:g> · Beräknad ankomst <xliff:g id="eta" example="10:30 AM">%2$s</xliff:g></string>
+    <string name="maneuver_ramp_left_unnamed">Ta avfarten till vänster</string>
+    <string name="tts_in_distance">Om <xliff:g id="distance" example="1 kilometer">%1$s</xliff:g>, <xliff:g id="instruction" example="Turn left onto Main St">%2$s</xliff:g></string>
+    <string name="settings_voice_guidance_desc">Läs upp vägbeskrivningar</string>
+    <string name="place_action_website">Webbplats</string>
+    <string name="layer_transit">Kollektivtrafik</string>
+    <string name="travel_mode_bicycle">Cykla</string>
+    <string name="voice_search">Röstsökning</string>
+    <string name="review_summary_label">Sammanfattning av recensioner</string>
+    <string name="nav_status_failed">Navigeringen stoppad</string>
+    <string name="alternative_routes_title">Andra rutter</string>
+    <string name="maneuver_turn_slight_right">Håll något åt höger mot <xliff:g id="road_name" example="Main St">%1$s</xliff:g></string>
+    <string name="layer_satellite_desc">Flyg- och satellitbilder</string>
+    <string name="settings_globe">Globvy</string>
+    <string name="settings_theme_light">Ljust</string>
+    <string name="transit_minutes"><xliff:g id="minutes" example="5">%1$d</xliff:g> min</string>
+    <string name="maneuver_depart_unnamed">Kör mot destinationen</string>
+    <string name="transit_trip_title">Hållplatser på resan</string>
+    <string name="transit_departures_stale_at">Realtidsdata saknas – uppdaterat <xliff:g id="time" example="2:15 PM">%1$s</xliff:g></string>
+    <string name="maneuver_wait_at">Vänta <xliff:g id="wait_duration" example="5 min">%1$s</xliff:g> på <xliff:g id="line_name" example="N-Judah">%2$s</xliff:g> vid <xliff:g id="stop_name" example="Market St">%3$s</xliff:g></string>
+    <string name="layer_transit_desc">Spårlinjer, fordon i realtid och avgångar</string>
+    <string name="settings_map_update">Sök efter kartuppdateringar</string>
+    <string name="maneuver_ramp_right_unnamed">Ta avfarten till höger</string>
+    <string name="settings_google_services">Googles tjänster</string>
+    <string name="settings_theme">Karttema</string>
+    <string name="maneuver_ramp_right">Ta avfarten till höger mot <xliff:g id="road_name" example="Hwy 101">%1$s</xliff:g></string>
+    <string name="transit_towards">Mot <xliff:g id="destination" example="Downtown">%1$s</xliff:g></string>
+    <string name="parking_saved_at">Parkerad <xliff:g id="time" example="Aug 17, 9:41 AM">%1$s</xliff:g></string>
+    <string name="transit_late_minutes"><xliff:g id="minutes" example="4">%1$d</xliff:g> min sen</string>
+    <string name="route_taxi_title">Taxiresa</string>
+    <string name="maneuver_ramp_left">Ta avfarten till vänster mot <xliff:g id="road_name" example="Hwy 101">%1$s</xliff:g></string>
+    <string name="transit_minutes_ago">För <xliff:g id="minutes" example="2">%1$d</xliff:g> min sedan</string>
+    <string name="settings_theme_dark">Mörkt</string>
+    <string name="nav_arrived_title">Du har kommit fram</string>
+    <string name="grant_location_permission">Ge åtkomst till plats</string>
+    <string name="settings_section_map_data">Kartdata offline</string>
+    <string name="nav_action_end">Avsluta</string>
+    <string name="street_view_peg">Dra till kartan för att öppna Street View</string>
+    <string name="dropped_pin">Släppt nål</string>
+    <string name="no_contact_picker">Ingen kontaktapp tillgänglig</string>
+    <string name="layer_safety_desc">Trafikkameror, stoppskyltar och trafiksignaler</string>
+    <string name="body_moon">Månen</string>
+    <string name="maneuver_turn_sharp_right">Sväng tvärt höger in på <xliff:g id="road_name" example="Alpine Rd">%1$s</xliff:g></string>
+    <string name="nav_action_start">Starta navigering</string>
+    <string name="maneuver_fork_left_unnamed">Håll vänster</string>
+    <string name="car_voice_hint">Tryck på Sök för att säga ett resmål.</string>
+    <string name="saved_places_title">Sparade platser</string>
+    <string name="maneuver_straight_unnamed">Fortsätt rakt fram</string>
+    <string name="search_category_hotels">Hotell</string>
+    <plurals name="maneuver_ride_transit">
+        <item quantity="one">Åk med <xliff:g id="line_name" example="N-Judah">%1$s</xliff:g> från <xliff:g id="from_stop" example="Downtown">%2$s</xliff:g> till <xliff:g id="to_stop" example="Ocean Beach">%3$s</xliff:g> (<xliff:g id="stop_count" example="3">%4$d</xliff:g> hållplats)</item>
+        <item quantity="other">Åk med <xliff:g id="line_name" example="N-Judah">%1$s</xliff:g> från <xliff:g id="from_stop" example="Downtown">%2$s</xliff:g> till <xliff:g id="to_stop" example="Ocean Beach">%3$s</xliff:g> (<xliff:g id="stop_count" example="3">%4$d</xliff:g> hållplatser)</item>
+    </plurals>
+    <plurals name="maneuver_walk_minutes">
+        <item quantity="one">Gå i <xliff:g id="minutes" example="1">%1$d</xliff:g> minut</item>
+        <item quantity="other">Gå i <xliff:g id="minutes" example="5">%1$d</xliff:g> minuter</item>
+    </plurals>
+    <plurals name="saved_list_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> plats</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> platser</item>
+    </plurals>
+    <plurals name="settings_map_update_applied">
+        <item quantity="one">Kartuppdatering <xliff:g id="seq" example="7">%1$d</xliff:g> installerad</item>
+        <item quantity="other">Kartuppdatering <xliff:g id="seq" example="7">%1$d</xliff:g> installerad</item>
+    </plurals>
+    <plurals name="transit_stop_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> hållplats</item>
+        <item quantity="other"><xliff:g id="count" example="6">%1$d</xliff:g> hållplatser</item>
+    </plurals>
+    <plurals name="tts_in_meters">
+        <item quantity="one">Om <xliff:g id="meters" example="300">%1$d</xliff:g> meter, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item>
+        <item quantity="other">Om <xliff:g id="meters" example="300">%1$d</xliff:g> meter, <xliff:g id="instruction" example="Turn right">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="tts_kilometers">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> kilometer</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> kilometer</item>
+    </plurals>
 </resources>
