@@ -141,4 +141,11 @@
     <string name="retry">Försök igen</string>
     <string name="search">Sök</string>
     <string name="browse_empty_title">Inget här ännu</string>
+    <string name="perm_notification_access_title">Åtkomst till aviseringar</string>
+    <string name="perm_notifications_title">Aviseringar</string>
+    <string name="tv_detail_back">Tillbaka</string>
+    <string name="perm_bluetooth_title">Bluetooth</string>
+    <string name="action_restore">Återställ</string>
+    <string name="perm_calendar_title">Kalender</string>
+    <string name="search_failed_title">Sökningen misslyckades</string>
 </resources>
