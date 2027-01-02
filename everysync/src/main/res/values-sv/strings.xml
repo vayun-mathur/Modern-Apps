@@ -5,7 +5,7 @@
     <string name="accounts_title">EverySync</string>
     <string name="no_accounts">Inga konton ännu. Tryck på + för att lägga till ett.</string>
     <string name="syncing">Synkroniserar…</string>
-    <string name="last_synced">Senast synkroniserad: %1$s</string>
+    <string name="last_synced">Senast synkroniserad: <xliff:g id="date" example="Today 10:30 AM">%1$s</xliff:g></string>
     <string name="never_synced">Aldrig synkroniserad</string>
     <string name="add_account_title">Lägg till konto</string>
     <string name="sync_contacts">Synkronisera kontakter</string>
@@ -17,7 +17,7 @@
     <string name="conflict_lww">Senaste ändringen vinner</string>
     <string name="conflict_remote">Föredra servern</string>
     <string name="conflict_local">Föredra enheten</string>
-    <string name="need_permissions">EverySync behöver åtkomst till kontakter och kalender för att synkronisera dina valv.</string>
+    <string name="need_permissions">Tillåt åtkomst till kontakter och kalender för att synkronisera dem.</string>
     <string name="sync_passwords">Synkronisera lösenord</string>
     <string name="sync_notes">Synkronisera anteckningar</string>
     <string name="sync_todos">Synkronisera uppgifter</string>
@@ -43,14 +43,14 @@
     <string name="sync_error_hint">Synkroniseringen har pausats säkert: inga data raderades. Den återupptas vid nästa synkronisering.</string>
     <string name="snapshots_title">Återställningskopior</string>
     <plurals name="snapshot_row">
-        <item quantity="one">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> post</item>
-        <item quantity="other">%1$s · <xliff:g id="count" example="42">%2$d</xliff:g> poster</item>
+        <item quantity="one"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> post</item>
+        <item quantity="other"><xliff:g id="vault_type" example="Notes">%1$s</xliff:g> · <xliff:g id="count" example="42">%2$d</xliff:g> poster</item>
     </plurals>
     <string name="snapshot_restore">Återställ</string>
     <string name="snapshot_take_now">Säkerhetskopiera nu</string>
     <string name="snapshots_empty">Inga säkerhetskopior ännu. Säkerhetskopior tas varje dag och innan synkronisering stängs av.</string>
     <string name="snapshot_restore_title">Återställa säkerhetskopia?</string>
-    <string name="snapshot_restore_confirm">Spela upp <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="passwords">%2$s</xliff:g>) via synkronisering? Nyare ändringar får företräde vid konflikter.</string>
+    <string name="snapshot_restore_confirm">Spela upp <xliff:g id="date" example="Oct 13, 2026">%1$s</xliff:g> (<xliff:g id="type" example="Passwords">%2$s</xliff:g>) via synkronisering? Nyare ändringar får företräde vid konflikter.</string>
     <plurals name="snapshot_restored">
         <item quantity="one">Återställde <xliff:g id="count" example="42">%1$d</xliff:g> post. Synkroniserar med servern…</item>
         <item quantity="other">Återställde <xliff:g id="count" example="42">%1$d</xliff:g> poster. Synkroniserar med servern…</item>
