@@ -98,4 +98,10 @@
     <string name="block_83">Kista</string>
     <string name="block_34">Arbetsbänk</string>
     <string name="block_35">Ugn</string>
+    <string name="effect_speed">Hastighet</string>
+    <string name="block_24">Diamant</string>
+    <string name="settings_done">Klar</string>
+    <string name="online_connecting">Ansluter…</string>
+    <string name="settings">Inställningar</string>
+    <string name="block_1051">Diamant</string>
 </resources>
