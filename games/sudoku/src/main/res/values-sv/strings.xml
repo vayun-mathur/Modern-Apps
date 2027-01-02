@@ -14,4 +14,6 @@
     <string name="new_game">Nytt spel</string>
     <string name="title_game_center">Spelcenter</string>
     <string name="undo">Ångra</string>
+    <string name="try_again">Försök igen</string>
+    <string name="give_up">Ge upp</string>
 </resources>
