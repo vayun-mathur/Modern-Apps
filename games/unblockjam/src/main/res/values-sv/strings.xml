@@ -10,4 +10,23 @@
     <string name="game_completed">Klar</string>
     <string name="restart">Starta om</string>
     <string name="undo">Ångra</string>
+    <string name="done">Klar</string>
+    <string name="restart_confirm_title">Starta om det här pusslet?</string>
+    <string name="action_move_left">Flytta åt vänster</string>
+    <string name="cd_level_optimal">Löst med minsta möjliga antal drag</string>
+    <string name="exit">Utgång</string>
+    <string name="action_move_right">Flytta åt höger</string>
+    <string name="action_move_up">Flytta uppåt</string>
+    <string name="cd_block">Block</string>
+    <string name="cd_target_block">Målblock</string>
+    <string name="action_move_down">Flytta nedåt</string>
+    <string name="cd_wall">Vägg</string>
+    <string name="restart_confirm_message">Dina drag i det här pusslet går förlorade.</string>
+    <string name="back_to_packs">Tillbaka till paketen</string>
+    <string name="daily_reminder_title">Daglig påminnelse</string>
+    <string name="cd_block_at"><xliff:g id="kind" example="Target block">%1$s</xliff:g>, bredd <xliff:g id="width" example="2">%2$d</xliff:g>, höjd <xliff:g id="height" example="1">%3$d</xliff:g>, rad <xliff:g id="row" example="3">%4$d</xliff:g>, kolumn <xliff:g id="column" example="1">%5$d</xliff:g></string>
+    <plurals name="puzzle_solved">
+        <item quantity="one">Pusslet löst på <xliff:g id="moves" example="1">%1$d</xliff:g> drag</item>
+        <item quantity="other">Pusslet löst på <xliff:g id="moves" example="7">%1$d</xliff:g> drag</item>
+    </plurals>
 </resources>
