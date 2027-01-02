@@ -65,4 +65,8 @@
     <string name="opt_theme_color_paradise">Paradis</string>
     <string name="opt_theme_color_freeze">Frysning</string>
     <string name="opt_theme_color_obsidian">Obsidian</string>
+    <string name="cfg_show_second_bezel">Sekundring</string>
+    <string name="watch_face_name">Corsa</string>
+    <string name="cfg_show_date">Datum</string>
+    <string name="cfg_show_timestamp">Digital tid</string>
 </resources>
