@@ -93,4 +93,14 @@
     <string name="saved">Sparad</string>
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
+    <string name="website_invalid">Ange en webbplats utan mellanslag, till exempel example.com</string>
+    <string name="file_picker_unavailable">Ingen filväljare är tillgänglig</string>
+    <string name="password_visible_state">Lösenordet visas</string>
+    <string name="importing">Importerar…</string>
+    <string name="password_hidden_state">Lösenordet är dolt</string>
+    <string name="totp_copied">TOTP-koden kopierades</string>
+    <string name="select_credential_prompt">Välj ett lösenord eller en nyckel</string>
+    <string name="copy_totp_action">Kopiera TOTP-kod</string>
+    <string name="remove_website_action">Ta bort <xliff:g id="website" example="example.com">%1$s</xliff:g></string>
+    <string name="copy_field_action">Kopiera <xliff:g id="field" example="Username">%1$s</xliff:g></string>
 </resources>
