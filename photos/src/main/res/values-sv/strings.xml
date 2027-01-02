@@ -286,4 +286,8 @@
     <string name="simple_filter_bw">S/V</string>
     <string name="simple_filter_vivid">Intensiv</string>
     <string name="simple_filter_cool">Kall</string>
+    <string name="video_resolution_original">Original</string>
+    <string name="label_favorites">Favoriter</string>
+    <string name="simple_filter_original">Original</string>
+    <string name="video_speed">Hastighet</string>
 </resources>
