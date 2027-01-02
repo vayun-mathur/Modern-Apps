@@ -9,4 +9,7 @@
     <string name="rename">Byt namn</string>
     <string name="save">Spara</string>
     <string name="unknown">Okänd</string>
+    <string name="try_again">Försök igen</string>
+    <string name="camera_permission_settings">Öppna inställningar</string>
+    <string name="profile_status">Status</string>
 </resources>
