@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Översätt</string>
     <string name="enter_text">Ange text</string>
     <string name="loading_translator">Läser in översättare…</string>
@@ -8,19 +8,46 @@
     <string name="translation">Översättning</string>
     <string name="translation_model_not_installed_showing">Översättningsmodellen är inte installerad — visar endast identifierad text</string>
     <string name="grant_camera_access">Ge kameraåtkomst för att översätta det du ser</string>
-    <string name="no_voice_installed">Ingen %1$s-röst är installerad</string>
+    <string name="no_voice_installed">Ingen <xliff:g id="language" example="Spanish">%1$s</xliff:g>-röst är installerad</string>
     <string name="install_voice">Installera</string>
     <string name="select_source_language">Källspråk</string>
     <string name="select_target_language">Målspråk</string>
     <string name="recent_languages">Senast använda språk</string>
     <string name="all_languages">Alla språk</string>
-    <string name="no_languages_match">Inga språk matchar ”%1$s”</string>
+    <string name="no_languages_match">Inga språk matchar ”<xliff:g id="query" example="xyz">%1$s</xliff:g>”</string>
     <string name="history">Historik</string>
     <string name="history_empty">Översättningarna du gör visas här</string>
     <string name="clear_history">Rensa</string>
-    <string name="history_language_pair">%1$s → %2$s</string>
+    <string name="history_language_pair"><xliff:g id="source_language" example="English">%1$s</xliff:g> → <xliff:g id="target_language" example="Spanish">%2$s</xliff:g></string>
     <string name="save">Spara</string>
     <string name="saved">Sparad</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="search">Sök</string>
+    <string name="listening">Lyssnar…</string>
+    <string name="retry_translator_load">Försök igen</string>
+    <string name="transcribing">Transkriberar…</string>
+    <string name="loading">Läser in…</string>
+    <string name="translator_load_failed">Kunde inte läsa in översättaren</string>
+    <string name="speech_error_network">Nätverksfel</string>
+    <string name="speech_error_permission">Mikrofonbehörighet nekades</string>
+    <string name="could_not_read_image">Kunde inte läsa bilden</string>
+    <string name="speech_error_server">Serverfel</string>
+    <string name="translation_placeholder">Översättningen visas här</string>
+    <string name="speech_start_failed">Kunde inte starta taligenkänningen</string>
+    <string name="speech_error_network_timeout">Tidsgränsen för nätverket överskreds</string>
+    <string name="shared_image_too_large">Bilden är för stor</string>
+    <string name="translating">Översätter…</string>
+    <string name="not_saved">Inte sparad</string>
+    <string name="speech_error_client">Klientfel</string>
+    <string name="translation_failed">Kunde inte översätta texten</string>
+    <string name="speech_unavailable">Taligenkänning är inte tillgänglig</string>
+    <string name="speech_error_no_match">Inget tal kändes igen</string>
+    <string name="no_image_picker">Ingen bildväljare är tillgänglig</string>
+    <string name="mic_permission_required">Mikrofonbehörighet krävs</string>
+    <string name="speech_error_audio">Ljudinspelningsfel</string>
+    <string name="no_voice_installer">Ingen röstinstallerare är tillgänglig</string>
+    <string name="pick_another_image">Välj en annan bild</string>
+    <string name="speech_error_timeout">Inget tal matades in</string>
+    <string name="speech_error_busy">Taligenkännaren är upptagen</string>
+    <string name="speech_error_generic">Taligenkänningsfel</string>
 </resources>
