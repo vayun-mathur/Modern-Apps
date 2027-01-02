@@ -52,4 +52,5 @@
     <string name="cfg_theme_color">Färg</string>
     <string name="opt_theme_color_limoncello">Limoncello</string>
     <string name="opt_theme_color_sunset">Solnedgång</string>
+    <string name="watch_face_name">Stora siffror</string>
 </resources>
