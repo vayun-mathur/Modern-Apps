@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="cancel">Avbryt</string>
+    <string name="tab_discover">Sök</string>
+    <string name="status_failed">Misslyckades</string>
+    <string name="save">Spara</string>
+    <string name="tab_queue">Kö</string>
+    <string name="tab_settings">Inställningar</string>
+    <string name="status_paused">Pausad</string>
+    <string name="search">Sök</string>
+</resources>
