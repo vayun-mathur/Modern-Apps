@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="dashboard_app_paused">Pausad</string>
+    <string name="cancel">Avbryt</string>
+    <string name="save">Spara</string>
+    <string name="range_today">I dag</string>
+    <string name="details_pause_title">Pausa</string>
+    <string name="dashboard_no_apps_title">Inga appar hittades</string>
+    <string name="friction_continue">Fortsätt</string>
 </resources>
