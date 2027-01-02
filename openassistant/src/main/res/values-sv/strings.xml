@@ -18,4 +18,14 @@
     <string name="system_prompt">Systemprompt</string>
     <string name="reset_to_default">Återställ till standard</string>
     <string name="inference_service_label">Åtkomst till inferenstjänsten</string>
+    <string name="mic_permission_denied">Mikrofonbehörighet krävs</string>
+    <string name="wear_listening">Lyssnar…</string>
+    <string name="cd_open_settings">Inställningar</string>
+    <string name="wake_word_state_paused">Pausad</string>
+    <string name="enrollment_finish">Klar</string>
+    <string name="car_voice_thinking">Tänker…</string>
+    <string name="car_voice_action_stop">Stoppa</string>
+    <string name="wear_thinking">Tänker…</string>
+    <string name="wake_word_state_disabled">Av</string>
+    <string name="car_voice_listening">Lyssnar…</string>
 </resources>
