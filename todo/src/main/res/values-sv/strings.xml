@@ -3,4 +3,31 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="search">Sök</string>
+    <string name="state_collapsed">Hopfälld</string>
+    <string name="import_action">Importera</string>
+    <string name="ok">OK</string>
+    <string name="list_color_green">Grön</string>
+    <string name="delete">Ta bort</string>
+    <string name="list_color_purple">Lila</string>
+    <string name="done_action">Klar</string>
+    <string name="widget_quick_add_label">Lägg till uppgift</string>
+    <string name="habit_heatmap_done">Klar</string>
+    <string name="save">Spara</string>
+    <string name="list_color_yellow">Gul</string>
+    <string name="sort_priority">Prioritet</string>
+    <string name="state_expanded">Utfälld</string>
+    <string name="settings">Inställningar</string>
+    <string name="view_today">I dag</string>
+    <string name="snooze_tomorrow">I morgon</string>
+    <string name="bucket_tomorrow">I morgon</string>
+    <string name="add">Lägg till</string>
+    <string name="tile_label">Lägg till uppgift</string>
+    <string name="view_priority">Prioritet</string>
+    <string name="section_details">Detaljer</string>
+    <string name="priority">Prioritet</string>
+    <string name="widget_today_label">I dag</string>
+    <string name="bucket_today">I dag</string>
+    <string name="list_color_blue">Blå</string>
+    <string name="add_task">Lägg till uppgift</string>
+    <string name="action_select">Välj</string>
 </resources>
