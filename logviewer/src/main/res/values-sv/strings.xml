@@ -7,4 +7,6 @@
     <string name="copy">Kopiera</string>
     <string name="save">Spara</string>
     <string name="share">Dela</string>
+    <string name="share_menu_expanded">Utfälld</string>
+    <string name="share_menu_collapsed">Hopfälld</string>
 </resources>
