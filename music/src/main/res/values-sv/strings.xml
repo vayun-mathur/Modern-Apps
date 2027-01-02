@@ -39,4 +39,10 @@
     <string name="rename">Byt namn</string>
     <string name="search">Sök</string>
     <string name="content_desc_album_art_grid">Rutnät med albumomslag</string>
+    <string name="a11y_repeat_off">Av</string>
+    <string name="a11y_seek_bar">Uppspelningsposition</string>
+    <string name="a11y_shuffle_on">På</string>
+    <string name="label_queue">Kö</string>
+    <string name="a11y_dismiss">Avfärda</string>
+    <string name="a11y_shuffle_off">Av</string>
 </resources>
