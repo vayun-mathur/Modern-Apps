@@ -57,4 +57,9 @@
     <string name="a11y_setting_warmth">Värme</string>
     <string name="photo_format_jpeg_description">Mest kompatibel</string>
     <string name="a11y_setting_shadows">Skuggor</string>
+    <string name="settings_motion_photo_off">Av</string>
+    <string name="a11y_off">Av</string>
+    <string name="a11y_timer_off">Av</string>
+    <string name="a11y_dismiss">Avfärda</string>
+    <string name="a11y_on">På</string>
 </resources>
