@@ -36,4 +36,5 @@
     <string name="opt_theme_color_spearmint">Grönmynta</string>
     <string name="opt_theme_color_sand">Sand</string>
     <string name="opt_theme_color_guava">Guava</string>
+    <string name="watch_face_name">Prime</string>
 </resources>
