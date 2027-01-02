@@ -8,4 +8,8 @@
     <string name="opt_theme_color_limoncello">Limoncello</string>
     <string name="opt_theme_color_ocean">Hav</string>
     <string name="opt_theme_color_default">Standard</string>
+    <string name="watch_face_name">Former</string>
+    <string name="cfg_layout">Layout</string>
+    <string name="opt_layout_hours">Timmarkeringar</string>
+    <string name="opt_layout_cardinal">Väderstreck</string>
 </resources>
