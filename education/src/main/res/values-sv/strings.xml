@@ -11,6 +11,6 @@
     <string name="badge_locked">Låst</string>
     <string name="change">Ändra</string>
     <string name="retry">Försök igen</string>
-    <string name="play">Spela</string>
+    <string name="play">Starta</string>
     <string name="answer">Svara</string>
 </resources>
