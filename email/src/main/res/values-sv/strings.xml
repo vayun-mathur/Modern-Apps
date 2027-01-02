@@ -156,4 +156,30 @@
     <string name="alignment">Textjustering</string>
     <string name="horizontal_rule">Infoga en vågrät linje</string>
     <string name="action_delete">Ta bort</string>
+    <string name="saved_as_eml">Sparat som .eml</string>
+    <string name="accounts_restored_need_password">Kontona har återställts – ange lösenorden igen i inställningarna.</string>
+    <string name="pull_down_to_refresh">Dra nedåt för att uppdatera</string>
+    <string name="unsubscribed">Avregistrerad</string>
+    <string name="me_label">jag</string>
+    <string name="save_password">Spara lösenord</string>
+    <string name="allow_insecure_certificates">Tillåt osäkra certifikat</string>
+    <string name="unsubscribe_confirm_post">Skicka en begäran om avregistrering till avsändaren?</string>
+    <string name="unsubscribe_confirm_web">Öppna sidan för avregistrering i webbläsaren?</string>
+    <string name="new_mail_channel_desc">Ny e-post för <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
+    <string name="action_mark_as_unread">Markera som oläst</string>
+    <string name="unsubscribe_failed">Avregistreringen misslyckades</string>
+    <string name="unsubscribe_confirm_mail">Skriva ett e-postmeddelande om avregistrering till <xliff:g id="address" example="unsub@example.com">%1$s</xliff:g>?</string>
+    <string name="allow_insecure_certificates_summary">Lita på ogiltiga eller självsignerade certifikat (osäkert).</string>
+    <string name="save_failed">Det gick inte att spara: <xliff:g id="error" example="Disk full">%1$s</xliff:g></string>
+    <string name="no_messages">Inga meddelanden</string>
+    <string name="no_matching_messages">Inga matchande meddelanden</string>
+    <string name="password_saved">Lösenordet har sparats</string>
+    <string name="action_mark_as_read">Markera som läst</string>
+    <string name="password_needed_after_restore">Kontot har återställts – ange lösenordet för att återansluta.</string>
+    <string name="message_deleted">Meddelandet har tagits bort</string>
+    <string name="oauth_sign_in_failed">Inloggningen hos Microsoft misslyckades</string>
+    <plurals name="new_messages_count">
+        <item quantity="one">1 nytt meddelande</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> nya meddelanden</item>
+    </plurals>
 </resources>
