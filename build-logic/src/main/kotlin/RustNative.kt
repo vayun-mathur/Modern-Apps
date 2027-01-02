@@ -92,6 +92,10 @@ abstract class BatchCargoBuild @Inject constructor(
     @get:Input
     abstract val targetDir: Property<String>
 
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val shaderOutputs: ConfigurableFileCollection
+
     @TaskAction
     fun run() {
         val pkgs = packages.get().distinct().sorted()
@@ -671,19 +675,94 @@ fun Project.rustNativeLib(
         }
     }
 
+    // Windows hosts use the .cmd clang wrappers and .exe tool suffixes; Unix hosts none.
+    val isWindows = OperatingSystem.current().isWindows
+    val exeExt = if (isWindows) ".exe" else ""
+    val clangExt = if (isWindows) ".cmd" else ""
+    val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
+
+    // Unify the repo remap prefix (`$canonicalRootDir -> /ma`) across
+    // every crate in both fast and release profiles so absolute host and
+    // worktree paths never enter the .so. Do NOT wrap rustc with sccache
+    // when `--remap-path-prefix` is active: sccache 0.8.x treats every
+    // `--remap-path-prefix` call as non-cacheable (0% hit rate, pure IPC
+    // overhead). Full-repo builds share compiled dependencies via
+    // `-Pmodernapps.batchCargo=true` instead.
+    val batchCargo = providers.gradleProperty("modernapps.batchCargo").orNull == "true" &&
+        features.isEmpty() &&
+        srcDir == "src/main/rust"
+    val cratePkgName = if (batchCargo) {
+        readCargoManifest(file("$srcDir/Cargo.toml")).lineSequence()
+            .dropWhile { it.trim() != "[package]" }
+            .drop(1)
+            .takeWhile { !it.trim().startsWith("[") }
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("name") && it.contains('=') }
+            ?.substringAfter('=')
+            ?.trim()
+            ?.trim('"')
+    } else {
+        null
+    }
+    val useBatchCargo = batchCargo && !cratePkgName.isNullOrBlank()
+    val batchTargetDir = rootProject.file("target/batch")
+    val workspaceDirPath = canonicalRootDir.absolutePath
+    val batchTargetDirPath = batchTargetDir.absolutePath
+
     val perAbi = rustAbis.map { abi ->
         val (abiDir, triple) = abi
+        val clang = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang$clangExt"
+        val clangpp = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang++$clangExt"
+
+        // Register and configure the shared root batch task eagerly during project
+        // evaluation (outside the lazy `cargoBuild_*` task block below). Otherwise,
+        // when an earlier module (e.g. `:library:seccomp`) realizes `:cargoBuildWorkspace_*`,
+        // Gradle resolves the batch task's dependency graph before shader-producing modules
+        // (`:library:map`, `:library:avatar`, `:games:kart`, `:games:voxels`, `:library:ml`)
+        // realize their lazy `cargoBuild_*` tasks — dropping their `compileShaders` tasks
+        // from `:cargoBuildWorkspace_*`'s dependencies.
+        val batchTask = if (useBatchCargo) {
+            val batchTaskName = "cargoBuildWorkspace_${abiDir.replace('-', '_')}_$profile"
+            val taskProvider = if (rootProject.tasks.names.contains(batchTaskName)) {
+                rootProject.tasks.named(batchTaskName, BatchCargoBuild::class.java)
+            } else {
+                rootProject.tasks.register(batchTaskName, BatchCargoBuild::class.java) {
+                    description = "Batch cross-compiles all Android Rust workspace crates for $abiDir ($profile)."
+                    usesService(rustLock)
+                    this.cargoExe.set("$cargoBin/cargo$exeExt")
+                    this.profile.set(profile)
+                    this.triple.set(triple)
+                    this.ndkVersion.set(NDK_VERSION)
+                    this.hostTag.set(hostTag)
+                    this.androidApiLevel.set(androidApiLevel)
+                    this.targetRustflags.set(targetRustflags)
+                    this.clang.set(clang)
+                    this.clangpp.set(clangpp)
+                    this.llvmAr.set("$ndkBin/llvm-ar$exeExt")
+                    this.ndkSysroot.set(ndkSysroot)
+                    this.cargoBin.set(cargoBin)
+                    this.workspaceDir.set(workspaceDirPath)
+                    this.targetDir.set(batchTargetDirPath)
+                }
+            }
+            val pkgName = cratePkgName!!
+            taskProvider.configure {
+                packages.add(pkgName)
+                compileShaders?.let {
+                    dependsOn(it)
+                    shaderOutputs.from(it)
+                }
+            }
+            taskProvider
+        } else {
+            null
+        }
+
         tasks.register<Exec>("cargoBuild_${crate}_${abiDir.replace('-', '_')}") {
             usesService(rustLock)
             description = "Cross-compiles lib$crate for $abiDir."
             workingDir = file(srcDir)
 
-            // Windows hosts use the .cmd clang wrappers and .exe tool suffixes; Unix hosts none.
-            val isWindows = OperatingSystem.current().isWindows
-            val exeExt = if (isWindows) ".exe" else ""
-            val clangExt = if (isWindows) ".cmd" else ""
-            val clang = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang$clangExt"
-            val clangpp = "$ndkBin/${abi.clangPrefix}$androidApiLevel-clang++$clangExt"
             val linkerVar = "CARGO_TARGET_${triple.uppercase().replace('-', '_')}_LINKER"
             // Per-crate target (may exist from older isolated builds) and workspace root target
             // (current scheme since Cargo.toml workspace unified to root).
@@ -701,67 +780,12 @@ fun Project.rustNativeLib(
             } else {
                 null
             }
-            // Unify the repo remap prefix (`$canonicalRootDir -> /ma`) across
-            // every crate in both fast and release profiles so absolute host and
-            // worktree paths never enter the .so. Do NOT wrap rustc with sccache
-            // when `--remap-path-prefix` is active: sccache 0.8.x treats every
-            // `--remap-path-prefix` call as non-cacheable (0% hit rate, pure IPC
-            // overhead). Full-repo builds share compiled dependencies via
-            // `-Pmodernapps.batchCargo=true` instead.
-            val batchCargo = providers.gradleProperty("modernapps.batchCargo").orNull == "true" &&
-                features.isEmpty() &&
-                srcDir == "src/main/rust"
-            val cratePkgName = if (batchCargo) {
-                readCargoManifest(file("$srcDir/Cargo.toml")).lineSequence()
-                    .dropWhile { it.trim() != "[package]" }
-                    .drop(1)
-                    .takeWhile { !it.trim().startsWith("[") }
-                    .map { it.trim() }
-                    .firstOrNull { it.startsWith("name") && it.contains('=') }
-                    ?.substringAfter('=')
-                    ?.trim()
-                    ?.trim('"')
-            } else {
-                null
-            }
-            val useBatchCargo = batchCargo && !cratePkgName.isNullOrBlank()
-            val batchTargetDir = rootProject.file("target/batch")
             val effectiveTargetDir = if (useBatchCargo) batchTargetDir else isolatedTargetDir
             val effectiveSoOut = effectiveTargetDir?.let { File(it, "$triple/$profile/lib$crate.so") }
             val effectiveRemapLabel = "ma"
             val sccacheExe: String? = null
             val destSo = layout.buildDirectory.file("rustJniLibs/$abiDir/lib$crate.so").get().asFile
-            val targetRustflags = "-C link-arg=-Wl,-z,max-page-size=16384"
-            if (useBatchCargo) {
-                val batchTaskName = "cargoBuildWorkspace_${abiDir.replace('-', '_')}_$profile"
-                val batchTask = if (rootProject.tasks.names.contains(batchTaskName)) {
-                    rootProject.tasks.named(batchTaskName, BatchCargoBuild::class.java)
-                } else {
-                    rootProject.tasks.register(batchTaskName, BatchCargoBuild::class.java) {
-                        description = "Batch cross-compiles all Android Rust workspace crates for $abiDir ($profile)."
-                        usesService(rustLock)
-                        this.cargoExe.set("$cargoBin/cargo$exeExt")
-                        this.profile.set(profile)
-                        this.triple.set(triple)
-                        this.ndkVersion.set(NDK_VERSION)
-                        this.hostTag.set(hostTag)
-                        this.androidApiLevel.set(androidApiLevel)
-                        this.targetRustflags.set(targetRustflags)
-                        this.clang.set(clang)
-                        this.clangpp.set(clangpp)
-                        this.llvmAr.set("$ndkBin/llvm-ar$exeExt")
-                        this.ndkSysroot.set(ndkSysroot)
-                        this.cargoBin.set(cargoBin)
-                        this.workspaceDir.set(canonicalRootDir.absolutePath)
-                        this.targetDir.set(batchTargetDir.absolutePath)
-                    }
-                }
-                batchTask.configure {
-                    packages.add(cratePkgName!!)
-                    compileShaders?.let { dependsOn(it) }
-                }
-                dependsOn(batchTask)
-            }
+            batchTask?.let { dependsOn(it) }
 
             // Cacheable + relocatable: every input is RELATIVE-sensitive with a
             // distinct property name, and toolchain facts the env doesn't cover
