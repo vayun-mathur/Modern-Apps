@@ -12,12 +12,12 @@
     <string name="mag">Magn: <xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
     <string name="rise_transit_set">Uppgång / kulmination / nedgång</string>
     <string name="trajectory_24h_15m_steps_yellow_line_on">Bana 24 h (15-minuterssteg) – gul linje på kartan</string>
-    <string name="transit_1">Kulmination: <xliff:g id="time" example="21:30">%1$s</xliff:g> ?:</string>
+    <string name="transit_1">Kulmination: <xliff:g id="time" example="21:30">%1$s</xliff:g></string>
     <string name="calculating">Beräknar…</string>
     <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° dekl: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
     <string name="never_rises_at_this_location">Går aldrig upp på denna plats</string>
-    <string name="rise_1">Uppgång: <xliff:g id="time" example="18:45">%1$s</xliff:g> ?:</string>
-    <string name="set_1">Nedgång: <xliff:g id="time" example="04:12">%1$s</xliff:g> ?:</string>
+    <string name="rise_1">Uppgång: <xliff:g id="time" example="18:45">%1$s</xliff:g></string>
+    <string name="set_1">Nedgång: <xliff:g id="time" example="04:12">%1$s</xliff:g></string>
     <string name="ra_h_h">RA h: <xliff:g id="hours" example="5.5">%1$s</xliff:g>h</string>
     <string name="magnitude_limit">Magnitudgräns: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
     <string name="longitude_deg">Longitudgrader</string>
@@ -49,4 +49,38 @@
     <string name="search">Sök</string>
     <string name="camera_unavailable">Kameran är inte tillgänglig</string>
     <string name="satellite_category_navigation">Navigering</string>
+    <string name="sat_pass_row"><xliff:g id="rise_time" example="2027-01-01 20:14">%1$s</xliff:g> → <xliff:g id="set_time" example="20:19">%2$s</xliff:g> · Maxhöjd <xliff:g id="peak_deg" example="64">%3$s</xliff:g>°</string>
+    <string name="detail_distance_au">Avstånd: <xliff:g id="distance" example="1.000">%1$s</xliff:g> AU</string>
+    <string name="search_result_satellite"><xliff:g id="category" example="Space station">%1$s</xliff:g> · NORAD <xliff:g id="norad_id" example="25544">%2$d</xliff:g></string>
+    <string name="detail_sat_epoch">Banparametrarnas epok: <xliff:g id="epoch_date" example="2026-12-31">%1$s</xliff:g> (offline)</string>
+    <string name="location_unavailable">Det gick inte att hämta aktuell plats</string>
+    <string name="camera">Kameraöverlägg</string>
+    <string name="location_saved">Platsen har sparats</string>
+    <string name="satellite_category_geo">Geostationär</string>
+    <string name="sky_map_selected_description">Interaktiv nattkarta över himlen, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> valt, synfält <xliff:g id="fov" example="70">%2$d</xliff:g> grader</string>
+    <string name="view_details">Visa detaljer</string>
+    <string name="satellite_category_station">Rymdstation</string>
+    <string name="satellite_category_earth_obs">Jordobservation</string>
+    <string name="object_type_star">Stjärna</string>
+    <string name="sat_pass_row_visible"><xliff:g id="rise_time" example="2027-01-01 20:14">%1$s</xliff:g> → <xliff:g id="set_time" example="20:19">%2$s</xliff:g> · Maxhöjd <xliff:g id="peak_deg" example="64">%3$s</xliff:g>° · Synlig</string>
+    <string name="detail_bv">B–V: <xliff:g id="bv" example="0.45">%1$s</xliff:g></string>
+    <string name="detail_moon_info">Belyst: <xliff:g id="illumination" example="62">%1$s</xliff:g> %% · Ålder: <xliff:g id="age" example="9.4">%2$s</xliff:g> d</string>
+    <string name="sat_passes_geostationary">Geostationär – ligger kvar på samma plats på himlen</string>
+    <string name="invalid_latitude">Ange ett värde mellan -90 och 90</string>
+    <string name="detail_size_arcmin">Storlek: <xliff:g id="size" example="85">%1$s</xliff:g> bågmin</string>
+    <string name="show_satellites">Satelliter</string>
+    <string name="detail_sat_visibility_eclipsed">Förmörkad (i jordens skugga)</string>
+    <string name="detail_sat_speed">Hastighet: <xliff:g id="speed_km_s" example="7.66">%1$s</xliff:g> km/s</string>
+    <string name="trajectory_sat_15m_cyan">15 minuters omloppsbana visas i cyan på kartan</string>
+    <string name="detail_sat_est_mag">Uppskattad magnitud: <xliff:g id="magnitude" example="-2.4">%1$s</xliff:g></string>
+    <string name="no_search_results">Inga matchande objekt</string>
+    <string name="invalid_longitude">Ange ett värde mellan -180 och 180</string>
+    <string name="sky_map_description">Interaktiv nattkarta över himlen, synfält <xliff:g id="fov" example="70">%1$d</xliff:g> grader</string>
+    <string name="detail_sat_visibility_sunlit">Belyst av solen (dagsljus)</string>
+    <string name="sat_passes_none">Inga passager över 10° de närmaste 7 dagarna</string>
+    <string name="detail_norad_id">NORAD-ID: <xliff:g id="norad_id" example="25544">%1$d</xliff:g></string>
+    <string name="detail_sat_altitude_range">Höjd: <xliff:g id="altitude_km" example="418">%1$s</xliff:g> km · Avstånd: <xliff:g id="range_km" example="612">%2$s</xliff:g> km</string>
+    <string name="satellite_category_telescope">Rymdteleskop</string>
+    <string name="upcoming_passes_heading">Kommande passager (&gt;10°)</string>
+    <string name="detail_sat_visibility_visible">Belyst av solen · Synlig för blotta ögat</string>
 </resources>
