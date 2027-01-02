@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="addresses">Adresser</string>
     <string name="app_name">Matleverans</string>
     <string name="checkout">Kassan</string>
@@ -9,13 +9,13 @@
     <string name="pickup">Avhämtning</string>
     <string name="delivery_address">Leveransadress</string>
     <string name="delivery_instructions_optional">Leveransinstruktioner (valfritt)</string>
-    <string name="no_menu_items_match">Inga menyalternativ matchar ”%1$s”</string>
+    <string name="no_menu_items_match">Inga menyalternativ matchar ”<xliff:g id="query" example="tacos">%1$s</xliff:g>”</string>
     <string name="save_changes">Spara ändringar</string>
     <string name="track_order">Spåra beställning</string>
     <string name="tracking">Spårning</string>
     <string name="order_not_found">Beställningen hittades inte</string>
     <string name="no_map_location">Platsen är inte tillgänglig ännu</string>
-    <string name="eta_minutes">Beräknas anlända om %1$d min (%2$s)</string>
+    <string name="eta_minutes">Beräknas anlända om <xliff:g id="minutes" example="18">%1$d</xliff:g> min (<xliff:g id="arrival_time" example="7:45 PM">%2$s</xliff:g>)</string>
     <string name="eta_any_moment">Anländer när som helst</string>
     <string name="calculating_tax_fees">Beräknar skatt och avgifter…</string>
     <string name="total">Totalt</string>
@@ -41,15 +41,18 @@
     <string name="zip_code">Postnummer *</string>
     <string name="apt_unit">Lägenhet / enhet</string>
     <string name="gate_code">Portkod</string>
-    <string name="apt_unit_2">Lägenhet/enhet: %1$s</string>
-    <string name="gate">Port: %1$s</string>
-    <string name="select_up_to">Välj upp till %1$s</string>
+    <string name="apt_unit_2">Lägenhet/enhet: <xliff:g id="apt_unit" example="4B">%1$s</xliff:g></string>
+    <string name="gate">Port: <xliff:g id="gate_code" example="#1234">%1$s</xliff:g></string>
+    <string name="select_up_to">Välj upp till <xliff:g id="max_selections" example="3">%1$s</xliff:g></string>
     <string name="order_tracking_channel">Orderspårning</string>
     <string name="order_tracking_channel_desc">Löpande uppdateringar medan din beställning är på väg</string>
-    <string name="notif_status_eta">%1$s · %2$d min</string>
+    <string name="notif_status_eta"><xliff:g id="order_status" example="On the way">%1$s</xliff:g> · <xliff:g id="minutes" example="12">%2$d</xliff:g> min</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="retry">Försök igen</string>
     <string name="save">Spara</string>
     <string name="search">Sök</string>
+    <string name="change_location">Ändra</string>
+    <string name="search_failed">Sökningen misslyckades</string>
+    <string name="address_fallback_label">Adress</string>
 </resources>
