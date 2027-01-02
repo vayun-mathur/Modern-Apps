@@ -16,7 +16,7 @@
     <string name="websites_none">(inga)</string>
     <string name="no_name">(inget namn)</string>
     <string name="no_user">(ingen användare)</string>
-    <string name="passkey_detail_title">Passkey</string>
+    <string name="passkey_detail_title">Nyckel</string>
     <string name="passkey_rp_id">Förlitande parts ID</string>
     <string name="passkey_rp_name">Förlitande part</string>
     <string name="passkey_user_name">Användarnamn</string>
@@ -24,7 +24,7 @@
     <string name="passkey_credential_id">Inloggningsuppgifternas ID</string>
     <string name="passkey_created">Skapad</string>
     <string name="passkey_last_used">Senast använd</string>
-    <string name="section_passkeys">Passkeys</string>
+    <string name="section_passkeys">Nycklar</string>
     <string name="passkey_link_section">Länkad post</string>
     <string name="passkey_link_none">Inte länkad</string>
     <string name="passkey_link_auto">Matchades automatiskt</string>
@@ -35,8 +35,8 @@
     <string name="passkey_link_dialog_title">Länka till post</string>
     <string name="passkey_link_dialog_empty">Det finns inga poster att länka till</string>
     <string name="passkey_linked_message">Länkad till <xliff:g id="entry" example="Example Mail">%1$s</xliff:g></string>
-    <string name="passkey_unlinked_message">Länken till passkey togs bort</string>
-    <string name="passkey_count">%1$d</string>
+    <string name="passkey_unlinked_message">Länken till nyckeln togs bort</string>
+    <string name="passkey_count"><xliff:g id="count" example="2">%1$d</xliff:g></string>
     <string name="unlock_database">Lås upp Lösenord</string>
     <string name="import_csv_warning">Import av en CSV-fil lägger in okrypterade inloggningsuppgifter i den här appen. Ta bort exportfilen efter importen.</string>
     <string name="import_passwords">Importera lösenord</string>
@@ -48,16 +48,16 @@
     <string name="import_source_dashlane">Dashlane</string>
     <string name="import_source_apple">Apple Lösenord</string>
     <string name="import_source_proton_pass">Proton Pass</string>
-    <string name="cable_channel_name">Passkeys mellan enheter</string>
+    <string name="cable_channel_name">Nycklar mellan enheter</string>
     <string name="cable_starting">Startar begäran mellan enheter</string>
     <string name="cable_prompt_title">Fortsätta på din andra enhet?</string>
-    <string name="cable_prompt_subtitle">Verifiera för att godkänna denna passkey-begäran</string>
+    <string name="cable_prompt_subtitle">Verifiera för att godkänna begäran om den här nyckeln</string>
     <string name="cable_status_connecting">Ansluter</string>
     <string name="cable_status_advertising">Sänder ut via Bluetooth</string>
     <string name="cable_status_handshake">Utför säker handskakning</string>
     <string name="cable_status_waiting">Väntar på den andra enheten</string>
     <string name="cable_status_signed_in">Inloggad på din andra enhet</string>
-    <string name="cable_status_registered">Passkey skapades</string>
+    <string name="cable_status_registered">Nyckel skapades</string>
     <string name="cable_status_failed">Begäran misslyckades</string>
     <string name="cable_status_cancelled">Avbröts av den andra enheten</string>
     <string name="name_required">Namnet får inte vara tomt</string>
