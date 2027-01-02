@@ -1,3 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="session_now_playing_paused">Pausad</string>
+    <string name="car_call_mute">Stäng av ljudet</string>
+    <string name="car_media_play">Spela</string>
+    <string name="car_notifications_close_button">Stäng</string>
+    <string name="car_media_pause">Pausa</string>
+    <string name="car_media_nothing_playing">Inget spelas upp</string>
+    <string name="car_call_answer">Svara</string>
+    <string name="car_call_decline">Avböj</string>
+    <string name="state_connecting">Ansluter…</string>
+    <string name="pairing_wireless_cancel">Stoppa</string>
+    <string name="car_phone_tab_favorites">Favoriter</string>
+    <string name="session_now_playing_playing">Spelar</string>
+    <string name="session_now_playing">Spelas nu</string>
+    <string name="car_call_keypad">Knappsats</string>
+    <string name="car_call_resume">Fortsätt</string>
+    <string name="car_notifications_title">Aviseringar</string>
+    <string name="car_notifications_quick_reply_ok">OK</string>
+    <string name="car_media_seek_bar">Uppspelningsposition</string>
+    <string name="session_focus_none">Okänd</string>
+    <string name="car_nav_title">Navigering</string>
+    <string name="car_media_now_playing">Spelas nu</string>
+    <string name="messaging_open_settings">Öppna inställningar</string>
+    <string name="messaging_listener">Åtkomst till aviseringar</string>
 </resources>
