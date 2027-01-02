@@ -11,4 +11,14 @@
     <string name="retry">Försök igen</string>
     <string name="save">Spara</string>
     <string name="settings">Inställningar</string>
+    <string name="status_failed">Misslyckades</string>
+    <string name="state_expanded">Utfälld</string>
+    <string name="continue_action">Fortsätt</string>
+    <string name="cancelled">Avbruten</string>
+    <string name="change">Ändra</string>
+    <string name="loading">Läser in…</string>
+    <string name="status_unknown">Okänd</string>
+    <string name="status_label">Status</string>
+    <string name="status_cancelled">Avbruten</string>
+    <string name="state_collapsed">Hopfälld</string>
 </resources>
