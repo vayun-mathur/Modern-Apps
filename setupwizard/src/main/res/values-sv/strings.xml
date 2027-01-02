@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="skip">Hoppa över</string>
+    <string name="next">Nästa</string>
+    <string name="cancel">Avbryt</string>
+    <string name="restore">Återställ</string>
 </resources>
