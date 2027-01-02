@@ -4,7 +4,7 @@
     <string name="cancel">Avbryt</string>
     <string name="save">Spara</string>
     <string name="range_today">I dag</string>
-    <string name="details_pause_title">Pausa</string>
+    <string name="details_pause_title">Paus</string>
     <string name="dashboard_no_apps_title">Inga appar hittades</string>
     <string name="friction_continue">Fortsätt</string>
 </resources>
