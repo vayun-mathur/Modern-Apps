@@ -9,4 +9,21 @@
     <string name="play">Spela</string>
     <string name="save">Spara</string>
     <string name="search">Sök</string>
+    <string name="achievements_for">Prestationer</string>
+    <string name="tab_achievements">Prestationer</string>
+    <string name="pad_brake">Broms</string>
+    <string name="filter_locked">Låst</string>
+    <string name="pad_pair">Parkoppla</string>
+    <string name="pad_code_label">Parkopplingskod</string>
+    <string name="pad_pause">Pausa</string>
+    <string name="avatar_diamond">Diamant</string>
+    <string name="pad_connected">Ansluten</string>
+    <string name="pad_connect">Anslut</string>
+    <string name="pad_back_throw">Bakåt</string>
+    <string name="achievement_unlocked">Upplåst</string>
+    <string name="filter_unlocked">Upplåst</string>
+    <string name="yuu_import_action">Importera</string>
+    <string name="not_installed">Inte installerad</string>
+    <string name="achievement_locked">Låst</string>
+    <string name="tab_profile">Profil</string>
 </resources>
