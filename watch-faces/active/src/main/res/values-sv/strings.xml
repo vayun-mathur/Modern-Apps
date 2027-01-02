@@ -66,4 +66,5 @@
     <string name="opt_theme_color_pigeon">Duva</string>
     <string name="opt_theme_color_celadon">Celadon</string>
     <string name="opt_theme_color_autumn">Höst</string>
+    <string name="watch_face_name">Active</string>
 </resources>
