@@ -8,4 +8,11 @@
     <string name="play">Spela</string>
     <string name="retry">Försök igen</string>
     <string name="search">Sök</string>
+    <string name="subtitles_off">Av</string>
+    <string name="loading">Läser in…</string>
+    <string name="pause">Pausa</string>
+    <string name="details">Detaljer</string>
+    <string name="add_to_list_title">Lägg till i listan</string>
+    <string name="seek_position">Uppspelningsposition</string>
+    <string name="add_to_list">Lägg till i listan</string>
 </resources>
