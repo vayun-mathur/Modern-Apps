@@ -42,4 +42,5 @@
     <string name="opt_theme_color_montauk">Montauk</string>
     <string name="opt_theme_color_mariner">Sjöfarare</string>
     <string name="opt_theme_color_beetle">Skalbagge</string>
+    <string name="watch_face_name">Stephen Curry</string>
 </resources>
