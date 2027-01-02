@@ -5,4 +5,6 @@
     <string name="retry">Försök igen</string>
     <string name="settings">Inställningar</string>
     <string name="undo">Ångra</string>
+    <string name="a11y_clear_selection">Rensa markeringen</string>
+    <string name="lock_unlock">Lås upp</string>
 </resources>
