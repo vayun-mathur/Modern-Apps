@@ -173,4 +173,7 @@
     <string name="key_mismatch_body">Krypteringsnyckeln för den här personen stämmer inte med den som angavs i personens inbjudningslänk, så personen lades inte till. Be personen skicka en ny länk.</string>
     <string name="fab_location">Plats</string>
     <string name="uwb_permission_title">Hitta i närheten</string>
+    <string name="backup_menu_restore">Återställ</string>
+    <string name="ring_stop">Stoppa</string>
+    <string name="backup_import_continue">Fortsätt</string>
 </resources>
