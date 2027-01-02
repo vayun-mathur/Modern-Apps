@@ -34,15 +34,15 @@
     <string name="paste">Klistra in</string>
     <string name="new_name_label">Nytt namn</string>
     <plurals name="copied_n">
-        <item quantity="one">Kopierade <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
+        <item quantity="one">Kopierade <xliff:g id="count" example="1">%1$d</xliff:g> objekt</item>
         <item quantity="other">Kopierade <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
     </plurals>
     <plurals name="cut_n">
-        <item quantity="one">Klippte ut <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
+        <item quantity="one">Klippte ut <xliff:g id="count" example="1">%1$d</xliff:g> objekt</item>
         <item quantity="other">Klippte ut <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
     </plurals>
     <plurals name="ready_to_paste">
-        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> objekt redo att klistra in</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> objekt redo att klistra in</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> objekt redo att klistra in</item>
     </plurals>
     <string name="create_failed">Det gick inte att skapa objektet</string>
@@ -83,20 +83,20 @@
     <string name="delete_forever">Radera permanent</string>
     <string name="empty_trash">Töm papperskorgen</string>
     <plurals name="delete_permanently_title">
-        <item quantity="one">Radera <xliff:g id="count" example="3">%1$d</xliff:g> objekt permanent?</item>
+        <item quantity="one">Radera <xliff:g id="count" example="1">%1$d</xliff:g> objekt permanent?</item>
         <item quantity="other">Radera <xliff:g id="count" example="3">%1$d</xliff:g> objekt permanent?</item>
     </plurals>
     <string name="delete_permanently_message">Detta kan inte ångras. Mappar och vissa filer kan inte flyttas till papperskorgen.</string>
     <plurals name="moved_to_trash">
-        <item quantity="one">Flyttade <xliff:g id="count" example="3">%1$d</xliff:g> objekt till papperskorgen</item>
+        <item quantity="one">Flyttade <xliff:g id="count" example="1">%1$d</xliff:g> objekt till papperskorgen</item>
         <item quantity="other">Flyttade <xliff:g id="count" example="3">%1$d</xliff:g> objekt till papperskorgen</item>
     </plurals>
     <plurals name="restored_n">
-        <item quantity="one">Återställde <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
+        <item quantity="one">Återställde <xliff:g id="count" example="1">%1$d</xliff:g> objekt</item>
         <item quantity="other">Återställde <xliff:g id="count" example="3">%1$d</xliff:g> objekt</item>
     </plurals>
     <plurals name="deleted_forever_n">
-        <item quantity="one">Raderade <xliff:g id="count" example="3">%1$d</xliff:g> objekt permanent</item>
+        <item quantity="one">Raderade <xliff:g id="count" example="1">%1$d</xliff:g> objekt permanent</item>
         <item quantity="other">Raderade <xliff:g id="count" example="3">%1$d</xliff:g> objekt permanent</item>
     </plurals>
     <string name="trash_request_failed">Kunde inte öppna begäran om papperskorgen</string>
@@ -117,4 +117,6 @@
     <string name="search">Sök</string>
     <string name="share">Dela</string>
     <string name="unknown">Okänd</string>
+    <string name="searching_files">Söker…</string>
+    <string name="cd_clear_selection">Rensa markeringen</string>
 </resources>
