@@ -34,4 +34,5 @@
     <string name="cancel">Avbryt</string>
     <string name="close">Stäng</string>
     <string name="today">I dag</string>
+    <string name="swap_units">Byt enheter</string>
 </resources>
