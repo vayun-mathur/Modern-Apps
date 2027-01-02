@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="opt_theme_color_autumn">Höst</string>
+    <string name="opt_theme_color_iris">Iris</string>
+    <string name="opt_theme_color_redeye">Rödöga</string>
+    <string name="opt_theme_color_flare">Ljusblixt</string>
+    <string name="opt_theme_color_petal">Blomblad</string>
+    <string name="opt_theme_color_dusk">Skymning</string>
+    <string name="opt_theme_color_unicorn">Enhörning</string>
+    <string name="opt_theme_color_pistachio">Pistasch</string>
+    <string name="opt_theme_color_olive">Oliv</string>
+    <string name="opt_theme_color_sunbeam">Solstråle</string>
+    <string name="opt_theme_color_pigeon">Duva</string>
+    <string name="opt_theme_color_lemongrass">Citrongräs</string>
+    <string name="opt_theme_color_indigo">Indigo</string>
+    <string name="opt_theme_color_fog">Dimma</string>
+    <string name="opt_theme_color_system">System</string>
+    <string name="opt_theme_color_cosmic">Kosmisk</string>
+    <string name="opt_theme_color_grapefruit">Grapefrukt</string>
+    <string name="opt_theme_color_bloom">Blomning</string>
+    <string name="opt_theme_color_beetle">Skalbagge</string>
+    <string name="opt_theme_color_parakeet">Undulat</string>
+    <string name="opt_theme_color_canyon">Kanyon</string>
+    <string name="opt_theme_color_obsidian">Obsidian</string>
+    <string name="opt_theme_color_cottoncandy">Sockervadd</string>
+    <string name="opt_theme_color_rosebush">Rosbuske</string>
+    <string name="opt_theme_color_tourmaline">Turmalin</string>
+    <string name="opt_theme_color_ooze">Slam</string>
+    <string name="opt_theme_color_peacock">Påfågel</string>
+    <string name="cfg_theme_color">Färg</string>
+    <string name="opt_theme_color_freeze">Frysning</string>
+</resources>
