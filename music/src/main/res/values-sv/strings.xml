@@ -45,4 +45,35 @@
     <string name="label_queue">Kö</string>
     <string name="a11y_dismiss">Avfärda</string>
     <string name="a11y_shuffle_off">Av</string>
+    <string name="empty_artists_title">Inga artister ännu</string>
+    <string name="empty_songs_title">Inga låtar ännu</string>
+    <string name="empty_albums_message">Album på enheten visas här.</string>
+    <string name="a11y_repeat_all">Alla spår</string>
+    <string name="a11y_cast_preparing">Förbereder spåret för <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>. Koppla från</string>
+    <string name="empty_playlists_message">Spellistor du skapar visas här.</string>
+    <string name="a11y_open_album">Öppna album</string>
+    <string name="a11y_shuffle_all">Spela alla låtar i slumpmässig ordning</string>
+    <string name="a11y_cast_connected_to">Spelar upp på <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g>. Koppla från</string>
+    <string name="empty_playlists_title">Inga spellistor ännu</string>
+    <string name="empty_albums_title">Inga album ännu</string>
+    <string name="a11y_seek_position"><xliff:g id="position" example="1:00">%1$s</xliff:g> av <xliff:g id="duration" example="4:00">%2$s</xliff:g></string>
+    <string name="empty_songs_message">Musik på enheten visas här.</string>
+    <string name="empty_artists_message">Artister på enheten visas här.</string>
+    <string name="a11y_repeat_one">Aktuellt spår</string>
+    <string name="audio_preview_default_title">Ljud</string>
+    <string name="label_lyrics">Låttext</string>
+    <string name="a11y_open_artist">Öppna artist</string>
+    <string name="a11y_cast_connecting">Ansluter till uppspelningsenheten</string>
+    <string name="a11y_show_album_art">Visa albumomslag</string>
+    <string name="a11y_show_lyrics">Visa låttext</string>
+    <string name="car_empty">Inga objekt</string>
+    <string name="cast_picker_unavailable">Enhetsväljaren är inte tillgänglig</string>
+    <string name="a11y_open_now_playing">Öppna Spelas nu</string>
+    <string name="a11y_remove_from_playlist">Ta bort från spellistan</string>
+    <string name="cast_connect_failed">Kunde inte starta överföringen</string>
+    <string name="audio_preview_error">Kunde inte spela upp ljudet</string>
+    <plurals name="car_item_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> objekt</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> objekt</item>
+    </plurals>
 </resources>
