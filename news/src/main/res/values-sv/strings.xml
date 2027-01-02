@@ -2,4 +2,7 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="retry">Försök igen</string>
     <string name="search">Sök</string>
+    <string name="curated_feed_save">Spara</string>
+    <string name="curated_feed_delete_confirm">Ta bort</string>
+    <string name="curated_feed_cancel">Avbryt</string>
 </resources>
