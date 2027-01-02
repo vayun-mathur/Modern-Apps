@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="nav_home">Hem</string>
     <string name="app_name">Appbutik</string>
     <string name="uninstall">Avinstallera</string>
     <string name="view_in_play_store">Visa i Play Butik</string>
     <string name="installed">Installerad</string>
-    <string name="installed_2">Installerad %1$s</string>
-    <string name="uninstall_3">Avinstallera %1$s?</string>
-    <string name="this_will_uninstall_you_can_reinstall_la">%1$s tas bort. Du kan installera appen igen när som helst.</string>
+    <string name="installed_2">Installerad <xliff:g id="version" example="1.2.3">%1$s</xliff:g></string>
+    <string name="uninstall_3">Avinstallera <xliff:g id="app_name" example="Notes">%1$s</xliff:g>?</string>
+    <string name="this_will_uninstall_you_can_reinstall_la"><xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g> tas bort. Du kan installera appen igen när som helst.</string>
     <string name="sources_all_disabled">Alla källor är avstängda, så det finns inget att bläddra, söka eller uppdatera från.</string>
     <string name="nav_search">Sök</string>
     <string name="nav_updates">Uppdateringar</string>
@@ -16,7 +16,7 @@
     <string name="source_chip_play">Play Butik</string>
     <string name="source_chip_accrescent">Accrescent</string>
     <string name="filter_all">Alla</string>
-    <string name="filter_with_count">%1$s (%2$d)</string>
+    <string name="filter_with_count"><xliff:g id="filter" example="F-Droid">%1$s</xliff:g> (<xliff:g id="count" example="12">%2$d</xliff:g>)</string>
     <string name="section_modern_apps">Från Modern Apps</string>
     <string name="section_modern_apps_subtitle">Byggd i samma kodförråd och signerad med samma nyckel som den här butiken</string>
     <string name="section_play_top_charts">Populärt i Play Butik</string>
@@ -30,82 +30,82 @@
     <string name="sync_step_fdroid">Kontrollerar F-Droid-byggen…</string>
     <string name="sync_step_modern_apps">Kontrollerar Modern Apps…</string>
     <plurals name="sync_done">
-        <item quantity="one">Katalogen har uppdaterats: %1$d appar</item>
-        <item quantity="other">Katalogen har uppdaterats: %1$d appar</item>
+        <item quantity="one">Katalogen har uppdaterats: <xliff:g id="count" example="1">%1$d</xliff:g> appar</item>
+        <item quantity="other">Katalogen har uppdaterats: <xliff:g id="count" example="42">%1$d</xliff:g> appar</item>
     </plurals>
-    <string name="sync_failed_all">Ingen av källorna kunde synkroniseras. Din befintliga katalog är oförändrad.</string>
-    <string name="sync_failed_fdroid">F-Droid kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
+    <string name="sync_failed_all">Det gick inte att synkronisera någon av källorna.</string>
+    <string name="sync_failed_fdroid">Det gick inte att synkronisera F-Droid.</string>
     <string name="sync_failed_modern_apps">Modern Apps kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
     <string name="sync_all_sources_off">Inget att synkronisera. Alla källor är avstängda.</string>
-    <string name="play_unavailable">Resultat från Play Butik är inte tillgängliga: %1$s</string>
+    <string name="play_unavailable">Resultat från Play Butik är inte tillgängliga: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="play_rate_limited">Play Butik begränsar förfrågningar. Väntar innan nästa försök…</string>
     <string name="search_prompt_title">Sök i alla källor samtidigt</string>
-    <string name="search_prompt_message">Modern Apps och F-Droid svarar direkt från telefonen; resultat från Play kommer strax efter.</string>
-    <string name="search_no_results_title">Inga resultat för ”%1$s”</string>
+    <string name="search_prompt_message">Sök efter app- eller paketnamn.</string>
+    <string name="search_no_results_title">Inga resultat för ”<xliff:g id="query" example="weather">%1$s</xliff:g>”</string>
     <string name="search_no_results_message">Prova en kortare sökning eller en del av paketnamnet.</string>
     <string name="library_empty_title">Inget matchar det här filtret</string>
     <string name="library_empty_message">Appar du installerar listas här, grupperade efter källan som erbjuder dem.</string>
-    <string name="update_all">Uppdatera alla (%1$d)</string>
+    <string name="update_all">Uppdatera alla (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
     <string name="action_check_again">Kontrollera igen</string>
     <string name="all_apps_up_to_date">Allt är uppdaterat</string>
-    <string name="updates_empty_message">Källor kontrolleras i bakgrunden var tolfte timme via Wi-Fi.</string>
+    <string name="updates_empty_message">Källorna kontrolleras var 12:e timme via Wi-Fi.</string>
     <string name="updates_checking">Kontrollerar uppdateringar…</string>
-    <string name="updates_last_checked">Senast kontrollerad %1$s</string>
+    <string name="updates_last_checked">Senast kontrollerad <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
     <string name="updates_notification_body">Öppna Appbutik för att granska och installera dem.</string>
-    <string name="updates_confirm_notification_body">Android låter bara Appbutik uppdatera appar som den själv har installerat, så dessa kräver att du trycker. Öppna Appbutik för att installera dem.</string>
+    <string name="updates_confirm_notification_body">Tryck för att bekräfta och installera uppdateringar.</string>
     <string name="updates_channel_name">Appuppdateringar</string>
     <string name="updates_channel_description">Meddelar när appar du har installerat här har en nyare version.</string>
     <string name="setting_auto_install_updates_title">Installera uppdateringar automatiskt</string>
-    <string name="setting_auto_install_updates_summary">Installera uppdateringar så snart de hittas utan att du behöver trycka. När funktionen är avstängd väntar uppdateringar tills du trycker på Uppdatera. Appar som den här butiken har installerat uppdateras ändå utan att fråga varje gång; allt annat ger bara en avisering.</string>
+    <string name="setting_auto_install_updates_summary">Installera uppdateringar för butiksappar automatiskt och avisera om övriga.</string>
     <plurals name="updates_count">
-        <item quantity="one">%1$d uppdatering tillgänglig</item>
-        <item quantity="other">%1$d uppdateringar tillgängliga</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> uppdatering tillgänglig</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> uppdateringar tillgängliga</item>
     </plurals>
     <plurals name="updates_confirm_count">
-        <item quantity="one">%1$d uppdatering behöver din bekräftelse</item>
-        <item quantity="other">%1$d uppdateringar behöver din bekräftelse</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> uppdatering behöver din bekräftelse</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> uppdateringar behöver din bekräftelse</item>
     </plurals>
     <plurals name="updates_installing">
-        <item quantity="one">Installerar %1$d uppdatering…</item>
-        <item quantity="other">Installerar %1$d uppdateringar…</item>
+        <item quantity="one">Installerar <xliff:g id="count" example="1">%1$d</xliff:g> uppdatering…</item>
+        <item quantity="other">Installerar <xliff:g id="count" example="3">%1$d</xliff:g> uppdateringar…</item>
     </plurals>
     <plurals name="updates_installed">
-        <item quantity="one">Installerade %1$d uppdatering</item>
-        <item quantity="other">Installerade %1$d uppdateringar</item>
+        <item quantity="one">Installerade <xliff:g id="count" example="1">%1$d</xliff:g> uppdatering</item>
+        <item quantity="other">Installerade <xliff:g id="count" example="3">%1$d</xliff:g> uppdateringar</item>
     </plurals>
-    <string name="updates_progress">Uppdaterar %1$s: %2$d av %3$d</string>
+    <string name="updates_progress">Uppdaterar <xliff:g id="app_name" example="Notes">%1$s</xliff:g>: <xliff:g id="current" example="1">%2$d</xliff:g> av <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <plurals name="updates_batch_installed">
-        <item quantity="one">Uppdaterade %1$d app</item>
-        <item quantity="other">Uppdaterade %1$d appar</item>
+        <item quantity="one">Uppdaterade <xliff:g id="count" example="1">%1$d</xliff:g> app</item>
+        <item quantity="other">Uppdaterade <xliff:g id="count" example="4">%1$d</xliff:g> appar</item>
     </plurals>
-    <string name="updates_batch_partial">Uppdaterade %1$d av %2$d. Resten misslyckades: %3$s</string>
+    <string name="updates_batch_partial">Uppdaterade <xliff:g id="updated_count" example="2">%1$d</xliff:g> av <xliff:g id="total" example="3">%2$d</xliff:g>. Resten misslyckades: <xliff:g id="reason" example="Network error">%3$s</xliff:g></string>
     <string name="action_install">Installera</string>
     <string name="action_update">Uppdatera</string>
     <string name="action_dismiss">Avfärda</string>
     <string name="action_read_more">Läs mer</string>
     <string name="action_show_less">Visa mindre</string>
     <string name="stage_preparing">Förbereder…</string>
-    <string name="stage_downloading">Hämtar %1$d%%</string>
+    <string name="stage_downloading">Hämtar <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
     <string name="stage_verifying">Kontrollerar hämtningen…</string>
     <string name="stage_installing">Installerar…</string>
-    <string name="stage_failed">Misslyckades: %1$s</string>
-    <string name="install_started">Installerar %1$s</string>
-    <string name="install_started_unverified">Installerar %1$s, overifierad</string>
-    <string name="install_blocked">%1$s blockerades: %2$s</string>
-    <string name="install_failed">Kunde inte installera %1$s</string>
-    <string name="install_failed_reason">Kunde inte installera %1$s: %2$s</string>
+    <string name="stage_failed">Misslyckades: <xliff:g id="reason" example="Network error">%1$s</xliff:g></string>
+    <string name="install_started">Installerar <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
+    <string name="install_started_unverified">Installerar <xliff:g id="app_name" example="Notes">%1$s</xliff:g>, overifierad</string>
+    <string name="install_blocked"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> blockerades: <xliff:g id="reason" example="Signature mismatch">%2$s</xliff:g></string>
+    <string name="install_failed">Kunde inte installera <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
+    <string name="install_failed_reason">Kunde inte installera <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g>: <xliff:g id="reason" example="Not enough storage">%2$s</xliff:g></string>
     <string name="install_failure_incompatible">den är inte byggd för den här enheten</string>
     <string name="install_failure_storage">inte tillräckligt med lagringsutrymme</string>
     <string name="install_failure_conflict">den står i konflikt med en redan installerad version</string>
     <string name="install_failure_unknown">systemet avvisade den</string>
     <string name="uninstaller_unavailable">Kunde inte öppna avinstalleraren</string>
-    <string name="share_app_text">%1$s: %2$s</string>
+    <string name="share_app_text"><xliff:g id="app_name" example="Notes">%1$s</xliff:g>: <xliff:g id="url" example="https://f-droid.org/packages/org.example.notes">%2$s</xliff:g></string>
     <string name="fact_rating">Betyg</string>
     <string name="fact_installs">Installationer</string>
     <string name="fact_size">Storlek</string>
     <string name="fact_rated">Betygsatt</string>
     <string name="fact_version">Version</string>
-    <string name="version_update">%1$s → %2$s</string>
+    <string name="version_update"><xliff:g id="current_version" example="1.2">%1$s</xliff:g> → <xliff:g id="new_version" example="1.3">%2$s</xliff:g></string>
     <string name="detail_whats_new">Nyheter</string>
     <string name="detail_package">Paket</string>
     <string name="detail_license">Licens</string>
@@ -117,9 +117,9 @@
     <string name="link_website">Webbplats</string>
     <string name="link_source">Källkod</string>
     <string name="link_privacy">Integritetspolicy</string>
-    <string name="detail_install_blocked">Installationen blockerades: %1$s</string>
-    <string name="detail_checked_on_install">Kontrollerad vid installation: %1$s</string>
-    <string name="detail_installed_unverified">Installerad utan verifiering: %1$s</string>
+    <string name="detail_install_blocked">Installationen blockerades: <xliff:g id="reason" example="Signature mismatch">%1$s</xliff:g></string>
+    <string name="detail_checked_on_install">Kontrollerad vid installation: <xliff:g id="detail" example="SHA-256 verified">%1$s</xliff:g></string>
+    <string name="detail_installed_unverified">Installerad utan verifiering: <xliff:g id="reason" example="No signing metadata">%1$s</xliff:g></string>
     <string name="trust_play_title">Google Play</string>
     <string name="source_play">Play Butik (anonym)</string>
     <string name="nav_sources">Källor</string>
@@ -132,7 +132,7 @@
     <string name="section_fdroid_recent">Nytt på F-Droid</string>
     <string name="section_fdroid_recent_subtitle">De senaste byggena på F-Droid</string>
     <string name="sync_step_proprietary">Kontrollerar den proprietära spegeln…</string>
-    <string name="sync_failed_proprietary">Den proprietära spegeln kunde inte synkroniseras. Dess befintliga appar är oförändrade.</string>
+    <string name="sync_failed_proprietary">Det gick inte att synkronisera den proprietära källan.</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="close">Stäng</string>
@@ -140,4 +140,5 @@
     <string name="open">Öppna</string>
     <string name="retry">Försök igen</string>
     <string name="search">Sök</string>
+    <string name="browse_empty_title">Inget här ännu</string>
 </resources>
