@@ -48,7 +48,7 @@
     <string name="update_all">Uppdatera alla (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
     <string name="action_check_again">Kontrollera igen</string>
     <string name="all_apps_up_to_date">Allt är uppdaterat</string>
-    <string name="updates_empty_message">Källorna kontrolleras var 12:e timme via Wi-Fi.</string>
+    <string name="updates_empty_message">Uppdateringar kontrolleras var 12:e timme via Wi-Fi.</string>
     <string name="updates_checking">Kontrollerar uppdateringar…</string>
     <string name="updates_last_checked">Senast kontrollerad <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
     <string name="updates_notification_body">Öppna Appbutik för att granska och installera dem.</string>
@@ -56,7 +56,7 @@
     <string name="updates_channel_name">Appuppdateringar</string>
     <string name="updates_channel_description">Meddelar när appar du har installerat här har en nyare version.</string>
     <string name="setting_auto_install_updates_title">Installera uppdateringar automatiskt</string>
-    <string name="setting_auto_install_updates_summary">Installera uppdateringar för butiksappar automatiskt och avisera om övriga.</string>
+    <string name="setting_auto_install_updates_summary">Appar som butiken har installerat uppdateras automatiskt. Övriga ger bara en avisering.</string>
     <plurals name="updates_count">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> uppdatering tillgänglig</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> uppdateringar tillgängliga</item>
