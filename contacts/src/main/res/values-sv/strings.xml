@@ -54,7 +54,7 @@
     <string name="grant_calendar_permissions">Ge kalenderbehörighet</string>
     <string name="delete_selected_contacts_title">Ta bort valda kontakter</string>
     <plurals name="delete_selected_contacts_confirm">
-        <item quantity="one">Vill du verkligen ta bort den <xliff:g id="count" example="5">%1$d</xliff:g> valda kontakten? Detta kan inte ångras.</item>
+        <item quantity="one">Vill du verkligen ta bort den <xliff:g id="count" example="1">%1$d</xliff:g> valda kontakten? Detta kan inte ångras.</item>
         <item quantity="other">Vill du verkligen ta bort de <xliff:g id="count" example="5">%1$d</xliff:g> valda kontakterna? Detta kan inte ångras.</item>
     </plurals>
     <plurals name="selected_count">
@@ -97,7 +97,7 @@
     <string name="enter_custom_label">Ange anpassad etikett</string>
     <string name="sim_limited_fields_hint">SIM-kontakter lagrar endast namn, telefon och e-post.</string>
     <string name="sim_name_or_phone_required">Ange ett namn eller telefonnummer</string>
-    <string name="sim_slot_label">SIM %1$d</string>
+    <string name="sim_slot_label">SIM <xliff:g id="slot" example="1">%1$d</xliff:g></string>
     <string name="save_failed">Det gick inte att spara</string>
     <string name="no_contacts_yet">Inga kontakter ännu</string>
     <string name="no_contacts_yet_message">Tryck på lägg till-knappen för att skapa din första kontakt.</string>
@@ -110,7 +110,7 @@
         <item quantity="other">Välj vart <xliff:g id="count" example="3">%1$d</xliff:g> kontakter ska flyttas</item>
     </plurals>
     <string name="move_to_sim_warning_title">Viss information får inte plats på SIM-kortet</string>
-    <string name="move_to_sim_warning_body">Endast namn, telefonnummer och e-postadress sparas på <xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g>. Följande går förlorat: <xliff:g id="dropped" example="foto, adresser">%2$s</xliff:g>.</string>
+    <string name="move_to_sim_warning_body">Endast namn, telefonnummer och e-postadress sparas på <xliff:g id="sim_label" example="SIM 1">%1$s</xliff:g>. Följande går förlorat: <xliff:g id="dropped" example="photo, addresses">%2$s</xliff:g>.</string>
     <string name="move_dropped_photo">foto</string>
     <string name="move_dropped_extra_phones">ytterligare telefonnummer</string>
     <string name="move_dropped_extra_emails">ytterligare e-postadresser</string>
@@ -149,4 +149,6 @@
     <string name="save">Spara</string>
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
+    <string name="group_expanded">Utfälld</string>
+    <string name="group_collapsed">Hopfälld</string>
 </resources>
