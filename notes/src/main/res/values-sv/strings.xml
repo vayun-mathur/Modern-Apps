@@ -18,4 +18,11 @@
     <string name="no_app_found">Ingen app kan öppna den här länken</string>
     <string name="rename">Byt namn</string>
     <string name="search">Sök</string>
+    <string name="ink_color_yellow">Gul</string>
+    <string name="ink_color_blue">Blå</string>
+    <string name="ink_color_silver">Silver</string>
+    <string name="journal_today">I dag</string>
+    <string name="ink_color_green">Grön</string>
+    <string name="ink_color_purple">Lila</string>
+    <string name="clear_search">Rensa sökningen</string>
 </resources>
