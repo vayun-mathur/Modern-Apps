@@ -1,3 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="trophy_silver">Silver</string>
+    <string name="touch_brake_desc">Broms</string>
+    <string name="touch_item_back">Bakåt</string>
+    <string name="touch_brake">Broms</string>
+    <string name="garage_loading">Läser in…</string>
+    <string name="race_resume">Fortsätt</string>
+    <string name="stat_speed">Hastighet</string>
+    <string name="race_paused">Pausad</string>
 </resources>
