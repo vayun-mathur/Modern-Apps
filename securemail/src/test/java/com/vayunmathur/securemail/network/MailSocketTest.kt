@@ -152,4 +152,43 @@ class MailSocketTest {
         MailSocket.putU16(buf, 1, 0xABCD)
         assertEquals(0xABCD, MailSocket.readU16(buf, 1))
     }
+
+    @Test
+    fun wkdRequestFramesMatchWsProtocol() {
+        assertEquals(
+            """{"op":"wkd","id":"wkd-1","email":"alice@example.org"}""",
+            wkdEmailFrame("wkd-1", "alice@example.org"),
+        )
+        assertEquals(
+            """{"op":"wkd","id":"wkd-2","fingerprint":"0123456789ABCDEF0123456789ABCDEF01234567"}""",
+            wkdFingerprintFrame("wkd-2", "0123456789ABCDEF0123456789ABCDEF01234567"),
+        )
+    }
+
+    @Test
+    fun parseWkdRespFoundNotFoundAndMalformed() {
+        val found = parseWkdResp("""{"op":"wkd_result","id":"wkd-1","found":true,"key_b64":"AAEC","extra":1}""")!!
+        assertEquals("wkd-1", found.id)
+        assertTrue(found.found)
+        assertContentEquals(byteArrayOf(0, 1, 2), found.keyBytes)
+
+        val missing = parseWkdResp("""{"op":"wkd_result","id":"wkd-2","found":false}""")!!
+        assertEquals("wkd-2", missing.id)
+        assertEquals(false, missing.found)
+        assertNull(missing.keyBytes)
+
+        val badB64 = parseWkdResp("""{"op":"wkd_result","id":"wkd-3","found":true,"key_b64":"!!!"}""")!!
+        assertEquals("wkd-3", badB64.id)
+        assertEquals(false, badB64.found)
+        assertNull(badB64.keyBytes)
+
+        val emptyKey = parseWkdResp("""{"op":"wkd_result","id":"wkd-4","found":true,"key_b64":""}""")!!
+        assertEquals("wkd-4", emptyKey.id)
+        assertEquals(false, emptyKey.found)
+        assertNull(emptyKey.keyBytes)
+
+        assertNull(parseWkdResp("""{"op":"other","id":"wkd-5","found":false}"""))
+        assertNull(parseWkdResp("""{"op":"wkd_result","id":"","found":false}"""))
+        assertNull(parseWkdResp("not valid json"))
+    }
 }

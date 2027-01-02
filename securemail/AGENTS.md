@@ -16,10 +16,10 @@ _Install: ./install securemail (dev by default)._
 - PGP key generation/encrypt/decrypt/sign via the native Rust core (`Pgp` in `:library:e2ee-openpgp`, rPGP in `libe2ee_pgp.so`) — no BouncyCastle
 - Biometric-gated unlock: the Keystore-wrapped private key is unwrapped before any mail composes
 - Aliases, drafts, outbox retry, and WKD/VKS key lookup for external recipients
-**Architecture / data-flow:** `ui/` Compose screens → `platform/MailViewModel` (+ `AliasController`, `DraftsController`) → `data/` Room stores (`MailRepository`, `MailStore`, `InboundStore`) fed by `service/MailSocketService` over `network/MailSocket` (REST + WebSocket) and `platform/MailSyncWorker`; crypto in `domain/pgp/PgpCrypto` + `platform/crypto/KeyManager`. Unlike `email/`, there is no raw IMAP/SMTP and no `network.Networking` object — `network/MailSocket` is the sole network entry point.
+**Architecture / data-flow:** `ui/` Compose screens → `platform/MailViewModel` (+ `AliasController`, `DraftsController`) → `data/` Room stores (`MailRepository`, `MailStore`, `InboundStore`) fed by `service/MailSocketService` over `network/MailSocket` (WebSocket) and `platform/MailSyncWorker`; crypto in `domain/pgp/PgpCrypto` + `platform/crypto/KeyManager`. Unlike `email/`, there is no raw IMAP/SMTP and no `network.Networking` object — `network/MailSocket` is the sole network entry point.
 **Entry points + reading order:** `Route` (`Loading` / `Onboarding` / `Lock` / `Inbox(folder)` / `Composer` / `Reader(messageId)` / `Out` / `Settings` / `DeleteForeverDialog(messageIds, emptyTrash)` / `MessageDetailsDialog(messageId)`) → `MainActivity.kt` (incoming `SEND`/`SENDTO`/watch open-on-phone intents validated through `intents/SecureMailIntentContract`) → `Navigation.kt` (`rememberLoadingNavBackStack` with `LoadingPage()` rendering `ui/SecureMailLoadingScreen.kt` inside the Inbox bottom bar until `MailViewModel.hasLoaded` emits; `Inbox` and `Out` pair with `Reader` in two-pane mode via `ListPage(detailPlaceholder = { MailDetailPlaceholder() })` + `ListDetailPage()` and `pushOrReplace`) → `platform/MailViewModel.kt` → `data/MailRepository.kt` → `network/MailSocket.kt`.
 **Gotchas:**
-- `networkSecurity` allows only first-party `mail.maemail.org` and `api.maproj.org` pinned to `TrustTier.FIRST_PARTY`; external recipient WKD/VKS lookups route through `https://api.maproj.org/api/mail/wkd`.
+- `networkSecurity` allows only first-party `mail.maemail.org` pinned to `TrustTier.FIRST_PARTY`; external recipient WKD/VKS lookups run over `wss://mail.maemail.org/mail/ws` (`wkd` / `wkd_result`).
 - `MainActivity` is a `MaFragmentActivity` with `autoSetContent = false`: composition is deferred until `unlockIfReady` (which checks Keystore identity off the main thread) succeeds — don't set content before the key gate.
 - `android:allowBackup="false"` and deny-all `res/xml/data_extraction_rules.xml` keep vault DB, Keystore-wrapped keys, and config off cloud backup and device transfer.
 - `:library:e2ee-openpgp` provides the PGP surface and securemail is its only consumer, so non-mail apps don't link rPGP — keep the PGP surface here, not in shared code.
@@ -47,8 +47,9 @@ _Install: ./install securemail (dev by default)._
 - com/vayunmathur/securemail/domain/pgp/PgpCrypto.kt — `Pgp` (rPGP) wrapper surface
 ### intents/ — validated exported IPC contracts
 - com/vayunmathur/securemail/intents/SecureMailIntentContract.kt — sanitizes `MainActivity` `SEND`/`SENDTO`/`mailto:`/watch intents, validates `BootReceiver` actions, rejects app-private `file://` URIs
-### network/ — relay REST + WebSocket (sole network entry)
+### network/ — relay WebSocket (sole network entry)
 - com/vayunmathur/securemail/network/MailSocket.kt
+- com/vayunmathur/securemail/network/MailSocketWkd.kt — internal `wkd` / `wkd_result` JSON WS codec & lookup helper
 ### platform/ — ViewModel, controllers, key gate, sync
 - com/vayunmathur/securemail/platform/MailViewModel.kt
 - com/vayunmathur/securemail/platform/MailViewModelActions.kt — folder/read/envelope extensions on `MailViewModel`

@@ -17,7 +17,6 @@ import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
 import com.vayunmathur.securemail.domain.mail.MessageEnvelope
 import com.vayunmathur.securemail.domain.mail.MimeCodec
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
-import com.vayunmathur.securemail.network.KeyLookupHttp
 import com.vayunmathur.securemail.network.MailSocket
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
@@ -169,8 +168,8 @@ private suspend fun resolveWkdKey(
     repo: MailStore,
     clean: String,
 ): KeyLookupPolicy.RecipientTrust? {
-    val url = KeyLookupPolicy.wkdProxyUrl(clean) ?: return null
-    val wkd = KeyLookupHttp.fetchWkdKey(url) ?: return null
+    val normalized = KeyLookupPolicy.normalizeWkdEmail(clean) ?: return null
+    val wkd = MailSocket.lookupWkdByEmail(normalized) ?: return null
     val fp =
         runCatching { PgpCrypto.fingerprintHex(wkd) }
             .onFailure { e -> Log.status(ACTIONS_TAG, "fingerprint extraction failed for WKD key", e) }

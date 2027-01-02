@@ -44,20 +44,20 @@ class KeyLookupPolicyAndConfigTest {
         assertTrue(lost is SendDecision.NeedsKeyChangeAck)
     }
 
-    @Test fun `wkd proxy urls route through first-party api maproj org`() {
-        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("no-at-sign"))
-        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("@x.org"))
-        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("a@"))
-        assertEquals(null, KeyLookupPolicy.wkdProxyUrl("a@localhost"))
+    @Test fun `wkd normalization validates emails and fingerprints for relay ws lookup`() {
+        assertEquals(null, KeyLookupPolicy.normalizeWkdEmail("no-at-sign"))
+        assertEquals(null, KeyLookupPolicy.normalizeWkdEmail("@x.org"))
+        assertEquals(null, KeyLookupPolicy.normalizeWkdEmail("a@"))
+        assertEquals(null, KeyLookupPolicy.normalizeWkdEmail("a@localhost"))
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?email=Ada%40example.org",
-            KeyLookupPolicy.wkdProxyUrl("Ada@Example.ORG"),
+            "Ada@example.org",
+            KeyLookupPolicy.normalizeWkdEmail("Ada@Example.ORG"),
         )
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?fingerprint=0123456789ABCDEF0123456789ABCDEF01234567",
-            KeyLookupPolicy.wkdFingerprintProxyUrl("0123456789abcdef0123456789abcdef01234567"),
+            "0123456789ABCDEF0123456789ABCDEF01234567",
+            KeyLookupPolicy.normalizeWkdFingerprint("0123456789abcdef0123456789abcdef01234567"),
         )
-        assertEquals(null, KeyLookupPolicy.wkdFingerprintProxyUrl("not-a-fingerprint"))
+        assertEquals(null, KeyLookupPolicy.normalizeWkdFingerprint("not-a-fingerprint"))
     }
 
     @Test fun `mail config round trips identity and sync time`() =

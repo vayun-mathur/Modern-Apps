@@ -102,25 +102,27 @@ class KeyLookupPolicyTest {
     }
 
     @Test
-    fun wkdProxyUrls() {
+    fun wkdNormalization() {
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?email=Alice%40proton.me",
-            KeyLookupPolicy.wkdProxyUrl("Alice@proton.me"),
+            "Alice@proton.me",
+            KeyLookupPolicy.normalizeWkdEmail("Alice@proton.me"),
         )
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?email=Joe.Doe%40example.org",
-            KeyLookupPolicy.wkdProxyUrl("Joe.Doe@Example.ORG"),
+            "Joe.Doe@example.org",
+            KeyLookupPolicy.normalizeWkdEmail("  Joe.Doe@Example.ORG  "),
         )
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?email=a%2Bb%40proton.me",
-            KeyLookupPolicy.wkdProxyUrl("a+b@proton.me"),
+            "a+b@proton.me",
+            KeyLookupPolicy.normalizeWkdEmail("a+b@proton.me"),
         )
-        assertNull(KeyLookupPolicy.wkdProxyUrl("not-an-address"))
-        assertNull(KeyLookupPolicy.wkdProxyUrl("alice@localhost"))
+        assertNull(KeyLookupPolicy.normalizeWkdEmail("not-an-address"))
+        assertNull(KeyLookupPolicy.normalizeWkdEmail("alice@localhost"))
+        assertNull(KeyLookupPolicy.normalizeWkdEmail("a b@example.org"))
         assertEquals(
-            "https://api.maproj.org/api/mail/wkd?fingerprint=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            KeyLookupPolicy.wkdFingerprintProxyUrl("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            KeyLookupPolicy.normalizeWkdFingerprint("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
         )
-        assertNull(KeyLookupPolicy.wkdFingerprintProxyUrl("1234"))
+        assertNull(KeyLookupPolicy.normalizeWkdFingerprint("1234"))
+        assertNull(KeyLookupPolicy.normalizeWkdFingerprint("GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"))
     }
 }

@@ -65,22 +65,22 @@ class SenderKeysTest {
             assertEquals(own.fingerprintHex, cached.fingerprintHex)
         }
 
-    @Test fun `own directory miss and null armor fall through to first-party WKD proxy`() =
+    @Test fun `own directory miss and null armor fall through to socket WKD lookup`() =
         runBlocking {
             val store = FakeMailStore()
-            val urls = mutableListOf<String>()
+            val queried = mutableListOf<String>()
             val hit =
                 SenderKeys.resolve(
                     "own@maemail.org",
                     store,
                     ownDirectory = { MailSocket.KeyResult(it, null) },
-                    wkdFetch = { url ->
-                        urls += url
+                    wkdFetch = { email ->
+                        queried += email
                         ada.armoredPublic
                     },
                 )
             assertEquals(ada.armoredPublic, hit)
-            assertEquals(listOf("https://api.maproj.org/api/mail/wkd?email=own%40maemail.org"), urls)
+            assertEquals(listOf("own@maemail.org"), queried)
             assertEquals("Wkd", store.keys.byAddress["own@maemail.org"]?.source)
         }
 

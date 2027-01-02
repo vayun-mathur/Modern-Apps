@@ -5,7 +5,6 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.securemail.domain.mail.AddressValidator
 import com.vayunmathur.securemail.domain.mail.KeyLookupPolicy
 import com.vayunmathur.securemail.domain.pgp.PgpCrypto
-import com.vayunmathur.securemail.network.KeyLookupHttp
 import com.vayunmathur.securemail.network.MailSocket
 import kotlinx.coroutines.CancellationException
 
@@ -30,7 +29,7 @@ object SenderKeys {
 
     /**
      * Testable core of [resolve] over an injected [MailStore]; the directory
-     * and WKD lookups default to the live socket/HTTPS implementations.
+     * and WKD lookups default to the live socket implementations.
      * Own-directory lookup failure falls through to WKD or plaintext fallback.
      */
     @Suppress("TooGenericExceptionCaught")
@@ -38,7 +37,7 @@ object SenderKeys {
         address: String,
         repo: MailStore,
         ownDirectory: suspend (String) -> MailSocket.KeyResult? = { MailSocket.getKey(it) },
-        wkdFetch: suspend (String) -> String? = { KeyLookupHttp.fetchWkdKey(it) },
+        wkdFetch: suspend (String) -> String? = { MailSocket.lookupWkdByEmail(it) },
     ): String? {
         val clean = AddressValidator.extractAddress(address)
         if (clean.isEmpty()) return null
@@ -58,8 +57,8 @@ object SenderKeys {
                 return hit.armoredPublic
             }
         }
-        KeyLookupPolicy.wkdProxyUrl(clean)?.let { url ->
-            val wkd = wkdFetch(url)
+        KeyLookupPolicy.normalizeWkdEmail(clean)?.let { normalized ->
+            val wkd = wkdFetch(normalized)
             if (wkd != null) {
                 cacheKey(repo, clean, wkd, "Wkd")
                 return wkd

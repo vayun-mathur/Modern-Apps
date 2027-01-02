@@ -109,6 +109,8 @@ class MailSocketCoverageTest {
         MailSocket.stop()
         assertFalse(MailSocket.connected)
         assertNull(MailSocket.getKey("ada@example.org"))
+        assertNull(MailSocket.lookupWkdByEmail("ada@example.org"))
+        assertNull(MailSocket.lookupWkdByFingerprint("0123456789ABCDEF0123456789ABCDEF01234567"))
         assertNull(MailSocket.fetch("msg-1"))
         assertNull(MailSocket.claim("me@maemail.org", "KEY") { byteArrayOf(1) })
         assertFalse(MailSocket.publish("me@maemail.org", "ada@example.org", byteArrayOf(1)))
@@ -118,16 +120,20 @@ class MailSocketCoverageTest {
 
     @Test fun `stop completes pending key and fetch waiters and cancels subs`() = runBlocking {
         val keyWaiter = CompletableDeferred<MailSocket.KeyResult?>()
+        val wkdWaiter = CompletableDeferred<ByteArray?>()
         val fetchWaiter = CompletableDeferred<ByteArray?>()
         val subWaiter = CompletableDeferred<Int>()
         MailSocket.pendingKeys["stop@x.org"] = keyWaiter
+        MailSocket.pendingWkd["wkd-stop"] = wkdWaiter
         MailSocket.pendingFetches["stop-1"] = fetchWaiter
         MailSocket.pendingSubs["stop@x.org"] = subWaiter
         MailSocket.stop()
         assertNull(keyWaiter.await())
+        assertNull(wkdWaiter.await())
         assertNull(fetchWaiter.await())
         assertTrue(subWaiter.isCancelled)
         assertTrue(MailSocket.pendingKeys.isEmpty())
+        assertTrue(MailSocket.pendingWkd.isEmpty())
         assertTrue(MailSocket.pendingFetches.isEmpty())
         assertTrue(MailSocket.pendingSubs.isEmpty())
         assertFalse(MailSocket.connected)
@@ -197,6 +203,12 @@ class MailSocketCoverageTest {
         val fetched = byteArrayOf(MailSocket.OP_FETCH_RESP, 0, 2, 'm'.code.toByte(), '9'.code.toByte(), 7, 8)
         MailSocket.dispatch(fetched) { }
         assertContentEquals(byteArrayOf(7, 8), fetchWaiter.await()!!)
+
+        val wkdWaiter = CompletableDeferred<ByteArray?>()
+        MailSocket.pendingWkd["wkd-9"] = wkdWaiter
+        MailSocket.dispatchText("""{"op":"wkd_result","id":"wkd-9","found":true,"key_b64":"AQID"}""")
+        assertContentEquals(byteArrayOf(1, 2, 3), wkdWaiter.await()!!)
+        assertFalse(MailSocket.pendingWkd.containsKey("wkd-9"))
 
         // Unknown opcode and malformed MSG are ignored, not delivered.
         MailSocket.dispatch(byteArrayOf(0x7F, 1, 2)) { received += it }

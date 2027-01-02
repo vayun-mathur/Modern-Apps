@@ -1,7 +1,6 @@
 package com.vayunmathur.securemail.network
 
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.WebSocketClient
 import com.vayunmathur.library.network.WsSession
 import com.vayunmathur.library.network.webSocket
@@ -22,6 +21,22 @@ import kotlinx.serialization.json.Json
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
+// Wire framing: one opcode byte, then big-endian length fields.
+private const val OP_BYTES = 1
+private const val FLAGS_BYTES = 1
+private const val LEN16_BYTES = 2
+private const val LEN32_BYTES = 4
+private const val BYTE_MASK = 0xFF
+private const val SHIFT_8 = 8
+private const val SHIFT_16 = 16
+private const val SHIFT_24 = 24
+private const val LAST_BYTE = 3
+private const val MAX_U16 = 0xFFFF
+private const val BACKOFF_INITIAL_MS = 1_000L
+private const val BACKOFF_MAX_MS = 30_000L
+private const val MAIL_SOCKET_TAG = "MailSocket"
+private val SUB_CONTEXT = "maemail-sub-v1\u0000".toByteArray(Charsets.UTF_8)
+
 /**
  * Live-socket mail relay (protocol v2), mirroring FindFamily's binary wire design:
  *
@@ -37,6 +52,15 @@ import java.util.concurrent.atomic.AtomicLong
  * server→client FETCHED   : [0x07][u16 idLen][message id UTF-8][raw PGP/MIME…]
  * ```
  *
+ * External WKD/VKS key lookups share the same `wss://mail.maemail.org/mail/ws`
+ * connection as correlated JSON text frames:
+ * ```
+ * client→server WKD       : {"op":"wkd","id":"<corr-id>","email":"alice@example.org"}
+ *                           {"op":"wkd","id":"<corr-id>","fingerprint":"0123..."}
+ * server→client WKD_RESULT: {"op":"wkd_result","id":"<corr-id>","found":true,"key_b64":"<std b64>"}
+ *                           {"op":"wkd_result","id":"<corr-id>","found":false}
+ * ```
+ *
  * flags bit0: 0 = encrypted PGP/MIME, 1 = unencrypted fallback (explicit opt-in only).
  * flags bit1: 0 = ham, 1 = spam (SPF/DKIM/DMARC failed at receipt; independent
  *   of PGP signing — unsigned mail is accepted, not spam).
@@ -49,18 +73,6 @@ import java.util.concurrent.atomic.AtomicLong
  * server only accepts PUB from addresses this socket authenticated.
  */
 object MailSocket {
-    // Wire framing: one opcode byte, then big-endian length fields.
-    private const val OP_BYTES = 1
-    private const val FLAGS_BYTES = 1
-    private const val LEN16_BYTES = 2
-    private const val LEN32_BYTES = 4
-    private const val BYTE_MASK = 0xFF
-    private const val SHIFT_8 = 8
-    private const val SHIFT_16 = 16
-    private const val SHIFT_24 = 24
-    private const val LAST_BYTE = 3
-    private const val MAX_U16 = 0xFFFF
-
     const val WS_URL = "wss://mail.maemail.org/mail/ws"
 
     const val OP_SUB: Byte = 0x01
@@ -84,7 +96,6 @@ object MailSocket {
     const val SUB_RATE_LIMITED = 3
     const val SUB_INVALID = 4
 
-    private val SUB_CONTEXT = "maemail-sub-v1\u0000".toByteArray(Charsets.UTF_8)
     const val NONCE_LEN = 32
 
     /** Decoded MSG frame flags (bit0 = plaintext shape, bit1 = server spam verdict). */
@@ -105,27 +116,28 @@ object MailSocket {
     const val KEY_FOUND = 1
 
     const val GETKEY_TIMEOUT_MS = 8_000L
+    const val WKD_TIMEOUT_MS = 15_000L
     const val FETCH_TIMEOUT_MS = 15_000L
     const val SUB_TIMEOUT_MS = 10_000L
     const val CHALLENGE_TIMEOUT_MS = 10_000L
     const val PING_INTERVAL_MS = 30_000L
     const val LIVENESS_TIMEOUT_MS = 75_000L
 
-    private const val BACKOFF_INITIAL_MS = 1_000L
-    private const val BACKOFF_MAX_MS = 30_000L
-
-    private const val TAG = "MailSocket"
-
     val json: Json = Json { ignoreUnknownKeys = true }
 
     /** In-flight key lookups keyed by lowercase address, completed on KEYRESP. */
     internal val pendingKeys = ConcurrentHashMap<String, CompletableDeferred<KeyResult?>>()
+
+    /** In-flight external WKD/VKS lookups keyed by correlation id, completed on `wkd_result`. */
+    internal val pendingWkd = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
 
     /** In-flight fetches keyed by message id, completed on FETCHED. */
     internal val pendingFetches = ConcurrentHashMap<String, CompletableDeferred<ByteArray?>>()
 
     /** In-flight [claim]s keyed by lowercase address, completed on SUBRESP. */
     internal val pendingSubs = ConcurrentHashMap<String, CompletableDeferred<Int>>()
+
+    private val wkdSeq = AtomicLong(0L)
 
     /** This session's CHALLENGE nonce (null until received). */
     @Volatile private var nonce: ByteArray? = null
@@ -192,7 +204,7 @@ object MailSocket {
                                 for (id in identities()) {
                                     val sig = sign(id.address, subPayload(challenge, id.address))
                                     if (sig == null) {
-                                        Log.status(TAG, "cannot sign SUB for ${id.address}")
+                                        Log.status(MAIL_SOCKET_TAG, "cannot sign SUB for ${id.address}")
                                         continue
                                     }
                                     send(subFrame(id.address, sig, id.armoredPublic))
@@ -210,7 +222,7 @@ object MailSocket {
                         }
                         throw e
                     } catch (e: Exception) {
-                        Log.status(TAG, "relay loop error", e)
+                        Log.status(MAIL_SOCKET_TAG, "relay loop error", e)
                     }
                     conn.cancel()
                     synchronized(this@MailSocket) {
@@ -235,6 +247,8 @@ object MailSocket {
         nonce = null
         pendingKeys.values.forEach { it.complete(null) }
         pendingKeys.clear()
+        pendingWkd.values.forEach { it.complete(null) }
+        pendingWkd.clear()
         pendingFetches.values.forEach { it.complete(null) }
         pendingFetches.clear()
         pendingSubs.values.forEach { it.cancel() }
@@ -267,7 +281,7 @@ object MailSocket {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.status(TAG, "claim failed for $address", e)
+            Log.status(MAIL_SOCKET_TAG, "claim failed for $address", e)
             null
         } finally {
             if (existing == null) pendingSubs.remove(key, created)
@@ -296,7 +310,7 @@ object MailSocket {
         } catch (e: Exception) {
             lastPublishError = e.message?.takeIf { m -> m.isNotBlank() }
                 ?: e.javaClass.simpleName ?: "socket write failed"
-            Log.status(TAG, "publish failed", e)
+            Log.status(MAIL_SOCKET_TAG, "publish failed", e)
             false
         }
     }
@@ -328,12 +342,40 @@ object MailSocket {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.status(TAG, "getKey failed for $address", e)
+            Log.status(MAIL_SOCKET_TAG, "getKey failed for $address", e)
             null
         } finally {
             if (existing == null) pendingKeys.remove(key, created)
         }
     }
+
+    /**
+     * Looks up an external recipient public key by email over the live relay
+     * socket (`wkd` / `wkd_result` JSON RPC on `wss://mail.maemail.org/mail/ws`).
+     * Returns canonical ASCII-armored public key text, or null on miss/offline/timeout.
+     */
+    suspend fun lookupWkdByEmail(email: String): String? {
+        val normalized = KeyLookupPolicy.normalizeWkdEmail(email) ?: return null
+        val s = session ?: return null
+        return lookupWkd { id -> s.send(wkdEmailFrame(id, normalized)) }
+    }
+
+    /**
+     * Looks up a public key by 40-hex OpenPGP fingerprint over the live relay
+     * socket (`wkd` / `wkd_result` JSON RPC on `wss://mail.maemail.org/mail/ws`).
+     * Returns canonical ASCII-armored public key text, or null on miss/offline/timeout.
+     */
+    suspend fun lookupWkdByFingerprint(fingerprint: String): String? {
+        val normalized = KeyLookupPolicy.normalizeWkdFingerprint(fingerprint) ?: return null
+        val s = session ?: return null
+        return lookupWkd { id -> s.send(wkdFingerprintFrame(id, normalized)) }
+    }
+
+    internal suspend fun lookupWkd(
+        timeoutMs: Long = WKD_TIMEOUT_MS,
+        normalize: (ByteArray) -> String? = ::normalizeWkdKey,
+        sendFrame: suspend (String) -> Unit,
+    ): String? = awaitWkdLookup(pendingWkd, wkdSeq, timeoutMs, normalize, sendFrame)
 
     /**
      * Fetch one backlog message's blob by id (for missed fan-outs / fresh devices).
@@ -351,7 +393,7 @@ object MailSocket {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.status(TAG, "fetch failed for $id", e)
+            Log.status(MAIL_SOCKET_TAG, "fetch failed for $id", e)
             null
         } finally {
             if (existing == null) pendingFetches.remove(id, created)
@@ -376,13 +418,13 @@ object MailSocket {
         try {
             val n = awaitChallenge(outer, challenge)
             if (n == null) {
-                Log.status(TAG, "no CHALLENGE from relay, reconnecting")
+                Log.status(MAIL_SOCKET_TAG, "no CHALLENGE from relay, reconnecting")
                 return
             }
             onChallenge(n)
             keepAliveLoop(conn, outer, readerClosed, lastInbound)
         } finally {
-            safeAbortSession(TAG)
+            safeAbortSession(MAIL_SOCKET_TAG)
             conn.cancel()
         }
     }
@@ -401,23 +443,27 @@ object MailSocket {
             try {
                 incoming.collect { frame ->
                     lastInbound.set(System.currentTimeMillis())
-                    if (frame is WebSocketClient.WsFrame.Binary) {
-                        val bytes = frame.bytes
-                        if (bytes.firstOrNull() == OP_CHALLENGE && bytes.size == 1 + NONCE_LEN) {
-                            challenge.complete(bytes.copyOfRange(1, bytes.size))
-                        } else {
-                            dispatch(bytes, onMessage)
+                    when (frame) {
+                        is WebSocketClient.WsFrame.Binary -> {
+                            val bytes = frame.bytes
+                            if (bytes.firstOrNull() == OP_CHALLENGE && bytes.size == 1 + NONCE_LEN) {
+                                challenge.complete(bytes.copyOfRange(1, bytes.size))
+                            } else {
+                                dispatch(bytes, onMessage)
+                            }
                         }
+                        is WebSocketClient.WsFrame.Text -> dispatchText(frame.text)
+                        else -> Unit
                     }
                     runCatching { onBump() }.onFailure { e ->
                         if (e is CancellationException) throw e
-                        Log.status(TAG, "onBump callback failed", e)
+                        Log.status(MAIL_SOCKET_TAG, "onBump callback failed", e)
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.status(TAG, "socket reader closed", e)
+                Log.status(MAIL_SOCKET_TAG, "socket reader closed", e)
             } finally {
                 readerClosed.complete(Unit)
                 if (!challenge.isCompleted) challenge.cancel()
@@ -444,12 +490,17 @@ object MailSocket {
     ) {
         var alive = true
         while (alive && outer.isActive && !readerClosed.isCompleted) {
-            conn.launch { safePingSession(TAG) }
+            conn.launch { safePingSession(MAIL_SOCKET_TAG) }
             val closed = withTimeoutOrNull(PING_INTERVAL_MS) { readerClosed.await() } != null
             val stale = !closed && System.currentTimeMillis() - lastInbound.get() > LIVENESS_TIMEOUT_MS
-            if (stale) Log.status(TAG, "socket half-open, reconnecting")
+            if (stale) Log.status(MAIL_SOCKET_TAG, "socket half-open, reconnecting")
             alive = !closed && !stale
         }
+    }
+
+    internal fun dispatchText(text: String) {
+        val parsed = parseWkdResp(text) ?: return
+        pendingWkd.remove(parsed.id)?.complete(parsed.keyBytes)
     }
 
     internal suspend fun dispatch(
@@ -464,7 +515,7 @@ object MailSocket {
                     if (waiter != null) {
                         waiter.complete(status)
                     } else if (status != SUB_OK) {
-                        Log.status(TAG, "relay rejected SUB for $addr (status $status)")
+                        Log.status(MAIL_SOCKET_TAG, "relay rejected SUB for $addr (status $status)")
                     }
                 }
             OP_GETKEY_RESP ->
@@ -625,66 +676,6 @@ object MailSocket {
             ((src[off + 1].toInt() and BYTE_MASK) shl SHIFT_16) or
             ((src[off + 2].toInt() and BYTE_MASK) shl SHIFT_8) or
             (src[off + LAST_BYTE].toInt() and BYTE_MASK)
-}
-
-/** Minimal REST surface: WKD/VKS key lookups route through the first-party proxy on api.maproj.org. */
-object KeyLookupHttp {
-    private const val TAG = "KeyLookupHttp"
-    private const val WKD_CONNECT_TIMEOUT_MS = 10_000L
-    private const val WKD_READ_TIMEOUT_MS = 15_000L
-
-    // Any HTTP/TLS lookup failure treats the key as unavailable (caller falls through cleanly).
-    @Suppress("TooGenericExceptionCaught")
-    suspend fun fetchText(url: String): String? =
-        try {
-            val r = NetworkClient.performRequest(url = url)
-            if (r.isSuccess) r.body else null
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.status(TAG, "key lookup fetch failed", e)
-            null
-        }
-
-    /**
-     * Fetches a WKD/VKS key record (binary OpenPGP key or ASCII armor) from
-     * the first-party `api.maproj.org/api/mail/wkd` proxy and returns it as
-     * canonical armor text via the native normalizer.
-     *
-     * Bounded at 10s connect / 15s read so a slow lookup never stalls the send
-     * path. Relies solely on OS `network_security_config.xml` (`TrustTier.FIRST_PARTY`).
-     * Any HTTP/TLS/key-parse failure treats the address as having no WKD/VKS key.
-     */
-    @Suppress("TooGenericExceptionCaught")
-    suspend fun fetchWkdKey(url: String): String? {
-        return try {
-            val r =
-                NetworkClient.execute(
-                    url = url,
-                    connectTimeoutMs = WKD_CONNECT_TIMEOUT_MS,
-                    readTimeoutMs = WKD_READ_TIMEOUT_MS,
-                )
-            if (!r.isSuccess || r.bytes.isEmpty()) return null
-            runCatching {
-                com.vayunmathur.e2ee.Pgp
-                    .normalizeKey(r.bytes)
-            }.onFailure { e -> Log.status(TAG, "WKD key normalization failed", e) }
-                .getOrNull()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.status(TAG, "WKD key fetch failed", e)
-            null
-        }
-    }
-
-    /** Looks up a recipient public key by email via `api.maproj.org/api/mail/wkd?email=...`. */
-    suspend fun fetchWkdKeyForEmail(email: String): String? =
-        KeyLookupPolicy.wkdProxyUrl(email)?.let { fetchWkdKey(it) }
-
-    /** Looks up a public key by 40-hex OpenPGP fingerprint via `api.maproj.org/api/mail/wkd?fingerprint=...`. */
-    suspend fun fetchKeyByFingerprint(fingerprint: String): String? =
-        KeyLookupPolicy.wkdFingerprintProxyUrl(fingerprint)?.let { fetchWkdKey(it) }
 }
 
 /** Federation DTOs shared with the server's /mail/v1 HTTP surface (Phase 2 SMTP). */

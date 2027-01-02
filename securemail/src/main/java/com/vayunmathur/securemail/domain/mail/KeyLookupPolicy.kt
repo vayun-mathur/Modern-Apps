@@ -4,13 +4,13 @@ package com.vayunmathur.securemail.domain.mail
  * Pure recipient-key lookup + fallback decision (no Android imports, fully
  * unit-testable).
  *
- * Key discovery stays strictly on first-party hosts:
+ * Key discovery stays strictly on `mail.maemail.org`:
  *   1. own relay directory over the live socket for `@maemail.org` (which the
  *      server also serves as WKD at
  *      `https://mail.maemail.org/.well-known/openpgpkey/...`, so external
  *      clients discover us the same way), plus the local vault cache;
- *   2. first-party WKD/VKS proxy (`https://api.maproj.org/api/mail/wkd`) for
- *      every external address — the server resolves RFC 7929 Advanced WKD →
+ *   2. correlated `wkd` / `wkd_result` RPC over `wss://mail.maemail.org/mail/ws`
+ *      for every external address — the server resolves RFC 7929 Advanced WKD →
  *      Direct WKD → VKS (`keys.openpgp.org`) with SSRF protection;
  *   3. unencrypted fallback when no key is found.
  *
@@ -18,7 +18,7 @@ package com.vayunmathur.securemail.domain.mail
  * explicit key-change acknowledgement before sending to a new key.
  */
 object KeyLookupPolicy {
-    const val WKD_PROXY_BASE_URL = "https://api.maproj.org/api/mail/wkd"
+    private const val FINGERPRINT_HEX_LEN = 40
 
     /** Where a recipient's usable public key came from, or why there is none. */
     sealed interface KeySource {
@@ -79,11 +79,11 @@ object KeyLookupPolicy {
     }
 
     /**
-     * First-party WKD/VKS proxy URL for [address] on `api.maproj.org`.
-     * Returns null when [address] is not a syntactically plausible `local@domain`
-     * with a dotted domain.
+     * Validates and normalizes an email address for a WKD/VKS lookup over
+     * `wss://mail.maemail.org/mail/ws`. Returns null when [address] is not a
+     * syntactically plausible `local@domain` with a dotted domain.
      */
-    fun wkdProxyUrl(address: String): String? {
+    fun normalizeWkdEmail(address: String): String? {
         val trimmed = address.trim()
         val at = trimmed.lastIndexOf('@')
         if (at <= 0 || at == trimmed.lastIndex) return null
@@ -91,18 +91,16 @@ object KeyLookupPolicy {
         val domain = trimmed.substring(at + 1).lowercase()
         if (local.isEmpty() || domain.isEmpty() || !domain.contains('.')) return null
         if (local.any { it.isWhitespace() } || domain.any { it.isWhitespace() }) return null
-        val normalized = "$local@$domain"
-        val encoded = java.net.URLEncoder.encode(normalized, "UTF-8")
-        return "$WKD_PROXY_BASE_URL?email=$encoded"
+        return "$local@$domain"
     }
 
     /**
-     * First-party VKS fingerprint lookup URL on `api.maproj.org` for a 40-hex
-     * OpenPGP fingerprint, or null if [fingerprint] is malformed.
+     * Validates and normalizes a 40-hex OpenPGP fingerprint for a VKS lookup
+     * over `wss://mail.maemail.org/mail/ws`, or returns null if malformed.
      */
-    fun wkdFingerprintProxyUrl(fingerprint: String): String? {
+    fun normalizeWkdFingerprint(fingerprint: String): String? {
         val clean = fingerprint.trim().uppercase()
-        if (clean.length != 40 || !clean.all { it in '0'..'9' || it in 'A'..'F' }) return null
-        return "$WKD_PROXY_BASE_URL?fingerprint=$clean"
+        if (clean.length != FINGERPRINT_HEX_LEN || !clean.all { it in '0'..'9' || it in 'A'..'F' }) return null
+        return clean
     }
 }
