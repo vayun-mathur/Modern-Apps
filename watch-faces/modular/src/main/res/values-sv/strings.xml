@@ -66,4 +66,5 @@
     <string name="opt_theme_color_celadon">Celadon</string>
     <string name="opt_theme_color_meadow">Äng</string>
     <string name="opt_theme_color_chlorophyll">Klorofyll</string>
+    <string name="watch_face_name">Modular</string>
 </resources>
