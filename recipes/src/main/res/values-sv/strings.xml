@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="meal_plan_today">I dag</string>
+    <string name="action_cancel">Avbryt</string>
+    <string name="cook_next_step">Nästa</string>
+    <string name="filter_favorites">Favoriter</string>
+    <string name="meal_plan_add_slot">Lägg till</string>
+    <string name="action_delete">Ta bort</string>
+    <string name="action_remove_meal">Ta bort</string>
+    <string name="cook_finish">Klar</string>
+    <string name="action_save">Spara</string>
+</resources>
