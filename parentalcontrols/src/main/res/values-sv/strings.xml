@@ -3,4 +3,8 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="save">Spara</string>
+    <string name="apps_empty">Inga appar hittades</string>
+    <string name="lock_close">OK</string>
+    <string name="pin_unlock">Lås upp</string>
+    <string name="summary_off">Av</string>
 </resources>
