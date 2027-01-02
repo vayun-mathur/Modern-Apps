@@ -47,4 +47,6 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="close">Stäng</string>
     <string name="search">Sök</string>
+    <string name="camera_unavailable">Kameran är inte tillgänglig</string>
+    <string name="satellite_category_navigation">Navigering</string>
 </resources>
