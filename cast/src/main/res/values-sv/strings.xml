@@ -3,4 +3,11 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Avbryt</string>
     <string name="stop">Stoppa</string>
+    <string name="cast_open_settings">Öppna inställningar</string>
+    <string name="cast_notification_text_connecting">Ansluter</string>
+    <string name="tv_transport_play">Spela</string>
+    <string name="tv_transport_pause">Pausa</string>
+    <string name="cast_retry">Försök igen</string>
+    <string name="tv_now_playing_paused">Pausad</string>
+    <string name="cast_pair_submit">Parkoppla</string>
 </resources>
