@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="opt_theme_color_almond">Mandel</string>
+    <string name="opt_theme_color_jade">Jade</string>
+    <string name="cfg_theme_color">Färg</string>
+    <string name="opt_theme_color_flamingo">Flamingo</string>
+    <string name="opt_theme_color_pomelo">Pomelo</string>
+    <string name="opt_theme_color_limoncello">Limoncello</string>
+    <string name="opt_theme_color_ocean">Hav</string>
+    <string name="opt_theme_color_default">Standard</string>
+</resources>
