@@ -66,4 +66,8 @@
     <string name="opt_theme_color_pistachio">Pistasch</string>
     <string name="opt_theme_color_cedar">Ceder</string>
     <string name="opt_theme_color_sunbeam">Solstråle</string>
+    <string name="watch_face_name">Bold Utility</string>
+    <string name="opt_layout_simple_date_arcs">Enkla bågar med datum</string>
+    <string name="cfg_layout">Layout</string>
+    <string name="opt_layout_simple_arcs">Enkla bågar</string>
 </resources>
