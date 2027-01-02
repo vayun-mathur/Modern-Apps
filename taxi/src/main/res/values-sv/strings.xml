@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="searching">Söker…</string>
     <string name="phone_number">Telefonnummer</string>
     <string name="verification_code">Verifieringskod</string>
-    <string name="notif_status_eta">%1$s · %2$d min</string>
+    <string name="notif_status_eta"><xliff:g id="status" example="Driver on the way">%1$s</xliff:g> · <xliff:g id="minutes" example="5">%2$d</xliff:g> min</string>
     <string name="app_name">Taxi</string>
     <string name="nav_ride">Resa</string>
     <string name="destination">Destination</string>
@@ -16,30 +16,30 @@
     <string name="enter_destination">Ange en destination för att se Lyfts priser</string>
     <string name="best_price">Bästa pris</string>
     <plurals name="seats">
-        <item quantity="one">%1$d plats</item>
-        <item quantity="other">%1$d platser</item>
+        <item quantity="one"><xliff:g id="seat_count" example="1">%1$d</xliff:g> plats</item>
+        <item quantity="other"><xliff:g id="seat_count" example="4">%1$d</xliff:g> platser</item>
     </plurals>
-    <string name="surge_short">%1$s× pristillägg</string>
-    <string name="connect_prompt">Anslut ditt %1$s-konto för att se aktuella priser</string>
+    <string name="surge_short"><xliff:g id="multiplier" example="1.5">%1$s</xliff:g>× pristillägg</string>
+    <string name="connect_prompt">Anslut ditt <xliff:g id="provider" example="Lyft">%1$s</xliff:g>-konto för att se aktuella priser</string>
     <string name="provider_uber">Uber</string>
     <string name="provider_lyft">Lyft</string>
-    <string name="eta_minutes">%1$d min bort</string>
-    <string name="book_with">Boka med %1$s</string>
+    <string name="eta_minutes"><xliff:g id="minutes" example="5">%1$d</xliff:g> min bort</string>
+    <string name="book_with">Boka med <xliff:g id="provider" example="Lyft">%1$s</xliff:g></string>
     <string name="send_code">Skicka kod</string>
     <string name="verify">Verifiera</string>
-    <string name="signed_in_as">Inloggad som %1$s</string>
+    <string name="signed_in_as">Inloggad som <xliff:g id="account" example="+1 555-0100">%1$s</xliff:g></string>
     <string name="signed_in">Inloggad</string>
     <string name="not_signed_in">Inte inloggad</string>
     <string name="account_email">E-postadress för konto</string>
     <string name="country_code">Landskod</string>
-    <string name="uber_next_screen">Nästa Uber-skärm: %1$s</string>
+    <string name="uber_next_screen">Nästa Uber-skärm: <xliff:g id="screen_name" example="OTP_VERIFY">%1$s</xliff:g></string>
     <string name="uber_use_webview">Logga in via webben i stället</string>
     <string name="uber_try_native">Prova inbyggd inloggning (experimentell)</string>
-    <string name="uber_captured_calls">Fångade %1$d GraphQL-anrop</string>
+    <string name="uber_captured_calls">Fångade <xliff:g id="call_count" example="4">%1$d</xliff:g> GraphQL-anrop</string>
     <string name="payment_methods">Betalningsmetoder</string>
     <string name="payment_methods_loading">Läser in betalningsmetoder…</string>
     <string name="payment_methods_none">Inga registrerade betalningsmetoder</string>
-    <string name="payment_methods_error">Kunde inte läsa in betalningsmetoder: %1$s</string>
+    <string name="payment_methods_error">Kunde inte läsa in betalningsmetoder: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="payment_sign_in">Logga in på Lyft för att hantera betalningsmetoder</string>
     <string name="payment_default">Standard</string>
     <string name="add_card">Lägg till kort</string>
@@ -59,13 +59,13 @@
     <string name="confirm_booking">Bekräfta bokning</string>
     <string name="book">Boka</string>
     <string name="booking">Bokar…</string>
-    <string name="booking_failed">Bokningen misslyckades: %1$s</string>
+    <string name="booking_failed">Bokningen misslyckades: <xliff:g id="reason" example="Payment declined">%1$s</xliff:g></string>
     <string name="booking_no_payment">Inga registrerade betalningsmetoder. Lägg först till ett kort i Lyft-appen.</string>
-    <string name="booking_charge_to">Du debiteras %1$s.</string>
+    <string name="booking_charge_to">Du debiteras <xliff:g id="payment_method" example="Visa •••• 4242">%1$s</xliff:g>.</string>
     <string name="booking_dry_run_notice">Testkörning. Begäran nedan visas för kontroll och skickas inte. Ingen debitering sker.</string>
     <string name="booking_dry_run_title">Testkörning: skapa resa</string>
     <string name="booking_dry_run_done">Testkörningen är klar. Begäran skapades, men inget skickades.</string>
-    <string name="ride_created">Resa skapad%1$s</string>
+    <string name="ride_created">Resa skapad<xliff:g id="ride_id_suffix" example=" (123456)">%1$s</xliff:g></string>
     <string name="cancel_ride">Avboka resa</string>
     <string name="cancel_ride_title">Avboka den här resan?</string>
     <string name="cancel_ride_message">Avbokning kan medföra en avgift. Lyfts svar visas.</string>
@@ -79,9 +79,9 @@
     <string name="driver_label">Förare</string>
     <string name="ride_ended">Resan har avslutats</string>
     <string name="tracking_loading">Läser in resa…</string>
-    <string name="tracking_error">Kunde inte läsa in resan: %1$s</string>
+    <string name="tracking_error">Kunde inte läsa in resan: <xliff:g id="error" example="Connection timed out">%1$s</xliff:g></string>
     <string name="ride_cancelled">Resan avbokades</string>
-    <string name="cancel_failed">Kunde inte avboka resan: %1$s</string>
+    <string name="cancel_failed">Kunde inte avboka resan: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="cancelling">Avbokar…</string>
     <string name="nav_current_ride">Aktuell resa</string>
     <string name="no_current_ride">Ingen resa pågår</string>
@@ -103,4 +103,5 @@
     <string name="remove">Ta bort</string>
     <string name="retry">Försök igen</string>
     <string name="settings">Inställningar</string>
+    <string name="use_current_location">Använd aktuell plats</string>
 </resources>
